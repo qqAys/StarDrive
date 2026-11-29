@@ -2124,3 +2124,11 @@ msgstr ""
 #: app/ui/pages/console.py
 msgid "S3 tests write and delete a unique object under .stardrive-probes. Private HTTP/HTTPS endpoints are allowed; use only trusted destinations."
 msgstr ""
+
+#: app/ui/components/table.py
+msgid "Navigate to ancestor directory"
+msgstr ""
+
+#: app/ui/components/table.py
+msgid "Failed to load directory."
+msgstr ""

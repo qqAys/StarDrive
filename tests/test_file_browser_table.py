@@ -618,3 +618,207 @@ def test_size_error_survives_real_control_refresh(monkeypatch, lower, upper):
         container.delete()
 
     asyncio.run(run_test())
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        (".", []),
+        ("a/b/c", []),
+        ("a/b/c/d", ["a/b"]),
+        ("a/重复/重复/d/e/f", ["a/重复", "a/重复/重复", "a/重复/重复/d"]),
+    ],
+)
+def test_hidden_ancestors_use_complete_paths(path, expected):
+    table = FileBrowserTable.__new__(FileBrowserTable)
+    table._current_path = Path(path)
+    assert table.hidden_ancestor_paths() == [Path(p) for p in expected]
+
+
+@pytest.mark.parametrize("invalid_target", ["outside", "/a/b", "a/b/../outside", "."])
+def test_ancestor_navigation_closes_menu_and_ignores_replayed_callback(invalid_target):
+    table = FileBrowserTable.__new__(FileBrowserTable)
+    table._current_path = Path("a/b/c/d/e")
+    generation = table._breadcrumb_generation = object()
+    menu = Mock()
+    table.goto_func = AsyncMock()
+
+    async def run_test():
+        await table.navigate_hidden_ancestor(Path(invalid_target), generation, menu)
+        table.goto_func.assert_not_awaited()
+        menu.close.assert_not_called()
+        await table.navigate_hidden_ancestor(Path("a/b/c"), generation, menu)
+        await table.navigate_hidden_ancestor(Path("a/b"), generation, menu)
+
+    asyncio.run(run_test())
+    menu.close.assert_called_once()
+    table.goto_func.assert_awaited_once_with(Path("a/b/c"))
+
+
+def test_refresh_invalidates_old_ancestor_menu():
+    table = FileBrowserTable.__new__(FileBrowserTable)
+    table._current_path = Path("a/b/c/d/e")
+    generation = table._breadcrumb_generation = object()
+    table._refresh_lock = asyncio.Lock()
+    table.refresh_func = FakeRefreshable()
+    table.goto_func = AsyncMock()
+    menu = Mock()
+
+    async def run_test():
+        await table.refresh()
+        await table.navigate_hidden_ancestor(Path("a/b"), generation, menu)
+
+    asyncio.run(run_test())
+    table.goto_func.assert_not_awaited()
+
+
+def test_ancestor_menu_closes_before_failed_navigation():
+    table = FileBrowserTable.__new__(FileBrowserTable)
+    table._current_path = Path("a/b/c/d/e")
+    generation = table._breadcrumb_generation = object()
+    menu = Mock()
+
+    async def fail(path):
+        menu.close.assert_called_once()
+        raise OSError("synthetic listing failure")
+
+    table.goto_func = fail
+    with pytest.raises(OSError, match="synthetic listing failure"):
+        asyncio.run(table.navigate_hidden_ancestor(Path("a/b"), generation, menu))
+    assert table._breadcrumb_generation is not generation
+
+
+@pytest.mark.parametrize("failure", [FileNotFoundError, OSError])
+def test_real_ancestor_menu_navigation_and_home_recovery(monkeypatch, failure):
+    """Exercise native menu callbacks and refreshable container replacement."""
+    from zoneinfo import ZoneInfo
+
+    from nicegui import Client, events, ui
+
+    monkeypatch.setattr("app.ui.components.table.require_user", lambda func: func)
+    monkeypatch.setattr(
+        "app.ui.components.table.get_user_timezone", lambda: ZoneInfo("UTC")
+    )
+    monkeypatch.setattr("app.ui.components.table.get_user_last_path", lambda: ".")
+    monkeypatch.setattr("app.ui.components.table.set_user_last_path", Mock())
+    deep = Path("a/重复/重复/d/e/f")
+    broken = set()
+    manager = Mock()
+
+    def listing(path):
+        if path in broken:
+            raise failure("synthetic listing failure")
+        return [
+            FileMetadata(name="sample.txt", path=str(Path(path) / "sample.txt"), size=1)
+        ]
+
+    manager.list_files.side_effect = listing
+
+    async def click(element):
+        for listener in list(element._event_listeners.values()):
+            if listener.type == "click":
+                events.handle_event(
+                    listener.handler,
+                    events.ClickEventArguments(sender=element, client=element.client),
+                )
+        # Native events schedule async handlers as background tasks.
+        for _ in range(10):
+            await asyncio.sleep(0)
+
+    def menus(client):
+        return [
+            element
+            for element in client.elements.values()
+            if isinstance(element, ui.menu)
+        ]
+
+    async def run_test():
+        monkeypatch.setattr("nicegui.core.loop", asyncio.get_running_loop())
+        with Client(ui.page("/ancestor-recovery-test")) as client:
+            try:
+                monkeypatch.setattr(
+                    "app.ui.components.table.app",
+                    SimpleNamespace(storage=SimpleNamespace(client=client)),
+                )
+                tables = []
+                for _ in range(2):
+                    with ui.column():
+                        table = FileBrowserTable(
+                            manager,
+                            Mock(),
+                            upload_component=ui.upload(),
+                            upload_dialog_close_button=ui.button(),
+                            footer_container=ui.row(),
+                        )
+                        table.handle_row_click = AsyncMock()
+                        await table.refresh()
+                        tables.append(table)
+                table, other = tables
+                assert not menus(client)  # Shallow paths retain the original controls.
+                await table.goto_func(deep)
+                expected = ["a/重复", "a/重复/重复", "a/重复/重复/d"]
+                menu = menus(client)[0]
+                items = list(menu.default_slot.children)
+                # Native items render their label in child elements, not in
+                # MenuItem._text. Check the complete rendered text per item.
+                assert [
+                    [
+                        element._text
+                        for element in item.descendants()
+                        if element._text is not None
+                    ]
+                    for item in items
+                ] == [[target] for target in expected]
+                selected = table.browser_table.selected = list(table.browser_table.rows)
+                menu.open()
+                menu.close()
+                assert table.current_path == deep
+                assert table.browser_table.selected == selected
+                for index, target in enumerate(expected):
+                    await table.goto_func(deep)
+                    menu = menus(client)[0]
+                    await click(list(menu.default_slot.children)[index])
+                    assert table.current_path == Path(target)
+                    assert table.browser_table.rows[0]["path"] == str(
+                        Path(target) / "sample.txt"
+                    )
+                    assert other.current_path == Path(".")
+                    # Current breadcrumb still exposes the complete copy-path tooltip.
+                    assert any(
+                        isinstance(e, ui.tooltip) and e.text == target
+                        for e in client.elements.values()
+                    )
+                await table.goto_func(deep)
+                old_item = list(menus(client)[0].default_slot.children)[0]
+                await table.refresh()
+                await click(old_item)
+                assert table.current_path == deep
+                menu = menus(client)[0]
+                existing_ids = set(client.elements)
+                broken.add(expected[0])
+                menu.open()
+                assert menu.value is True
+                await click(list(menu.default_slot.children)[0])
+                assert menu.value is False
+                assert table.browser_table is None
+                assert table.directory_rows == []
+                assert not table.footer_container.default_slot.children
+                assert any(
+                    isinstance(e, ui.label) and e.text == "Failed to load directory."
+                    for e in client.elements.values()
+                )
+                # Find the actual recovery button created after failed refresh.
+                home_label = next(
+                    e
+                    for e in client.elements.values()
+                    if e.id not in existing_ids
+                    and isinstance(e, ui.label)
+                    and e.text == "Home"
+                )
+                await click(home_label.parent_slot.parent)
+                assert table.current_path == Path(".")
+                assert table.browser_table.rows[0]["path"] == "sample.txt"
+            finally:
+                client.delete()
+
+    asyncio.run(run_test())
