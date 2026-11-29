@@ -2325,3 +2325,11 @@ msgstr "S3 兼容存储"
 #: app/ui/pages/console.py
 msgid "S3 tests write and delete a unique object under .stardrive-probes. Private HTTP/HTTPS endpoints are allowed; use only trusted destinations."
 msgstr "S3 测试会在 .stardrive-probes 下写入并删除唯一对象。支持私有 HTTP/HTTPS 端点，请仅使用可信目的地。"
+
+#: app/ui/components/table.py
+msgid "Navigate to ancestor directory"
+msgstr "跳转到祖先目录"
+
+#: app/ui/components/table.py
+msgid "Failed to load directory."
+msgstr "目录加载失败。"

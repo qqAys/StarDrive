@@ -129,6 +129,7 @@ class FileBrowserTable:
 
         self.footer_container = footer_container
         self._refresh_lock = asyncio.Lock()
+        self._breadcrumb_generation = object()
 
         self.file_list = []
         self.name_filter = ""
@@ -145,7 +146,22 @@ class FileBrowserTable:
         @ui.refreshable
         @require_user
         async def browser_content():
-            self.file_list = self.file_manager.list_files(str(self.current_path))
+            try:
+                self.file_list = self.file_manager.list_files(str(self.current_path))
+            except Exception:
+                # refreshable has already deleted the previous navigation controls.
+                # Keep a recovery entry without presenting stale rows as current data.
+                self.file_list = []
+                self.directory_rows = []
+                self.browser_table = None
+                self.footer_container.clear()
+                ui.label(_("Failed to load directory."))
+                custom_button(
+                    text=_("Home"),
+                    on_click=lambda: self.goto_func(Path(initial_path)),
+                    tooltip=_("Navigate to home directory"),
+                )
+                return
 
             columns = [
                 {
@@ -298,10 +314,7 @@ class FileBrowserTable:
                                 )
 
                         elif index == 1 and len(path_parts) > MAX_DISPLAY_PARTS:
-                            custom_button(
-                                text="...",
-                                disabled=True,
-                            )
+                            self.render_ancestor_menu()
                             breadcrumb_separator()
 
             with self.browser_table.add_slot("top-right"):
@@ -593,7 +606,37 @@ class FileBrowserTable:
                 control.error = None
         self.apply_filters()
 
+    def hidden_ancestor_paths(self) -> list[Path]:
+        """Return cumulative hidden paths, preserving repeated directory names."""
+        parts = self.current_path.parts
+        return [Path(*parts[:end]) for end in range(2, len(parts) - 1)]
+
+    def render_ancestor_menu(self):
+        generation = self._breadcrumb_generation
+        with custom_button(
+            text="...", tooltip=_("Navigate to ancestor directory")
+        ).props('aria-label="' + _("Navigate to ancestor directory") + '"'):
+            with ui.menu() as menu:
+                for path in self.hidden_ancestor_paths():
+                    ui.menu_item(
+                        str(path),
+                        on_click=lambda target=path: self.navigate_hidden_ancestor(
+                            target, generation, menu
+                        ),
+                    )
+
+    async def navigate_hidden_ancestor(self, path: Path, generation, menu):
+        if generation is not self._breadcrumb_generation:
+            return
+        if path not in self.hidden_ancestor_paths():
+            return
+        # Close before navigation, including when loading the destination fails.
+        menu.close()
+        self._breadcrumb_generation = object()
+        await self.goto_func(path)
+
     async def refresh(self):
+        self._breadcrumb_generation = object()
         async with self._refresh_lock:
             if not self.refresh_func.targets:
                 await self.refresh_func()
