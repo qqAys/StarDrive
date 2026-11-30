@@ -2667,3 +2667,19 @@ msgstr "Navigate to ancestor directory"
 #: app/ui/components/table.py
 msgid "Failed to load directory."
 msgstr "Failed to load directory."
+
+#: app/ui/components/table.py
+msgid "Updated on or after (YYYY-MM-DD)"
+msgstr "Updated on or after (YYYY-MM-DD)"
+
+#: app/ui/components/table.py
+msgid "Updated on or before (YYYY-MM-DD)"
+msgstr "Updated on or before (YYYY-MM-DD)"
+
+#: app/ui/components/table.py
+msgid "Start date must not exceed end date."
+msgstr "Start date must not exceed end date."
+
+#: app/ui/components/table.py
+msgid "Enter a valid date in YYYY-MM-DD format."
+msgstr "Enter a valid date in YYYY-MM-DD format."

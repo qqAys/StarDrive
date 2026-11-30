@@ -90,3 +90,41 @@ def test_size_matching_inclusive_file_bounds(size, lower, upper, expected):
         minimum=lower,
         maximum=upper,
     )
+
+
+@pytest.mark.parametrize(
+    "value", ["2026-2-01", "2026-02-29", "0000-01-01", "2026-13-01", "today", " "]
+)
+def test_date_range_rejects_invalid_dates(value):
+    from app.ui.components.browser_filters import parse_date_range
+
+    for bounds in [(value, ""), ("", value)]:
+        with pytest.raises(ValueError):
+            parse_date_range(*bounds)
+
+
+def test_updated_date_timezone_end_day_dst_and_unknown():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from app.ui.components.browser_filters import parse_date_range, matches_updated_date
+
+    tz = ZoneInfo("America/New_York")
+    bounds = parse_date_range("2026-11-01", "2026-11-01")
+    for hour in (0, 1, 23):
+        for fold in (0, 1):
+            stamp = datetime(
+                2026, 11, 1, hour, 59, 59, tzinfo=tz, fold=fold
+            ).timestamp()
+            assert matches_updated_date(stamp, bounds, tz)
+    for stamp in (None, float("nan"), float("inf"), -1e99):
+        assert not matches_updated_date(stamp, bounds, tz)
+        assert matches_updated_date(stamp, (None, None), tz)
+    assert not matches_updated_date(
+        datetime(2026, 11, 2, tzinfo=tz).timestamp(), bounds, tz
+    )
+    assert matches_updated_date(
+        0, parse_date_range("1970-01-01", "1970-01-01"), ZoneInfo("UTC")
+    )
+    assert not matches_updated_date(0, parse_date_range("1970-01-01", ""), tz)
+    with pytest.raises(ValueError, match="reversed_range"):
+        parse_date_range("2026-11-02", "2026-11-01")

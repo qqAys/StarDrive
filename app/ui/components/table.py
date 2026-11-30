@@ -23,7 +23,12 @@ from app.services.file_service import (
     get_user_last_path,
 )
 from app.services.user_service import get_user_timezone
-from app.ui.components.browser_filters import matches_entry, parse_size_range
+from app.ui.components.browser_filters import (
+    matches_entry,
+    parse_size_range,
+    parse_date_range,
+    matches_updated_date,
+)
 from app.ui.components.button import custom_button
 from app.ui.components.clipboard import copy_to_clipboard
 from app.ui.components.dialog import (
@@ -76,6 +81,9 @@ def key_event_debounce(wait_time: float):
 
 class FileBrowserTable:
     type_filter = "all"
+    date_bounds = (None, None)
+    start_date_text = ""
+    end_date_text = ""
     size_bounds = (None, None)
     minimum_size_text = ""
     maximum_size_text = ""
@@ -349,6 +357,17 @@ class FileBrowserTable:
                         on_change=self.handle_size_filter_change,
                     ).props("clearable dense")
                     self.validate_size_inputs()
+                    self.start_date_input = ui.input(
+                        _("Updated on or after (YYYY-MM-DD)"),
+                        value=self.start_date_text,
+                        on_change=self.handle_date_filter_change,
+                    ).classes("w-64")
+                    self.end_date_input = ui.input(
+                        _("Updated on or before (YYYY-MM-DD)"),
+                        value=self.end_date_text,
+                        on_change=self.handle_date_filter_change,
+                    ).classes("w-64")
+                    self.validate_date_inputs()
                     ui.button(_("Reset filters"), on_click=self.reset_filters).props(
                         "flat dense"
                     )
@@ -461,6 +480,7 @@ class FileBrowserTable:
                     "size": bytes_to_human_readable(p.size) if p.size else "-",
                     "raw_size": p.size if p.size else -1,
                     "metadata_size": p.size,
+                    "metadata_updated_at": p.custom_updated_at,
                     "created_at": (
                         timestamp_to_human_readable(p.created_at, self.user_timezone)
                     ),
@@ -515,6 +535,9 @@ class FileBrowserTable:
             self._current_path = new_path
             self.name_filter = ""
             self.type_filter = "all"
+            self.date_bounds = (None, None)
+            self.start_date_text = ""
+            self.end_date_text = ""
             self.size_bounds = (None, None)
             self.minimum_size_text = ""
             self.maximum_size_text = ""
@@ -531,6 +554,11 @@ class FileBrowserTable:
                 self.type_filter,
                 row.get("metadata_size"),
                 *self.size_bounds,
+            )
+            and matches_updated_date(
+                row.get("metadata_updated_at"),
+                self.date_bounds,
+                getattr(self, "user_timezone", None),
             )
         ]
 
@@ -588,10 +616,47 @@ class FileBrowserTable:
             control.error = error
         return bounds
 
+    async def handle_date_filter_change(self, e):
+        self.start_date_text = self.start_date_input.value or ""
+        self.end_date_text = self.end_date_input.value or ""
+        bounds = self.validate_date_inputs()
+        if bounds is None:
+            return
+        self.date_bounds = bounds
+        self.browser_table.selected = []
+        self.apply_filters()
+
+    def validate_date_inputs(self):
+        error = None
+        bounds = None
+        try:
+            bounds = parse_date_range(
+                self.start_date_input.value, self.end_date_input.value
+            )
+        except ValueError as exc:
+            error = (
+                _("Start date must not exceed end date.")
+                if str(exc) == "reversed_range"
+                else _("Enter a valid date in YYYY-MM-DD format.")
+            )
+        for control in (self.start_date_input, self.end_date_input):
+            control.error = error
+        return bounds
+
     async def reset_filters(self):
         self.name_filter = ""
         self.type_filter = "all"
         self.browser_table.selected = []
+        self.date_bounds = (None, None)
+        self.start_date_text = ""
+        self.end_date_text = ""
+        for control in (
+            getattr(self, "start_date_input", None),
+            getattr(self, "end_date_input", None),
+        ):
+            if control is not None:
+                control.set_value("")
+                control.error = None
         self.search_input.set_value("")
         self.type_filter_input.set_value("all")
         self.size_bounds = (None, None)
