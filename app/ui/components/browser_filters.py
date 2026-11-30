@@ -1,6 +1,8 @@
 """Pure predicates for already loaded current-directory metadata."""
 
+from datetime import date, datetime
 from math import isfinite
+import re
 
 from app.schemas.file_schema import FileType
 
@@ -44,3 +46,38 @@ def parse_size_range(minimum, maximum) -> tuple[float | None, float | None]:
     if lower is not None and upper is not None and lower > upper:
         raise ValueError("reversed_range")
     return lower, upper
+
+
+def parse_date_range(start, end) -> tuple[date | None, date | None]:
+    """Accept exact calendar dates; empty bounds disable that side."""
+    bounds = []
+    for value in (start, end):
+        if value is None or value == "":
+            bounds.append(None)
+            continue
+        if not isinstance(value, str) or not re.fullmatch(
+            r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value
+        ):
+            raise ValueError("invalid_date")
+        try:
+            bounds.append(date.fromisoformat(value))
+        except ValueError:
+            raise ValueError("invalid_date") from None
+    lower, upper = bounds
+    if lower is not None and upper is not None and lower > upper:
+        raise ValueError("reversed_range")
+    return lower, upper
+
+
+def matches_updated_date(timestamp, bounds, timezone) -> bool:
+    """Compare local calendar days, including DST days and the entire end day."""
+    lower, upper = bounds
+    if lower is None and upper is None:
+        return True
+    if timestamp is None:
+        return False
+    try:
+        day = datetime.fromtimestamp(timestamp, tz=timezone).date()
+    except (ValueError, TypeError, OverflowError, OSError):
+        return False
+    return (lower is None or day >= lower) and (upper is None or day <= upper)

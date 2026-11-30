@@ -2333,3 +2333,19 @@ msgstr "跳转到祖先目录"
 #: app/ui/components/table.py
 msgid "Failed to load directory."
 msgstr "目录加载失败。"
+
+#: app/ui/components/table.py
+msgid "Updated on or after (YYYY-MM-DD)"
+msgstr "更新时间起始日（YYYY-MM-DD）"
+
+#: app/ui/components/table.py
+msgid "Updated on or before (YYYY-MM-DD)"
+msgstr "更新时间结束日（YYYY-MM-DD）"
+
+#: app/ui/components/table.py
+msgid "Start date must not exceed end date."
+msgstr "起始日期不能晚于结束日期。"
+
+#: app/ui/components/table.py
+msgid "Enter a valid date in YYYY-MM-DD format."
+msgstr "请输入 YYYY-MM-DD 格式的有效日期。"

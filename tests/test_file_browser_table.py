@@ -590,6 +590,25 @@ def test_size_error_survives_real_control_refresh(monkeypatch, lower, upper):
             )
             table.handle_row_click = AsyncMock()
             await table.refresh()
+            table.start_date_input.set_value("2026-11-30")
+            await table.handle_date_filter_change(None)
+            assert table.browser_table.rows == []  # Unknown times are excluded.
+            valid_dates = table.date_bounds
+            table.end_date_input.set_value("invalid")
+            await table.handle_date_filter_change(None)
+            date_error = table.end_date_input.error
+            assert date_error
+            old_date_control = table.end_date_input
+            await table.refresh()
+            assert table.end_date_input is not old_date_control
+            assert table.end_date_input.value == "invalid"
+            assert table.end_date_input.error == date_error
+            assert table.end_date_input._props["error"] is True
+            assert table.date_bounds == valid_dates
+            await table.reset_filters()
+            assert table.date_bounds == (None, None)
+            assert table.end_date_input.error is None
+            assert len(table.browser_table.rows) == 3
             table.maximum_size_input.set_value("1")
             await table.handle_size_filter_change(None)
             table.minimum_size_input.set_value(lower)
@@ -821,4 +840,55 @@ def test_real_ancestor_menu_navigation_and_home_recovery(monkeypatch, failure):
             finally:
                 client.delete()
 
+    asyncio.run(run_test())
+
+
+def test_date_callback_invalid_recovery_clear_and_navigation(filter_table, monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    table = filter_table
+    table.user_timezone = ZoneInfo("Asia/Shanghai")
+    stamp = datetime(2026, 11, 30, 23, 59, 59, tzinfo=table.user_timezone).timestamp()
+    table.directory_rows[0]["metadata_updated_at"] = stamp
+    table.directory_rows[1]["metadata_updated_at"] = stamp
+    table.start_date_input = SimpleNamespace(value="2026-11-30", error=None)
+    table.end_date_input = SimpleNamespace(value="2026-11-30", error=None)
+
+    async def run_test():
+        await table.handle_date_filter_change(None)
+        assert table.browser_table.rows == table.directory_rows[:2]
+        assert table.browser_table.selected == []
+        assert table.browser_table.pagination["page"] == 1
+        valid = table.date_bounds
+        table.browser_table.pagination["page"] = 2
+        table.end_date_input.value = "2026-11-29"
+        await table.handle_date_filter_change(None)
+        assert table.date_bounds == valid
+        assert table.end_date_input.error
+        assert table.browser_table.pagination["page"] == 2
+        table.end_date_input.value = "2026-12-01"
+        await table.handle_date_filter_change(None)
+        assert table.end_date_input.error is None
+        table.type_filter = "file"
+        table.apply_filters()
+        assert table.browser_table.rows == table.directory_rows[:1]
+        table.start_date_input.value = ""
+        table.end_date_input.value = ""
+        await table.handle_date_filter_change(None)
+        assert table.browser_table.rows == [
+            table.directory_rows[0],
+            table.directory_rows[2],
+        ]
+        table.start_date_input.value = "2027-01-01"
+        await table.handle_date_filter_change(None)
+        assert table.browser_table.rows == []
+        table._current_path = Path("old")
+        table.current_path = Path("old")
+        assert table.start_date_text == "2027-01-01"
+        table.current_path = Path("new")
+        assert table.date_bounds == (None, None)
+        assert table.start_date_text == table.end_date_text == ""
+
+    monkeypatch.setattr("app.ui.components.table.set_user_last_path", Mock())
     asyncio.run(run_test())
