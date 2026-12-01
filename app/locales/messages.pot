@@ -2148,3 +2148,15 @@ msgstr ""
 #: app/ui/components/table.py
 msgid "Enter a valid date in YYYY-MM-DD format."
 msgstr ""
+
+#: app/ui/components/dialog.py
+msgid "Zoom in"
+msgstr ""
+
+#: app/ui/components/dialog.py
+msgid "Zoom out"
+msgstr ""
+
+#: app/ui/components/dialog.py
+msgid "Fit to window"
+msgstr ""

@@ -78,7 +78,7 @@ StarDrive 采用了现代化的 Python 技术栈：
 
 ## 版本与 Docker 发布 (Versioning and Docker releases)
 
-StarDrive 使用日历版本号（CalVer）。当前版本为 **`2026.11.30`**，格式为
+StarDrive 使用日历版本号（CalVer）。当前版本为 **`2026.12.1`**，格式为
 `YYYY.M.D`；同一天的补发版本在末尾增加序号，例如 `2026.6.23.1`。版本仅在
 `pyproject.toml` 中维护；已安装的发行包会从包元数据读取，源码运行时则读取同一份
 `pyproject.toml` 元数据。
@@ -96,6 +96,8 @@ python scripts/build_image.py
 ## 文件预览 (File Preview)
 
 在非批量模式下，点击或轻触文件行的眼睛按钮（“预览文件”）打开预览，也可用 Tab 聚焦按钮后按 Enter 或空格激活。目录不显示预览按钮。选中文件后按空格仍可快速预览，双击文件仍进入下载确认。
+
+图片预览默认适应窗口，可用放大、缩小按钮以 50% 步长调整到适应尺寸的 100%–400%（不是原始像素比例），点击“适应窗口”复位。放大后在图片区域滚动查看边缘；关闭后重新打开恢复默认尺寸。
 
 StarDrive 支持图片、视频、音频、PDF、文本/代码、Markdown、CSV/TSV 的在线预览。
 Office 文档（如 doc/docx/xls/xlsx/ppt/pptx）会通过 LibreOffice 转换为 PDF 后预览。

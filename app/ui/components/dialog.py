@@ -1468,7 +1468,9 @@ class MediaDialog(Dialog):
 
         self.dialog = ui.dialog().props(self.dialog_props)
 
-        self.keyboard = ui.keyboard(on_key=self.handle_key)
+        self.keyboard = ui.keyboard(
+            on_key=self.handle_key, ignore=["input", "select", "textarea", "button"]
+        )
         self.keyboard.active = True
 
         # refs
@@ -1506,36 +1508,40 @@ class MediaDialog(Dialog):
     # open
     # -------------------------
     async def open(self):
-        with (
-            self.dialog,
-            ui.card().tight().classes("w-[1200px] max-w-[90vw] overflow-hidden"),
-        ):
-            if self.media_type == MediaType.IMAGE:
-                self._render_image()
-            elif self.media_type == MediaType.VIDEO:
-                self._render_video()
-            elif self.media_type == MediaType.AUDIO:
-                self._render_audio()
-            elif self.media_type == MediaType.PDF:
-                self._render_pdf(self.media_path)
-            elif self.media_type == MediaType.MARKDOWN:
-                self._render_markdown()
-            elif self.media_type == MediaType.CSV:
-                self._render_csv()
-            elif self.media_type == MediaType.TEXT:
-                self._render_text()
-            elif self.media_type == MediaType.OFFICE:
-                await self._render_office()
-            else:
-                self._render_unsupported()
-
-        return await self.dialog
+        self.keyboard.active = True
+        try:
+            self.dialog.clear()
+            with (
+                self.dialog,
+                ui.card().tight().classes("w-[1200px] max-w-[90vw] overflow-hidden"),
+            ):
+                if self.media_type == MediaType.IMAGE:
+                    self._render_image()
+                elif self.media_type == MediaType.VIDEO:
+                    self._render_video()
+                elif self.media_type == MediaType.AUDIO:
+                    self._render_audio()
+                elif self.media_type == MediaType.PDF:
+                    self._render_pdf(self.media_path)
+                elif self.media_type == MediaType.MARKDOWN:
+                    self._render_markdown()
+                elif self.media_type == MediaType.CSV:
+                    self._render_csv()
+                elif self.media_type == MediaType.TEXT:
+                    self._render_text()
+                elif self.media_type == MediaType.OFFICE:
+                    await self._render_office()
+                else:
+                    self._render_unsupported()
+            return await self.dialog
+        finally:
+            self.keyboard.active = False
 
     def _render_header(self, title: str):
         with ui.row().classes("w-full items-center justify-between px-4 py-2"):
             ui.label(title).classes("font-bold break-all")
             ui.button(icon="close", on_click=lambda: self.dialog.submit(None)).props(
-                "flat dense"
+                f'flat dense aria-label="{_("Close")}"'
             )
 
     def _render_text_header(self, title: str, preview_id: str):
@@ -1560,10 +1566,53 @@ class MediaDialog(Dialog):
                     icon="close", on_click=lambda: self.dialog.submit(None)
                 ).props("flat dense")
 
+    def _set_image_zoom(self, step: int):
+        # Scale the layout box, rather than a transform: every edge stays scrollable.
+        self.image_zoom_step = max(0, min(6, step))
+        percent = 100 + self.image_zoom_step * 50
+        self.image_canvas.style(f"width: {percent}%; height: {percent}%")
+        self.image_zoom_label.set_text(f"{percent}%")
+        self.image_zoom_out.set_enabled(self.image_zoom_step > 0)
+        self.image_zoom_in.set_enabled(self.image_zoom_step < 6)
+        self.image_zoom_reset.set_enabled(self.image_zoom_step > 0)
+
     def _render_image(self):
-        ui.image(self.preview_url or self.media_path).classes(
-            "w-full max-h-[600px] object-contain"
-        )
+        self._render_header(Path(self.media_path).name)
+        self.image_zoom_step = 0
+        with ui.row().classes("w-full items-center gap-2 px-4 flex-wrap"):
+            self.image_zoom_out = (
+                ui.button(
+                    icon="zoom_out",
+                    on_click=lambda: self._set_image_zoom(self.image_zoom_step - 1),
+                )
+                .props("flat dense")
+                .tooltip(_("Zoom out"))
+            )
+            self.image_zoom_out.props(f'aria-label="{_("Zoom out")}"')
+            self.image_zoom_label = ui.label("100%")
+            self.image_zoom_in = (
+                ui.button(
+                    icon="zoom_in",
+                    on_click=lambda: self._set_image_zoom(self.image_zoom_step + 1),
+                )
+                .props("flat dense")
+                .tooltip(_("Zoom in"))
+            )
+            self.image_zoom_in.props(f'aria-label="{_("Zoom in")}"')
+            self.image_zoom_reset = ui.button(
+                _("Fit to window"), on_click=lambda: self._set_image_zoom(0)
+            ).props("flat dense")
+        with (
+            ui.element("div")
+            .classes("w-full overflow-auto")
+            .style("height: 55vh; min-height: 0")
+        ):
+            self.image_canvas = ui.element("div").style("width: 100%; height: 100%")
+            with self.image_canvas:
+                ui.image(self.preview_url or self.media_path).props(
+                    "fit=contain"
+                ).style("width: 100%; height: 100%")
+        self._set_image_zoom(0)
 
         if not should_render_image_information(
             self.is_streaming_backend, self.image_info

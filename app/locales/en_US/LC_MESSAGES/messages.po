@@ -2683,3 +2683,15 @@ msgstr "Start date must not exceed end date."
 #: app/ui/components/table.py
 msgid "Enter a valid date in YYYY-MM-DD format."
 msgstr "Enter a valid date in YYYY-MM-DD format."
+
+#: app/ui/components/dialog.py
+msgid "Zoom in"
+msgstr "Zoom in"
+
+#: app/ui/components/dialog.py
+msgid "Zoom out"
+msgstr "Zoom out"
+
+#: app/ui/components/dialog.py
+msgid "Fit to window"
+msgstr "Fit to window"
