@@ -2349,3 +2349,15 @@ msgstr "起始日期不能晚于结束日期。"
 #: app/ui/components/table.py
 msgid "Enter a valid date in YYYY-MM-DD format."
 msgstr "请输入 YYYY-MM-DD 格式的有效日期。"
+
+#: app/ui/components/dialog.py
+msgid "Zoom in"
+msgstr "放大"
+
+#: app/ui/components/dialog.py
+msgid "Zoom out"
+msgstr "缩小"
+
+#: app/ui/components/dialog.py
+msgid "Fit to window"
+msgstr "适应窗口"
