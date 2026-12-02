@@ -2361,3 +2361,15 @@ msgstr "缩小"
 #: app/ui/components/dialog.py
 msgid "Fit to window"
 msgstr "适应窗口"
+
+#: app/ui/components/dialog.py
+msgid "Enter fullscreen"
+msgstr "进入全屏"
+
+#: app/ui/components/dialog.py
+msgid "Exit fullscreen"
+msgstr "退出全屏"
+
+#: app/ui/components/dialog.py
+msgid "Fullscreen is unavailable or was denied"
+msgstr "无法使用全屏或全屏请求被拒绝"

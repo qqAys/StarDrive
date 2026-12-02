@@ -2695,3 +2695,15 @@ msgstr "Zoom out"
 #: app/ui/components/dialog.py
 msgid "Fit to window"
 msgstr "Fit to window"
+
+#: app/ui/components/dialog.py
+msgid "Enter fullscreen"
+msgstr "Enter fullscreen"
+
+#: app/ui/components/dialog.py
+msgid "Exit fullscreen"
+msgstr "Exit fullscreen"
+
+#: app/ui/components/dialog.py
+msgid "Fullscreen is unavailable or was denied"
+msgstr "Fullscreen is unavailable or was denied"

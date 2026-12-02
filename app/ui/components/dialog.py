@@ -1501,6 +1501,8 @@ class MediaDialog(Dialog):
         if not e.action.keydown:
             return
 
+        if e.key.escape and getattr(self, "image_fullscreen_active", False):
+            return  # The browser consumes Escape to leave fullscreen.
         if e.key.escape or e.key.space:
             self.dialog.submit(None)
 
@@ -1509,6 +1511,8 @@ class MediaDialog(Dialog):
     # -------------------------
     async def open(self):
         self.keyboard.active = True
+        if self.media_type == MediaType.IMAGE:
+            self.dialog.props("no-esc-dismiss")
         try:
             self.dialog.clear()
             with (
@@ -1536,6 +1540,13 @@ class MediaDialog(Dialog):
             return await self.dialog
         finally:
             self.keyboard.active = False
+            container = getattr(self, "image_fullscreen_container", None)
+            if container is not None and container.client.has_socket_connection:
+                ui.run_javascript(
+                    f"if (document.fullscreenElement?.id === 'c{container.id}') "
+                    "document.exitFullscreen().catch(() => {});"
+                )
+            self.image_fullscreen_active = False
 
     def _render_header(self, title: str):
         with ui.row().classes("w-full items-center justify-between px-4 py-2"):
@@ -1576,7 +1587,64 @@ class MediaDialog(Dialog):
         self.image_zoom_in.set_enabled(self.image_zoom_step < 6)
         self.image_zoom_reset.set_enabled(self.image_zoom_step > 0)
 
+    def _image_fullscreen_changed(self, event):
+        self.image_fullscreen_active = bool(event.args)
+        active = self.image_fullscreen_active
+        self.image_fullscreen_button.props(
+            f'icon={"fullscreen_exit" if active else "fullscreen"} '
+            f'aria-label="{_("Exit fullscreen") if active else _("Enter fullscreen")}" '
+            f"aria-pressed={str(active).lower()}"
+        )
+
     def _render_image(self):
+        self.image_fullscreen_active = False
+        self.image_fullscreen_container = ui.column().classes(
+            "w-full gap-0 stardrive-image-fullscreen"
+        )
+        # NiceGUI provides layout/buttons; actual fullscreen needs a browser user
+        # gesture. Element-local events disappear with the dialog's content;
+        # there are no document listeners to accumulate across opens/clients.
+        ui.html(
+            """<style>
+            .stardrive-image-fullscreen:fullscreen {
+                width: 100vw; height: 100dvh; background: var(--q-dark, #1d1d1d);
+                color: white; overflow: auto;
+            }
+            .stardrive-image-fullscreen:fullscreen .stardrive-image-viewport {
+                flex: 1 1 0%; height: auto !important; min-height: 0;
+            }
+            .stardrive-image-fullscreen:fullscreen > .q-card__section {
+                display: none;
+            }
+        </style>""",
+            sanitize=False,
+        )
+        self.image_fullscreen_container.on(
+            "fullscreenchange",
+            self._image_fullscreen_changed,
+            js_handler="(event) => emit(document.fullscreenElement === event.currentTarget)",
+        )
+        # Keep Escape available on focused buttons (ui.keyboard intentionally
+        # ignores them so Space continues to activate the focused control).
+        self.image_fullscreen_container.on(
+            "keydown",
+            lambda: self.dialog.submit(None),
+            js_handler="""(event) => {
+                if (event.key !== 'Escape') return;
+                if (document.fullscreenElement === event.currentTarget) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    document.exitFullscreen().catch(() => {});
+                } else if (!document.fullscreenElement) {
+                    event.stopPropagation();
+                    emit();
+                }
+            }""",
+        )
+        with self.image_fullscreen_container:
+            self._render_image_content()
+
+    def _render_image_content(self):
         self._render_header(Path(self.media_path).name)
         self.image_zoom_step = 0
         with ui.row().classes("w-full items-center gap-2 px-4 flex-wrap"):
@@ -1602,9 +1670,30 @@ class MediaDialog(Dialog):
             self.image_zoom_reset = ui.button(
                 _("Fit to window"), on_click=lambda: self._set_image_zoom(0)
             ).props("flat dense")
+            self.image_fullscreen_button = ui.button(icon="fullscreen").props(
+                f'flat dense aria-label="{_("Enter fullscreen")}" aria-pressed=false'
+            )
+            target = f"c{self.image_fullscreen_container.id}"
+            self.image_fullscreen_button.on(
+                "click",
+                lambda: ui.notify(
+                    _("Fullscreen is unavailable or was denied"), type="warning"
+                ),
+                js_handler=f"""async () => {{
+                    const target = document.getElementById({json.dumps(target)});
+                    try {{
+                        if (document.fullscreenElement === target) {{
+                            await document.exitFullscreen();
+                        }} else {{
+                            if (!target?.requestFullscreen) throw new Error();
+                            await target.requestFullscreen();
+                        }}
+                    }} catch {{ emit(); }}
+                }}""",
+            )
         with (
             ui.element("div")
-            .classes("w-full overflow-auto")
+            .classes("w-full overflow-auto stardrive-image-viewport")
             .style("height: 55vh; min-height: 0")
         ):
             self.image_canvas = ui.element("div").style("width: 100%; height: 100%")
