@@ -12,10 +12,10 @@ StarDrive 是面向个人和小团队的自托管文件管理应用。通过浏�
 StarDrive is a self-hosted web file manager for individuals and small teams, with local disk, Alibaba Cloud OSS and S3-compatible backends.
 
 > [!WARNING]
-> **本项目仍在开发中，尚未发布正式版本。**
+> **本项目处于开发预览阶段。**
 > StarDrive 尚未经过充分测试，可能包含未知的 Bug 或安全漏洞。**请勿将其用于存储重要数据或在生产环境中使用。**
 >
-> **This project is under active development. No official release yet.**
+> **This project is in development preview.**
 > It may contain unknown bugs or security vulnerabilities. **Please DO NOT use it for sensitive data or in production.**
 
 ---
@@ -90,8 +90,9 @@ StarDrive 使用日历版本号（CalVer）。当前版本为 **`2026.12.2`**，
 python scripts/build_image.py
 ```
 
-需要推送时附加 `--push`。`latest` 仅为便利标签；生产部署请固定使用日期版本，
-例如 `qqays/stardrive:2026.6.23`，以保证部署可复现。
+当 `main` 的新版本通过发布检查，维护任务发布 [GitHub Release](https://github.com/qqAys/StarDrive/releases)
+和 `qqays/stardrive` 的版本镜像。Release 记录已验证的镜像摘要。镜像可从 Docker Hub
+按摘要拉取并通过启动检查后才推进 `latest`。需要可复现的安装时，使用具体版本或摘要。
 
 ## 文件预览 (File Preview)
 
