@@ -2160,3 +2160,15 @@ msgstr ""
 #: app/ui/components/dialog.py
 msgid "Fit to window"
 msgstr ""
+
+#: app/ui/components/dialog.py
+msgid "Enter fullscreen"
+msgstr ""
+
+#: app/ui/components/dialog.py
+msgid "Exit fullscreen"
+msgstr ""
+
+#: app/ui/components/dialog.py
+msgid "Fullscreen is unavailable or was denied"
+msgstr ""

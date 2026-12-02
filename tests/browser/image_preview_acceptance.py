@@ -94,6 +94,151 @@ with (ROOT / "image-preview-browser.log").open("w") as log:
                             ).click()
                         dialog = page.get_by_role("dialog")
                         expect(dialog).to_be_visible()
+                        container = dialog.locator(".stardrive-image-fullscreen")
+                        # QDialog scales during entry. Measure the normal layout
+                        # after its animation, not a transient transformed box.
+                        page.wait_for_function(
+                            "id => { const e=document.getElementById(id); return Math.abs(e.getBoundingClientRect().width-e.offsetWidth)<1; }",
+                            arg=container.get_attribute("id"),
+                        )
+                        initial_bounds = container.bounding_box()
+                        metadata = container.locator(":scope > .q-card__section")
+                        metadata_count = metadata.count()
+                        for index in range(metadata_count):
+                            expect(metadata.nth(index)).to_be_visible()
+                        fullscreen_started = time.monotonic()
+                        for cycle in range(2):
+                            dialog.get_by_role(
+                                "button", name="Enter fullscreen", exact=True
+                            ).click()
+                            page.wait_for_function("!!document.fullscreenElement")
+                            expect(
+                                dialog.get_by_role(
+                                    "button", name="Exit fullscreen", exact=True
+                                )
+                            ).to_be_visible()
+                            bounds = page.locator(
+                                ".stardrive-image-fullscreen"
+                            ).bounding_box()
+                            assert bounds["width"] >= width - 2
+                            assert bounds["height"] >= height - 2
+                            for index in range(metadata_count):
+                                expect(metadata.nth(index)).not_to_be_visible()
+                            # Exercise zoom and all image edges inside fullscreen.
+                            for _ in range(6):
+                                dialog.get_by_role(
+                                    "button", name="Zoom in", exact=True
+                                ).click()
+                            expect(
+                                dialog.get_by_role("button", name="Zoom in", exact=True)
+                            ).to_be_disabled()
+                            fullscreen_viewport = container.locator(
+                                ".stardrive-image-viewport"
+                            )
+                            assert fullscreen_viewport.evaluate(
+                                "e => e.scrollWidth > e.clientWidth && e.scrollHeight > e.clientHeight"
+                            )
+                            for x, y in ((0, 0), (1, 0), (1, 1), (0, 1)):
+                                assert fullscreen_viewport.evaluate(
+                                    "(e,p) => { e.scrollLeft=p[0]*e.scrollWidth; e.scrollTop=p[1]*e.scrollHeight; return (p[0] ? Math.abs(e.scrollLeft+e.clientWidth-e.scrollWidth)<2 : e.scrollLeft===0) && (p[1] ? Math.abs(e.scrollTop+e.clientHeight-e.scrollHeight)<2 : e.scrollTop===0); }",
+                                    [x, y],
+                                )
+                            dialog.get_by_role(
+                                "button", name="Fit to window", exact=True
+                            ).click()
+                            if cycle == 0:
+                                dialog.get_by_role(
+                                    "button", name="Exit fullscreen", exact=True
+                                ).click()
+                            else:
+                                page.keyboard.press("Escape")
+                            page.wait_for_function("!document.fullscreenElement")
+                            expect(dialog).to_be_visible()
+                            expect(
+                                dialog.get_by_role(
+                                    "button", name="Enter fullscreen", exact=True
+                                )
+                            ).to_be_visible()
+                            try:
+                                page.wait_for_function(
+                                    "([id,b]) => { const r=document.getElementById(id).getBoundingClientRect(); return Math.abs(r.width-b.width)<2 && Math.abs(r.height-b.height)<2; }",
+                                    arg=[container.get_attribute("id"), initial_bounds],
+                                )
+                            except BaseException:
+                                print(
+                                    {
+                                        "initial_bounds": initial_bounds,
+                                        "restored_bounds": container.bounding_box(),
+                                        "backend": backend,
+                                        "sample": sample,
+                                        "width": width,
+                                    },
+                                    flush=True,
+                                )
+                                page.screenshot(
+                                    path=str(ROOT / "image-preview-failure.png")
+                                )
+                                (ROOT / "image-preview-failure.txt").write_text(
+                                    page.locator("body").inner_text()
+                                )
+                                raise
+                            for index in range(metadata_count):
+                                expect(metadata.nth(index)).to_be_visible()
+                        if backend == "LocalStorage" and sample == "wide":
+                            page.screenshot(
+                                path=str(ROOT / f"image-preview-dialog-{width}.png")
+                            )
+                        # A second Escape after leaving fullscreen closes even
+                        # with focus on each of the previously ignored buttons.
+                        for control in ("Zoom in", "Enter fullscreen", "Close"):
+                            dialog.get_by_role(
+                                "button", name=control, exact=True
+                            ).focus()
+                            page.keyboard.press("Escape")
+                            expect(dialog).not_to_be_visible()
+                            page.get_by_role(
+                                "button", name=f"{backend}/{sample}", exact=True
+                            ).click()
+                            expect(dialog).to_be_visible()
+                        if backend == "LocalStorage" and sample == "wide":
+                            # Unsupported Fullscreen API must also preserve zoom.
+                            container.evaluate(
+                                "el => { el.requestFullscreen = undefined; }"
+                            )
+                            dialog.get_by_role(
+                                "button", name="Enter fullscreen", exact=True
+                            ).click()
+                            notice = page.get_by_text(
+                                "Fullscreen is unavailable or was denied", exact=True
+                            )
+                            expect(notice).to_be_visible()
+                            page.wait_for_function("!document.fullscreenElement")
+                            dialog.get_by_role(
+                                "button", name="Zoom in", exact=True
+                            ).click()
+                            expect(
+                                dialog.get_by_text("150%", exact=True)
+                            ).to_be_visible()
+                            dialog.get_by_role(
+                                "button", name="Fit to window", exact=True
+                            ).click()
+                            expect(notice).not_to_be_visible(timeout=10000)
+                        # Deterministic browser rejection; zoom must remain usable.
+                        page.locator(".stardrive-image-fullscreen").evaluate(
+                            "el => { el.requestFullscreen = () => Promise.reject(new Error('synthetic denial')); }"
+                        )
+                        dialog.get_by_role(
+                            "button", name="Enter fullscreen", exact=True
+                        ).click()
+                        expect(
+                            page.get_by_text(
+                                "Fullscreen is unavailable or was denied", exact=True
+                            )
+                        ).to_be_visible()
+                        page.locator(".stardrive-image-fullscreen").evaluate(
+                            "el => { delete el.requestFullscreen; }"
+                        )
+                        fullscreen_seconds = time.monotonic() - fullscreen_started
                         zoom = dialog.get_by_role("button", name="Zoom in", exact=True)
                         expect(
                             dialog.get_by_role("button", name="Zoom out", exact=True)
@@ -133,7 +278,12 @@ with (ROOT / "image-preview-browser.log").open("w") as log:
                         assert (
                             box and box["y"] >= 0 and box["y"] + box["height"] <= height
                         )
+                        dialog.get_by_role(
+                            "button", name="Enter fullscreen", exact=True
+                        ).click()
+                        page.wait_for_function("!!document.fullscreenElement")
                         close.click()
+                        page.wait_for_function("!document.fullscreenElement")
                         expect(dialog).not_to_be_visible()
                         page.get_by_role(
                             "button", name=f"{backend}/{sample}", exact=True
@@ -150,8 +300,8 @@ with (ROOT / "image-preview-browser.log").open("w") as log:
                                 "backend": backend,
                                 "sample": sample,
                                 "success": True,
+                                "fullscreen_sequence_seconds": fullscreen_seconds,
                                 "task_seconds": time.monotonic() - started,
-                                "button_operations": 11,
                             }
                         )
                 # Independent pages own separate dialog state and keyboard listeners.

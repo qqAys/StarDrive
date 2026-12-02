@@ -1,4 +1,4 @@
-"""Native event regression plus separate opt-in Chromium acceptance."""
+"""Native event regression and opt-in loopback Chromium acceptance."""
 
 import json
 import os
@@ -35,6 +35,34 @@ def test_image_preview_controls_event_dispatch(monkeypatch):
             images = [e for e in dialog.descendants() if isinstance(e, ui.image)]
             assert len(images) == 1
             assert images[0].source == "/synthetic/sample/unavailable.png"
+            # Fullscreen state is reported by the element's browser event.
+            from types import SimpleNamespace
+
+            container = preview.image_fullscreen_container
+            listeners = [
+                listener
+                for listener in container._event_listeners.values()
+                if listener.type == "fullscreenchange"
+            ]
+            assert len(listeners) == 1
+            container._handle_event({"listener_id": listeners[0].id, "args": True})
+            assert preview.image_fullscreen_active
+            assert preview.image_fullscreen_button._props["icon"] == "fullscreen_exit"
+            preview.handle_key(
+                SimpleNamespace(
+                    action=SimpleNamespace(keydown=True),
+                    key=SimpleNamespace(escape=True, space=False),
+                )
+            )
+            assert preview.keyboard.active
+            container._handle_event({"listener_id": listeners[0].id, "args": False})
+            assert not preview.image_fullscreen_active
+            assert preview.image_fullscreen_button._props["icon"] == "fullscreen"
+            # A denied browser request only emits this failure callback.
+            notices = []
+            monkeypatch.setattr(ui, "notify", lambda *a, **kw: notices.append(a))
+            click(preview.image_fullscreen_button)
+            assert len(notices) == 1
             assert preview.image_zoom_label.text == "100%"
             assert not preview.image_zoom_out.enabled
             assert not preview.image_zoom_reset.enabled
@@ -89,11 +117,29 @@ def test_image_preview_controls_event_dispatch(monkeypatch):
     asyncio.run(check())
 
 
+def _browser_tools_python():
+    tools_python = os.environ.get("STARDRIVE_BROWSER_TOOLS_PYTHON")
+    assert tools_python, (
+        "Local Chromium acceptance requires STARDRIVE_BROWSER_TOOLS_PYTHON "
+        "pointing to a Playwright environment with Chromium installed; "
+        "missing browser infrastructure must not skip required acceptance"
+    )
+    return tools_python
+
+
+def test_image_preview_browser_requires_tools(monkeypatch):
+    monkeypatch.delenv("STARDRIVE_BROWSER_TOOLS_PYTHON", raising=False)
+    with pytest.raises(AssertionError, match="Local Chromium acceptance requires"):
+        _browser_tools_python()
+    monkeypatch.setenv("STARDRIVE_BROWSER_TOOLS_PYTHON", "/synthetic/tools/python")
+    assert _browser_tools_python() == "/synthetic/tools/python"
+
+
 @pytest.mark.external
 def test_image_preview_browser():
-    tools_python = os.environ.get("STARDRIVE_BROWSER_TOOLS_PYTHON")
-    if not tools_python:
-        pytest.skip("Browser acceptance NOT RUN: set STARDRIVE_BROWSER_TOOLS_PYTHON")
+    # Requires a managed Playwright/Chromium installation. The maintenance
+    # runner executes this exact node separately and rejects missing receipts.
+    tools_python = _browser_tools_python()
     data_dir = os.environ.get("STARDIVE_APP_DATA_DIR")
     assert data_dir, "Set STARDIVE_APP_DATA_DIR to this run's isolated sample directory"
     tree = Path(__file__).resolve().parents[1]
