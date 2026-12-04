@@ -143,6 +143,19 @@ class UserCRUD:
         result = await session.execute(stmt)
         return int(result.scalar() or 0)
 
+    @staticmethod
+    async def count_available_admins(session: AsyncSession) -> int:
+        result = await session.execute(
+            select(func.count())
+            .select_from(User)
+            .where(
+                User.is_superuser.is_(True),
+                User.is_active.is_(True),
+                User.deleted_at.is_(None),
+            )
+        )
+        return int(result.scalar_one())
+
     # Update
     @staticmethod
     async def update_password(
@@ -202,6 +215,7 @@ class UserCRUD:
         *,
         user: User,
         is_active: bool,
+        commit: bool = True,
     ) -> User:
         """
         Activate or deactivate a user account.
@@ -216,8 +230,11 @@ class UserCRUD:
         """
         user.is_active = is_active
         session.add(user)
-        await session.commit()
-        await session.refresh(user)
+        if commit:
+            await session.commit()
+            await session.refresh(user)
+        else:
+            await session.flush()
         return user
 
     @staticmethod
@@ -226,11 +243,15 @@ class UserCRUD:
         *,
         user: User,
         is_superuser: bool,
+        commit: bool = True,
     ) -> User:
         user.is_superuser = is_superuser
         session.add(user)
-        await session.commit()
-        await session.refresh(user)
+        if commit:
+            await session.commit()
+            await session.refresh(user)
+        else:
+            await session.flush()
         return user
 
     @staticmethod
@@ -272,13 +293,18 @@ class UserCRUD:
         await session.commit()
 
     @staticmethod
-    async def soft_delete(session: AsyncSession, *, user: User, deleted_at) -> User:
+    async def soft_delete(
+        session: AsyncSession, *, user: User, deleted_at, commit: bool = True
+    ) -> User:
         user.deleted_at = deleted_at
         user.is_active = False
         user.token_version += 1
         session.add(user)
-        await session.commit()
-        await session.refresh(user)
+        if commit:
+            await session.commit()
+            await session.refresh(user)
+        else:
+            await session.flush()
         return user
 
     # Authentication
