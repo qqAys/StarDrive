@@ -2707,3 +2707,7 @@ msgstr "Exit fullscreen"
 #: app/ui/components/dialog.py
 msgid "Fullscreen is unavailable or was denied"
 msgstr "Fullscreen is unavailable or was denied"
+
+#: app/services/user_service.py
+msgid "At least one active administrator must remain."
+msgstr "At least one active administrator must remain."

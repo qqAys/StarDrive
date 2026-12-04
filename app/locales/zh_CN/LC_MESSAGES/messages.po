@@ -2373,3 +2373,7 @@ msgstr "退出全屏"
 #: app/ui/components/dialog.py
 msgid "Fullscreen is unavailable or was denied"
 msgstr "无法使用全屏或全屏请求被拒绝"
+
+#: app/services/user_service.py
+msgid "At least one active administrator must remain."
+msgstr "必须保留至少一名已启用的管理员。"
