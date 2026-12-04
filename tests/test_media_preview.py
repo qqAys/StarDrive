@@ -63,6 +63,27 @@ def test_code_preview_style_supports_wrap_and_dark_mode():
     assert ".stardrive-code-preview-wrap code" in CODE_PREVIEW_CSS
     assert "white-space: pre-wrap" in CODE_PREVIEW_CSS
     assert ".body--dark .stardrive-code-preview pre" in CODE_PREVIEW_CSS
+    # Both preview types retain their shared surface styles. Numbered padding
+    # must win over the later base code padding (also after highlight.js runs).
+    from tinycss2 import parse_stylesheet, serialize
+
+    rules = {
+        serialize(rule.prelude).strip(): serialize(rule.content)
+        for rule in parse_stylesheet(CODE_PREVIEW_CSS, skip_whitespace=True)
+        if rule.type == "qualified-rule"
+    }
+    shared_surface = rules[
+        ".stardrive-code-preview pre,\n  .stardrive-markdown-preview pre"
+    ]
+    assert "border:" in shared_surface
+    assert "background:" in shared_surface
+    assert (
+        "padding-left:"
+        in rules[
+            ".stardrive-code-preview.stardrive-code-preview-numbered code,\n"
+            "  .stardrive-code-preview-numbered .stardrive-text-lines"
+        ]
+    )
 
 
 def test_office_preview_cache_key_changes_when_source_changes(tmp_path):
@@ -239,6 +260,203 @@ def test_media_dialog_lifecycle_and_client_isolation(monkeypatch, tmp_path):
                 assert not preview.keyboard.active
         finally:
             for client in clients:
+                client.delete()
+
+    asyncio.run(check())
+
+
+def test_text_line_numbers_preserve_body_and_preview_contract(monkeypatch):
+    import asyncio
+    import html
+    from nicegui import Client, ui
+    from app.ui.components.dialog import MediaDialog
+
+    async def check():
+        monkeypatch.setattr("nicegui.core.loop", asyncio.get_running_loop())
+        monkeypatch.setattr(
+            "app.ui.components.dialog.ensure_highlight_assets", lambda: None
+        )
+        monkeypatch.setattr(
+            "app.ui.components.dialog.ensure_code_preview_style", lambda: None
+        )
+        with Client(ui.page("/text-lines-test")) as client:
+            try:
+                preview = MediaDialog.__new__(MediaDialog)
+                preview.media_path = Path("sample.py")
+                preview.dialog = ui.dialog()
+                for text, count in [
+                    ("", 1),
+                    ("a\n", 2),
+                    ("a\r\n\r\n中文 <>&", 3),
+                    ("x" * 21000, 1),
+                ]:
+                    monkeypatch.setattr(
+                        preview, "_read_text_preview", lambda: (text, False)
+                    )
+                    with ui.column() as container:
+                        preview._render_text()
+                    rendered = next(
+                        e for e in container.descendants() if isinstance(e, ui.html)
+                    )
+                    assert f">{html.escape(text)}</code>" in rendered.content
+                    assert (
+                        rendered.content.count('class="stardrive-text-line"') == count
+                    )
+                    assert 'aria-hidden="true"' in rendered.content
+                    assert "stardrive-code-preview-numbered" in rendered.content
+                    switches = [
+                        e for e in container.descendants() if isinstance(e, ui.switch)
+                    ]
+                    assert [e.value for e in switches] == [True, False]
+                    assert not any(
+                        "Preview is limited" in str(getattr(e, "text", ""))
+                        for e in container.descendants()
+                    )
+                    container.delete()
+
+                # Reading errors continue to propagate to the existing preview caller.
+                def fail():
+                    raise OSError("synthetic read failure")
+
+                monkeypatch.setattr(preview, "_read_text_preview", fail)
+                import pytest
+
+                with pytest.raises(OSError, match="synthetic read failure"):
+                    preview._render_text()
+            finally:
+                client.delete()
+
+    asyncio.run(check())
+
+
+def test_text_read_limits_line_budget_and_switch_events(monkeypatch, tmp_path):
+    """Real reads, bounded mirror, registered switch callbacks and text reopening."""
+    import asyncio
+    from types import SimpleNamespace
+    from nicegui import Client, ui
+    from app.ui.components.dialog import (
+        MediaDialog,
+        MAX_TEXT_PREVIEW_BYTES,
+        MAX_LINE_NUMBER_LINES,
+        MAX_LINE_NUMBER_MIRROR_BYTES,
+    )
+
+    async def check():
+        monkeypatch.setattr("nicegui.core.loop", asyncio.get_running_loop())
+        monkeypatch.setattr(
+            "app.ui.components.dialog.ensure_highlight_assets", lambda: None
+        )
+        monkeypatch.setattr(
+            "app.ui.components.dialog.ensure_code_preview_style", lambda: None
+        )
+        scripts = []
+
+        async def run_script(script):
+            scripts.append(script)
+
+        monkeypatch.setattr(ui, "run_javascript", run_script)
+        with Client(ui.page("/text-budget")) as client:
+            try:
+                manager = SimpleNamespace(
+                    backend_name="LocalStorage",
+                    user_id="synthetic",
+                    get_full_path=lambda path: tmp_path / path,
+                )
+                path = tmp_path / "sample.py"
+                preview = MediaDialog(manager, Path("sample.py"))
+                for text, numbered, truncated in [
+                    ("print('中文')\r\n", True, False),
+                    ("\n" * (MAX_LINE_NUMBER_LINES - 1), True, False),
+                    ("\n" * MAX_LINE_NUMBER_LINES, False, False),
+                    ("&" * MAX_LINE_NUMBER_MIRROR_BYTES, False, False),
+                    ("\n" * MAX_TEXT_PREVIEW_BYTES + "tail", False, True),
+                ]:
+                    path.write_bytes(text.encode("utf-8"))
+                    actual, limited = preview._read_text_preview()
+                    assert actual == text.encode("utf-8")[
+                        :MAX_TEXT_PREVIEW_BYTES
+                    ].decode("utf-8")
+                    assert limited is truncated
+                    with ui.column() as container:
+                        preview._render_text()
+                    body = next(
+                        e for e in container.descendants() if isinstance(e, ui.html)
+                    ).content
+                    assert (
+                        body.count('class="stardrive-text-line"')
+                        <= MAX_LINE_NUMBER_LINES
+                    )
+                    mirror = body.split('aria-hidden="true">')[1].split(
+                        "</span></pre>"
+                    )[0]
+                    assert len(mirror.encode("utf-8")) <= MAX_LINE_NUMBER_MIRROR_BYTES
+                    assert (
+                        'data-stardrive-highlight="1"' in body
+                    ) is should_highlight_text(path, actual, limited)
+                    switches = [
+                        e for e in container.descendants() if isinstance(e, ui.switch)
+                    ]
+                    assert switches[0].enabled is numbered
+                    assert switches[0].value is numbered
+                    assert (
+                        any(
+                            "Preview is limited" in str(getattr(e, "text", ""))
+                            for e in container.descendants()
+                        )
+                        is truncated
+                    )
+                    if numbered:
+                        switches[0].set_value(False)
+                        switches[1].set_value(True)
+                        await asyncio.sleep(0)
+                        await asyncio.sleep(0)
+                        assert any(
+                            "stardrive-code-preview-numbered', false" in js
+                            for js in scripts
+                        )
+                        assert any(
+                            "stardrive-code-preview-wrap', true" in js for js in scripts
+                        )
+                    container.delete()
+
+                # Both local and streaming readers retain exactly the byte limit.
+                calls = []
+                preview.is_streaming_backend = True
+                preview.file_manager = SimpleNamespace(
+                    download_file_with_stream=lambda *args: calls.append(args)
+                    or iter([b"a" * MAX_TEXT_PREVIEW_BYTES, b"z"])
+                )
+                assert preview._read_text_preview() == (
+                    "a" * MAX_TEXT_PREVIEW_BYTES,
+                    True,
+                )
+                assert calls == [("sample.py", 0, MAX_TEXT_PREVIEW_BYTES + 1)]
+                preview.is_streaming_backend = False
+                path.unlink()
+                import pytest
+
+                with pytest.raises(OSError):
+                    await preview.open()
+                assert not preview.keyboard.active
+                path.write_text("restored\n")
+
+                async def interact(dialog):
+                    switches = [
+                        e for e in dialog.descendants() if isinstance(e, ui.switch)
+                    ]
+                    assert [e.value for e in switches] == [True, False]
+                    switches[0].set_value(False)
+                    switches[1].set_value(True)
+                    dialog.submit(None)
+                    return None
+
+                monkeypatch.setattr(
+                    ui.dialog, "__await__", lambda d: interact(d).__await__()
+                )
+                for _ in range(2):
+                    await preview.open()
+                    assert not preview.keyboard.active
+            finally:
                 client.delete()
 
     asyncio.run(check())
