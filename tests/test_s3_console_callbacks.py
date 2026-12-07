@@ -58,6 +58,9 @@ def render_harness(monkeypatch):
                 "list",
                 "item",
                 "expansion",
+                "switch",
+                "checkbox",
+                "number",
             )
         }
     )

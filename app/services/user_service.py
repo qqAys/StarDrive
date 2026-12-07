@@ -417,7 +417,9 @@ class UserManager:
                     and await self.user_crud.count_available_admins(session) <= 1
                 ):
                     raise ValueError(
-                        _("At least one active administrator must remain.")
+                        _(
+                            "At least one active administrator must remain. First enable and grant admin access to another non-deleted account."
+                        )
                     )
                 yield session, user
                 await session.commit()

@@ -2711,3 +2711,19 @@ msgstr "Fullscreen is unavailable or was denied"
 #: app/services/user_service.py
 msgid "At least one active administrator must remain."
 msgstr "At least one active administrator must remain."
+
+
+msgid "At least one active administrator must remain. First enable and grant admin access to another non-deleted account."
+msgstr "At least one active administrator must remain. First enable and grant admin access to another non-deleted account."
+
+
+msgid "Before removing an administrator, enable and grant admin access to another non-deleted account."
+msgstr "Before removing an administrator, enable and grant admin access to another non-deleted account."
+
+
+msgid "Succeeded: {success}; failed: {failed}. The list shows current account states."
+msgstr "Succeeded: {success}; failed: {failed}. The list shows current account states."
+
+#: app/ui/pages/console.py
+msgid "Could not refresh users. Click Done if needed, then Search to reload current account states."
+msgstr "Could not refresh users. Click Done if needed, then Search to reload current account states."
