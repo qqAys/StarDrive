@@ -2377,3 +2377,19 @@ msgstr "无法使用全屏或全屏请求被拒绝"
 #: app/services/user_service.py
 msgid "At least one active administrator must remain."
 msgstr "必须保留至少一名已启用的管理员。"
+
+
+msgid "At least one active administrator must remain. First enable and grant admin access to another non-deleted account."
+msgstr "必须保留至少一名已启用的管理员。请先启用另一名未删除的账户并授予管理员权限。"
+
+
+msgid "Before removing an administrator, enable and grant admin access to another non-deleted account."
+msgstr "移除管理员前，请先启用另一名未删除的账户并授予管理员权限。"
+
+
+msgid "Succeeded: {success}; failed: {failed}. The list shows current account states."
+msgstr "成功：{success}；失败：{failed}。列表已显示账户当前状态。"
+
+#: app/ui/pages/console.py
+msgid "Could not refresh users. Click Done if needed, then Search to reload current account states."
+msgstr "无法刷新用户列表。请按需点击“完成”，再点击“搜索”重新加载账户当前状态。"
