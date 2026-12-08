@@ -85,12 +85,19 @@ class FakeUserCRUD:
         return user
 
     @classmethod
-    async def update_status(cls, session, *, user, is_active):
+    async def count_available_admins(cls, session):
+        return sum(
+            u.is_active and u.is_superuser and u.deleted_at is None
+            for u in cls.users.values()
+        )
+
+    @classmethod
+    async def update_status(cls, session, *, user, is_active, commit=True):
         user.is_active = is_active
         return user
 
     @classmethod
-    async def update_superuser(cls, session, *, user, is_superuser):
+    async def update_superuser(cls, session, *, user, is_superuser, commit=True):
         user.is_superuser = is_superuser
         return user
 
@@ -105,7 +112,7 @@ class FakeUserCRUD:
         return user
 
     @classmethod
-    async def soft_delete(cls, session, *, user, deleted_at):
+    async def soft_delete(cls, session, *, user, deleted_at, commit=True):
         user.deleted_at = deleted_at
         user.is_active = False
         user.token_version += 1
@@ -113,6 +120,15 @@ class FakeUserCRUD:
 
 
 class FakeSession:
+    async def execute(self, statement):
+        pass
+
+    async def commit(self):
+        pass
+
+    async def rollback(self):
+        pass
+
     async def get(self, model, key):
         # Legacy installations may have users before a setup marker is saved.
         return None

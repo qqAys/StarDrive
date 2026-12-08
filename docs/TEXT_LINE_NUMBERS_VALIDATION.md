@@ -76,3 +76,13 @@ NiceGUI 锁定 3.11.1。使用既有原生 switch、row 和预览 HTML。原生�
 输入无 item.product.metrics。本轮 20 场景成功率、打开等待、开关往返等待、场景完成和失败恢复时间均未测，原因是缺少锁定依赖及受管浏览器/固定高亮资源。运行器应在上述唯一目录按 loaded/failed × 两视口 × 四样本与恢复场景执行既定方法，读取 text-preview-results.json 和截图后报告实际数据；目标为 20/20，不能以单元测试耗时充当体验指标。完整登录后的两入口、重连、真实移动设备、OSS/S3、Docker 和业务验收仍未完成。
 
 无提交、推送、GitHub 操作或部署；未读取真实应用数据或凭据。历史单活档案不覆盖统一挂载的长期目标，本阶段不改变单进程、SQLite 或多后端架构。
+
+## 2026-12-08 合并冲突续修（20261208T090322）
+
+本轮仅处理第一阶段及输入 repair_feedback 指定的合并失败。分支为 `ai/feat/text-preview-navigation-s1`，HEAD 为 `dde6984`；当前主分支依据输入提供的 `5ea9b73` 本地对象核对，未联网更新。已读取指定开发日志，历史失败分别涉及 TOML 解析及 CHANGELOG 冲突标记，不作为当前测试结论。
+
+清除 README、CHANGELOG、pyproject.toml、uv.lock 和三个 Babel 字典中的冲突标记。保留输入 main 的管理员变更及 `2026.12.7` 版本，不分配新版本；文本行号变更置于未发布条目，历史版本记录保留。翻译合并保留行号与最后管理员两组消息，并补齐 POT 中行号预算提示的空 msgstr。保留既有正文、原生开关及辅助布局实现，不修改冻结函数、服务契约或下一阶段查找；不更改暂存区及其已有业务代码。
+
+使用输入指定的锁定开发解释器：媒体、文件列表及管理员相关专项 104 项通过；完整非 external 回归在 `STARDIVE_APP_DATA_DIR=/private/tmp/stardrive-model-z0b5c6ok`、`--basetemp=/private/tmp/stardrive-model-z0b5c6ok/pytest` 下执行，396 passed、1 skipped、6 deselected。跳过不计为通过；外层运行器仍需独立完整门禁。Black 检查 147 个文件通过，Babel 编译通过，git diff --check HEAD 通过。另以 tomllib 解析项目及锁文件并断言项目版本一致；Babel 严格解析三个目录文件（各 508 条消息），核对行号和管理员消息同时存在，防止冲突消解丢失任一功能文案。
+
+输入无 item.product.metrics。受管文本浏览器精确节点仍需执行 loaded/failed × 两视口 × 四样本与恢复场景，共 20 场景；唯一合成数据目录为 `/private/tmp/stardrive-model-z0b5c6ok`，历史章节目录不适用于本轮。沿用既定打开、指针/键盘开关、换行、全文及局部复制、关闭重开、隔离与拒绝恢复步骤；目标 20/20，操作步骤及打开等待、开关往返等待、失败恢复时间由 text-preview-results.json 实测。本轮未运行浏览器，成功率和等待指标均未测，原因是浏览器及固定真实高亮资源由受信运行器提供。文本和图片 external 标记及精确节点均保留。实际部署、真实后端、移动设备、Docker 与业务验收未执行。未提交、推送或操作 GitHub。

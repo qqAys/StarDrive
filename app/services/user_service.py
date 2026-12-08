@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import secrets
 import smtplib
+from contextlib import asynccontextmanager
 from datetime import timedelta
 from email.message import EmailMessage
 from zoneinfo import ZoneInfo
@@ -396,6 +397,36 @@ class UserManager:
                 raise ValueError(_("Invalid current password"))
         app.storage.user.clear()
 
+    @asynccontextmanager
+    async def _account_change(self, email: str, *, removes_admin: bool):
+        """Serialize management writes before reading the target or admin set.
+
+        SQLite is the supported metadata database. CRUD writes below must not
+        commit independently: the check and mutation share this write lock.
+        """
+        async with self.db_context() as session:
+            try:
+                await session.execute(text("BEGIN IMMEDIATE"))
+                user = await self.user_crud.get_by_email(session, email)
+                if not user:
+                    raise ValueError(_("User does not exist"))
+                if (
+                    removes_admin
+                    and user.is_superuser
+                    and user.is_active
+                    and await self.user_crud.count_available_admins(session) <= 1
+                ):
+                    raise ValueError(
+                        _(
+                            "At least one active administrator must remain. First enable and grant admin access to another non-deleted account."
+                        )
+                    )
+                yield session, user
+                await session.commit()
+            except BaseException:
+                await session.rollback()
+                raise
+
     async def set_active(
         self,
         *,
@@ -405,14 +436,14 @@ class UserManager:
         """
         Activate or deactivate a user account.
         """
-        async with self.db_context() as session:
-            user = await self.user_crud.get_by_email(session, email)
-            if not user:
-                raise ValueError(_("User does not exist"))
-
+        async with self._account_change(email, removes_admin=not is_active) as (
+            session,
+            user,
+        ):
             await self.user_crud.update_status(
                 session=session,
                 user=user,
+                commit=False,
                 is_active=is_active,
             )
 
@@ -425,14 +456,14 @@ class UserManager:
         """
         Grant or revoke superuser privileges for a user.
         """
-        async with self.db_context() as session:
-            user = await self.user_crud.get_by_email(session, email)
-            if not user:
-                raise ValueError(_("User does not exist"))
-
+        async with self._account_change(email, removes_admin=not is_superuser) as (
+            session,
+            user,
+        ):
             await self.user_crud.update_superuser(
                 session=session,
                 user=user,
+                commit=False,
                 is_superuser=is_superuser,
             )
 
@@ -457,14 +488,11 @@ class UserManager:
             await self.user_crud.revoke_sessions(session=session, user=user)
 
     async def soft_delete_user(self, *, email: str) -> None:
-        async with self.db_context() as session:
-            user = await self.user_crud.get_by_email(session, email)
-            if not user:
-                raise ValueError(_("User does not exist"))
-
+        async with self._account_change(email, removes_admin=True) as (session, user):
             await self.user_crud.soft_delete(
                 session=session,
                 user=user,
+                commit=False,
                 deleted_at=utc_now(),
             )
 

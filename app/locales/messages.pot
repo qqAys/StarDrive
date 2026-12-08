@@ -2179,3 +2179,23 @@ msgstr ""
 
 msgid "Line numbers are unavailable for this large preview."
 msgstr ""
+
+#: app/services/user_service.py
+msgid "At least one active administrator must remain."
+msgstr ""
+
+
+msgid "At least one active administrator must remain. First enable and grant admin access to another non-deleted account."
+msgstr ""
+
+
+msgid "Before removing an administrator, enable and grant admin access to another non-deleted account."
+msgstr ""
+
+
+msgid "Succeeded: {success}; failed: {failed}. The list shows current account states."
+msgstr ""
+
+#: app/ui/pages/console.py
+msgid "Could not refresh users. Click Done if needed, then Search to reload current account states."
+msgstr ""

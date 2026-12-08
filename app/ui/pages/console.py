@@ -700,6 +700,12 @@ async def _render_storage_section():
 async def _render_user_section(user_manager):
     ui.label(_("User management")).classes("text-2xl font-bold")
 
+    ui.label(
+        _(
+            "Before removing an administrator, enable and grant admin access to another non-deleted account."
+        )
+    ).classes("text-sm text-gray-500")
+
     allow_registration = ui.switch(
         _("Allow registration"),
         value=await user_manager.is_registration_allowed(),
@@ -803,7 +809,7 @@ async def _render_user_section(user_manager):
     """,
     )
 
-    async def refresh_users(reset_offset: bool = False):
+    async def load_users(reset_offset: bool = False):
         if reset_offset:
             page_state["offset"] = 0
         users, total = await user_manager.list_users(
@@ -826,6 +832,24 @@ async def _render_user_section(user_manager):
             total=total,
         )
         total_label.update()
+
+    async def refresh_users(reset_offset: bool = False):
+        try:
+            await load_users(reset_offset)
+        except Exception:
+            # A completed write may have changed these accounts. Never retain
+            # actionable stale rows when the authoritative refresh fails.
+            user_table.rows = []
+            user_table.selected = []
+            user_table.update()
+            total_label.text = ""
+            total_label.update()
+            notify.error(
+                _(
+                    "Could not refresh users. Click Done if needed, then Search to reload current account states."
+                )
+            )
+            raise
 
     async def open_create_user_dialog():
         with ui.dialog() as create_dialog, ui.card().classes("w-full max-w-2xl"):
@@ -920,6 +944,8 @@ async def _render_user_section(user_manager):
                     )
                 except Exception as exc:
                     notify.error(str(exc))
+                    user_dialog.submit(None)
+                    await refresh_users()
                     return
                 notify.success(_("User status updated."))
                 user_dialog.submit(None)
@@ -933,6 +959,8 @@ async def _render_user_section(user_manager):
                     )
                 except Exception as exc:
                     notify.error(str(exc))
+                    user_dialog.submit(None)
+                    await refresh_users()
                     return
                 notify.success(_("User role updated."))
                 user_dialog.submit(None)
@@ -1019,13 +1047,17 @@ async def _render_user_section(user_manager):
                     await user_manager.soft_delete_user(email=row["email"])
                 except Exception as exc:
                     notify.error(str(exc))
+                    user_dialog.submit(None)
+                    await refresh_users()
                     return
                 notify.success(_("User deleted."))
                 user_dialog.submit(None)
                 await refresh_users()
 
             if not row["is_deleted"]:
-                with ui.grid(columns=3).classes("w-full gap-2"):
+                with ui.grid(columns=None).classes(
+                    "w-full grid-cols-1 sm:grid-cols-3 gap-2"
+                ):
                     ui.button(
                         _("Enable/Disable"),
                         icon="block",
@@ -1098,8 +1130,15 @@ async def _render_user_section(user_manager):
                 notify.error(str(exc))
             else:
                 success += 1
-        notify.success(_("Updated {count} users.").format(count=success))
         await refresh_users()
+        if success == len(rows):
+            notify.success(_("Updated {count} users.").format(count=success))
+        else:
+            notify.warning(
+                _(
+                    "Succeeded: {success}; failed: {failed}. The list shows current account states."
+                ).format(success=success, failed=len(rows) - success)
+            )
 
     async def batch_revoke_sessions():
         rows = _modifiable_user_rows(user_table.selected)
@@ -1154,8 +1193,15 @@ async def _render_user_section(user_manager):
                 notify.error(str(exc))
             else:
                 success += 1
-        notify.success(_("Deleted {count} users.").format(count=success))
         await refresh_users()
+        if success == len(rows):
+            notify.success(_("Deleted {count} users.").format(count=success))
+        else:
+            notify.warning(
+                _(
+                    "Succeeded: {success}; failed: {failed}. The list shows current account states."
+                ).format(success=success, failed=len(rows) - success)
+            )
 
     def set_batch_mode(enabled: bool):
         mode_state["batch"] = enabled
