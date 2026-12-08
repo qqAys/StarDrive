@@ -17,7 +17,7 @@
 3. 运行[本地门禁](../AGENTS.md#本地门禁)和影响范围对应的测试。认证覆盖登录、会话、角色隔离及失败路径，历史库升级覆盖样本迁移和恢复，UI 按[浏览器验收入口](../tests/browser/README.md)选择专项。修改工作流还需校验触发条件和凭据范围并运行 `actionlint`。
 4. 按 [PR 模板](../.github/PULL_REQUEST_TEMPLATE.md)记录风险、测试结果、适用的回滚和已知缺口。独立复核以当前 diff 和实际测试为准。发布、授权、迁移或外部契约的结论须注明证据适用范围。
 
-GitHub Quality 普通 push 和 PR 运行非外部测试及 Docker 冒烟。真实 OSS 和 SMTP 契约只在 `main` 手动运行 Quality 并启用 `verify_external` 时进入相应任务，缺少专用配置的用例记录为跳过。浏览器模拟服务、实际浏览器、真实远端和生产验收分别记录。
+GitHub Quality 在 PR、`main` 分支推送或手动运行时执行非外部测试及 Docker 冒烟。真实 OSS 和 SMTP 契约只在 `main` 手动运行 Quality 并启用 `verify_external` 时进入相应任务，缺少专用配置的用例记录为跳过。浏览器模拟服务、实际浏览器、真实远端和生产验收分别记录。
 
 ## 授权、合并与交接
 
