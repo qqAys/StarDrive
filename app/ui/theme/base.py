@@ -4,6 +4,14 @@ from abc import ABC, abstractmethod
 class Theme(ABC):
     """UI Theme Design"""
 
+    brand_assets: str | None = None
+
+    @classmethod
+    def logo_url(cls) -> str:
+        if cls.brand_assets:
+            return f"{cls.brand_assets}/logo.svg"
+        return "/android-chrome-512x512.png"
+
     @property
     @abstractmethod
     def primary(self) -> str: ...

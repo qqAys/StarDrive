@@ -98,6 +98,10 @@ python scripts/build_image.py
 和 `qqays/stardrive` 的版本镜像。Release 记录已验证的镜像摘要。镜像可从 Docker Hub
 按摘要拉取并通过启动检查后才推进 `latest`。需要可复现的安装时，使用具体版本或摘要。
 
+## 外观主题 (Appearance)
+
+管理员可在 **控制台 → 外观** 选择 **StarDrive · liqi**，保存并刷新后为整个实例启用星形图标与蓝紫配色。图标由 liqi 设计。切回 **StarDrive** 即可恢复默认外观。
+
 ## 文件预览 (File Preview)
 
 在非批量模式下，点击或轻触文件行的眼睛按钮（“预览文件”）打开预览，也可用 Tab 聚焦按钮后按 Enter 或空格激活。目录不显示预览按钮。选中文件后按空格仍可快速预览，双击文件仍进入下载确认。

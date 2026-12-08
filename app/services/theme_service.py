@@ -13,6 +13,7 @@ from app.ui.theme.default import (
     build_theme_class,
     theme_palette,
 )
+from app.ui.theme.liqi import LiqiTheme
 
 THEME_SETTING_KEY = "ui.theme"
 DEFAULT_THEME_ID = "stardrive"
@@ -48,6 +49,7 @@ THEME_PRESETS: dict[str, ThemePreset] = {
     "stardrive": ThemePreset("stardrive", "StarDrive", DefaultTheme),
     "forest": ThemePreset("forest", "Forest", ForestTheme),
     "graphite": ThemePreset("graphite", "Graphite", GraphiteTheme),
+    "liqi": ThemePreset("liqi", "StarDrive · liqi", LiqiTheme),
 }
 
 

@@ -7,7 +7,7 @@ from app.core.i18n import _
 from app.schemas.user_schema import UserLogin
 from app.security.validators import is_valid_email
 from app.services.user_service import get_user_timezone_from_browser
-from app.ui.components.base import BaseLayout
+from app.ui.components.base import BaseLayout, auth_card, auth_logo
 from app.ui.components.notify import notify
 from app.ui.theme import theme
 from app.utils.platform import detect_platform
@@ -38,21 +38,17 @@ forgot_router = APIRouter(prefix=forgot_routes)
 reset_router = APIRouter(prefix=reset_routes)
 
 
-def _auth_card():
-    return (
-        ui.card(align_items="center")
-        .classes("absolute-center w-[350px] bg-transparent border-0 shadow-none")
-        .props("flat")
-    )
-
-
 def _brand(title: str, subtitle: str):
-    ui.image("/android-chrome-512x512.png").classes("w-15 h-15")
+    auth_logo()
     ui.label(settings.APP_NAME).classes(
-        f"text-2xl font-bold text-[{theme().text_primary}]"
+        f"stardrive-auth-title text-2xl font-bold text-[{theme().text_primary}]"
     )
-    ui.label(title).classes(f"text-sm text-[{theme().text_secondary}]")
-    ui.label(subtitle).classes(f"text-xs text-[{theme().text_muted}] text-center")
+    ui.label(title).classes(
+        f"stardrive-auth-description text-sm text-[{theme().text_secondary}]"
+    )
+    ui.label(subtitle).classes(
+        f"stardrive-auth-description text-xs text-[{theme().text_muted}] text-center"
+    )
 
 
 @register_router.page("/")
@@ -103,7 +99,7 @@ async def register_page():
                 once=True,
             )
 
-        with _auth_card():
+        with auth_card():
             _brand(_("Create account"), _("Register a new StarDrive account."))
             with ui.column().classes("w-full gap-0"):
                 email = (
@@ -166,7 +162,7 @@ async def forgot_password_page():
             else:
                 notify.success(_("If the account exists, a reset email has been sent."))
 
-        with _auth_card():
+        with auth_card():
             _brand(
                 _("Reset password"),
                 _("Enter your account email to receive a reset link."),
@@ -219,7 +215,7 @@ async def reset_password_page(token: str | None = None):
                 once=True,
             )
 
-        with _auth_card():
+        with auth_card():
             _brand(_("Set new password"), _("Choose a new password for your account."))
             with ui.column().classes("w-full gap-0"):
                 password = (

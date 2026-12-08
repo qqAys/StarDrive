@@ -4,7 +4,7 @@ from app.config import settings
 from app.core.i18n import _
 from app.models.file_download_model import FileDownloadInfo
 from app.schemas.file_schema import FileType
-from app.ui.components.base import BaseLayout
+from app.ui.components.base import BaseLayout, auth_card, auth_logo
 from app.ui.components.notify import notify
 
 
@@ -40,13 +40,9 @@ async def render_share_access_page(
                 once=True,
             )
 
-        with (
-            ui.card(align_items="center")
-            .classes("absolute-center w-[350px]")
-            .props("flat rounded")
-        ):
+        with auth_card(transparent=False):
             # Logo
-            ui.image("/android-chrome-512x512.png").classes("w-15 h-15")
+            auth_logo()
 
             # Title
             ui.label(
@@ -55,11 +51,13 @@ async def render_share_access_page(
 
             # Subtitle
             ui.label(_("Enter the access code to continue")).classes(
-                "text-sm text-gray-500 text-center mb-4"
+                "stardrive-auth-description text-sm text-gray-500 text-center mb-4"
             )
 
             # Share info (lightweight)
-            with ui.column().classes("w-full text-xs text-gray-500 mb-4 gap-1"):
+            with ui.column().classes(
+                "stardrive-auth-description w-full text-xs text-gray-500 mb-4 gap-1"
+            ):
                 ui.label(_("Name: {name}").format(name=share_info.name))
 
                 if share_info.user_id and share_by:

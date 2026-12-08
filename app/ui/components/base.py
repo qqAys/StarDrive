@@ -52,17 +52,6 @@ class BaseLayout:
             """
             )
 
-        # Add favicon and related meta tags to the HTML head
-        ui.add_head_html(
-            f"""
-    <!-- Favicon and PWA icons -->
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="apple-mobile-web-app-title" content="{settings.APP_NAME}" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-    <link rel="manifest" href="/site.webmanifest" />"""
-        )
-
         ui.add_css(
             f"""
 kbd {{
@@ -116,6 +105,23 @@ kbd {{
         finally:
             # No cleanup required at this level; components manage their own lifecycle
             pass
+
+
+def auth_card(*, transparent: bool = True):
+    card = ui.card(align_items="center").classes(
+        "stardrive-auth-card absolute-center w-[350px]"
+    )
+    if theme().brand_assets:
+        return card
+    if transparent:
+        return card.classes("bg-transparent border-0 shadow-none").props("flat")
+    return card.props("flat rounded")
+
+
+def auth_logo():
+    ui.image(theme().logo_url()).props('alt=""').classes(
+        "stardrive-auth-logo w-15 h-15"
+    )
 
 
 async def logout(user: UserManager):

@@ -1,11 +1,15 @@
 import fnmatch
 
+from app.core.paths import STATIC_URL_PREFIX
+
 UNRESTRICTED_PAGE_ROUTES = (
     # Static assets
     "/*.ico",
     "/*.png",
     "/*.webmanifest",
     "/apple-touch-icon*",
+    f"{STATIC_URL_PREFIX}/themes/liqi/*.svg",
+    f"{STATIC_URL_PREFIX}/themes/liqi/theme.css",
     # Public routes
     "/login*",
     "/register*",
