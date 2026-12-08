@@ -2708,6 +2708,13 @@ msgstr "Exit fullscreen"
 msgid "Fullscreen is unavailable or was denied"
 msgstr "Fullscreen is unavailable or was denied"
 
+#: app/ui/components/dialog.py
+msgid "Line numbers"
+msgstr "Line numbers"
+
+msgid "Line numbers are unavailable for this large preview."
+msgstr "Line numbers are unavailable for this large preview."
+
 #: app/services/user_service.py
 msgid "At least one active administrator must remain."
 msgstr "At least one active administrator must remain."

@@ -1175,11 +1175,51 @@ OFFICE_PREVIEW_EXTS = {
     ".rtf",
 }
 MAX_TEXT_PREVIEW_BYTES = 1024 * 1024
+MAX_LINE_NUMBER_LINES = 2000
+MAX_LINE_NUMBER_MIRROR_BYTES = 256 * 1024
 MAX_HIGHLIGHT_CHARS = 200_000
 MAX_JSON_HIGHLIGHT_CHARS = 80_000
 MAX_HIGHLIGHT_LINE_CHARS = 20_000
 OFFICE_PREVIEW_CACHE_VERSION = "v2-cjk-fonts"
 CODE_PREVIEW_CSS = """
+  .stardrive-code-preview pre { position: relative; min-width: max-content; }
+  .stardrive-code-preview-wrap pre { min-width: 0; }
+  .stardrive-code-preview code::after { content: "\\200b"; }
+  .stardrive-text-lines {
+    position: absolute;
+    inset: 0;
+    padding: 1rem;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+    counter-reset: preview-line;
+  }
+  .stardrive-text-line {
+    display: block;
+    position: relative;
+    min-height: 1.55em;
+    white-space: pre;
+  }
+  .stardrive-code-preview-wrap .stardrive-text-line {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .stardrive-code-preview.stardrive-code-preview-numbered code,
+  .stardrive-code-preview-numbered .stardrive-text-lines {
+    padding-left: calc(var(--line-number-width) + 2rem);
+  }
+  .stardrive-code-preview-numbered .stardrive-text-line::before {
+    counter-increment: preview-line;
+    content: counter(preview-line);
+    visibility: visible;
+    position: absolute;
+    right: calc(100% + 1rem);
+    color: #6b7280;
+    white-space: pre;
+  }
   .stardrive-code-preview pre,
   .stardrive-markdown-preview pre {
     margin: 0;
@@ -1555,7 +1595,9 @@ class MediaDialog(Dialog):
                 f'flat dense aria-label="{_("Close")}"'
             )
 
-    def _render_text_header(self, title: str, preview_id: str):
+    def _render_text_header(
+        self, title: str, preview_id: str, *, numbered: bool = True
+    ):
         async def toggle_wrap(event):
             await ui.run_javascript(
                 (
@@ -1567,9 +1609,18 @@ class MediaDialog(Dialog):
                 )
             )
 
+        async def toggle_line_numbers(event):
+            await ui.run_javascript(
+                f"document.getElementById({json.dumps(preview_id)})"
+                f"?.classList.toggle('stardrive-code-preview-numbered', {json.dumps(bool(event.value))});"
+            )
+
         with ui.row().classes("w-full items-center justify-between gap-3 px-4 py-2"):
             ui.label(title).classes("font-bold break-all min-w-0")
-            with ui.row(wrap=False).classes("items-center gap-2 shrink-0"):
+            with ui.row().classes("items-center gap-2"):
+                ui.switch(
+                    _("Line numbers"), value=numbered, on_change=toggle_line_numbers
+                ).props("dense").set_enabled(numbered)
                 ui.switch(_("Wrap lines"), value=False, on_change=toggle_wrap).props(
                     "dense"
                 )
@@ -1799,26 +1850,63 @@ class MediaDialog(Dialog):
                 :12
             ]
         )
-        self._render_text_header(Path(self.media_path).name, preview_id)
         text, truncated = self._read_text_preview()
+        # Bound added DOM nodes and serialized mirror bytes independently of the
+        # existing read limit. Large previews retain their original plain body.
+        normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+        line_count = normalized.count("\n") + 1
+        line_mirror = ""
+        if line_count <= MAX_LINE_NUMBER_LINES:
+            candidate = "".join(
+                f'<span class="stardrive-text-line">{html.escape(line) or "&#8203;"}</span>'
+                for line in normalized.split("\n")
+            )
+            if len(candidate.encode("utf-8")) <= MAX_LINE_NUMBER_MIRROR_BYTES:
+                line_mirror = candidate
+        numbered = bool(line_mirror)
+        self._render_text_header(
+            Path(self.media_path).name, preview_id, numbered=numbered
+        )
+        if not numbered:
+            ui.label(_("Line numbers are unavailable for this large preview.")).classes(
+                "text-xs text-orange-600 px-4 pb-2"
+            )
         self._render_text_limit_notice(truncated)
         should_highlight = should_highlight_text(self.media_path, text, truncated)
         if should_highlight:
             ensure_highlight_assets()
         else:
             ensure_code_preview_style()
+        # Mirror only the layout; keep the original code intact for copying and highlighting.
+        number_width = len(str(line_count))
+        numbered_class = " stardrive-code-preview-numbered" if numbered else ""
         escaped = html.escape(text)
         language = detect_highlight_language(self.media_path)
         code_class = f"language-{language}" if language else ""
         highlight_attr = ' data-stardrive-highlight="1"' if should_highlight else ""
         ui.html(
             (
-                f'<div id="{preview_id}" class="stardrive-code-preview w-full h-[75vh] overflow-auto">'
-                f'<pre><code class="{code_class}"{highlight_attr}>{escaped}</code></pre>'
+                f'<div id="{preview_id}" class="stardrive-code-preview{numbered_class} w-full h-[75vh] overflow-auto" style="--line-number-width: {number_width}ch">'
+                f'<pre><code class="{code_class}"{highlight_attr}>{escaped}</code>'
+                f'<span class="stardrive-text-lines" aria-hidden="true">{line_mirror}</span></pre>'
                 "</div>"
             ),
             sanitize=False,
-        ).classes("w-full")
+        ).classes("w-full").on(
+            "copy",
+            js_handler="""event => {
+                const selection = window.getSelection();
+                const code = event.currentTarget.querySelector('code');
+                if (!code || !selection || selection.rangeCount !== 1) return;
+                const range = selection.getRangeAt(0);
+                if (!code.contains(range.startContainer) ||
+                    !code.contains(range.endContainer) || !event.clipboardData) return;
+                // Browser rendered selection can omit a trailing newline.
+                // Use the selected DOM text, excluding the line-number mirror.
+                event.clipboardData.setData('text/plain', range.toString());
+                event.preventDefault();
+            }""",
+        )
 
     def _render_markdown(self):
         self._render_header(Path(self.media_path).name)

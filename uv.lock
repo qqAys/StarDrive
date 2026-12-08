@@ -1899,7 +1899,7 @@ wheels = [
 
 [[package]]
 name = "stardrive"
-version = "2026.12.7"
+version = "2026.12.8"
 source = { virtual = "." }
 dependencies = [
     { name = "aiosqlite" },
