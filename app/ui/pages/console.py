@@ -246,7 +246,7 @@ async def _render_overview_section():
 
 async def _render_appearance_section():
     ui.label(_("Appearance")).classes("text-2xl font-bold")
-    ui.label(_("Choose the global color theme used by the application UI.")).classes(
+    ui.label(_("Choose the appearance theme for this StarDrive instance.")).classes(
         "text-sm text-gray-500"
     )
 

@@ -23,12 +23,15 @@ class Header:
 
         self.user = await self.user_manager.current_user()
 
-        with self.header().classes(
-            "fixed h-12 p-2 flex items-center gap-4 z-50"
-        ) as header:
+        active_theme = theme()
+        with self.header().classes("fixed h-12 p-2 flex items-center gap-4 z-50"):
             with ui.link(target="/home/").classes(
-                f"text-[{theme().text_inverted}] no-underline"
+                f"flex items-center gap-2 text-[{active_theme.text_inverted}] no-underline"
             ):
+                if active_theme.brand_assets:
+                    ui.image(f"{active_theme.brand_assets}/header-logo.svg").props(
+                        'alt=""'
+                    ).classes("w-7 h-7 shrink-0 rounded-md")
                 ui.label(settings.APP_NAME).classes("font-bold")
 
             ui.space()

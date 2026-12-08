@@ -1,0 +1,74 @@
+body.body--light {
+  color: var(--stardrive-text);
+  background:
+    radial-gradient(ellipse at 0 0, #e8f4ff 0%, transparent 48%),
+    radial-gradient(ellipse at 100% 0, #f1e6fb 0%, transparent 48%),
+    var(--stardrive-page);
+}
+
+body.body--dark {
+  color: #f4eeff;
+  background:
+    radial-gradient(ellipse at 0 0, #19254b 0%, transparent 48%),
+    radial-gradient(ellipse at 100% 0, #321e50 0%, transparent 48%),
+    var(--q-dark-page);
+}
+
+.q-header {
+  background: linear-gradient(105deg, #26227f, #471c8f);
+}
+
+.q-footer:not(.bg-transparent) {
+  background: var(--q-dark);
+}
+
+.q-footer:not(.bg-transparent) .stardrive-footer-info > *,
+.q-footer:not(.bg-transparent) .stardrive-footer-shortcuts .nicegui-row > *,
+.body--dark .stardrive-footer-info > * {
+  color: #e8defb;
+}
+
+.stardrive-auth-card {
+  max-width: calc(100% - 2rem);
+  padding: 1.75rem;
+  border: 1px solid #e2d9f4;
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 16px 44px #34237114;
+}
+
+.stardrive-auth-logo {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 0.875rem;
+  box-shadow: 0 6px 14px #34237133;
+}
+
+.body--dark .stardrive-auth-card {
+  border-color: #48386c;
+  background: #211a3d;
+}
+
+.stardrive-auth-card .q-btn {
+  border-radius: 0.625rem;
+}
+
+.stardrive-auth-card a {
+  color: var(--q-secondary);
+}
+
+.body--dark .stardrive-auth-title {
+  color: #f4eeff;
+}
+
+.body--dark .stardrive-auth-description {
+  color: #c9bde3;
+}
+
+.body--dark .stardrive-auth-card .q-field--focused .q-field__label {
+  color: #c6b8ff;
+}
+
+.body--dark .stardrive-auth-card a {
+  color: #a6d9ff;
+}

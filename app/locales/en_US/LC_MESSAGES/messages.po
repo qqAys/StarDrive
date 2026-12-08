@@ -1262,7 +1262,7 @@ msgid ""
 msgstr ""
 
 #: app/ui/pages/console.py:245
-msgid "Choose the global color theme used by the application UI."
+msgid "Choose the appearance theme for this StarDrive instance."
 msgstr ""
 
 #: app/ui/pages/console.py:252

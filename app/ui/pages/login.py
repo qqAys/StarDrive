@@ -7,7 +7,7 @@ from app.core.i18n import _
 from app.schemas.user_schema import UserLogin, UserModifyPassword
 from app.security.validators import is_valid_email
 from app.services.user_service import get_user_timezone_from_browser
-from app.ui.components.base import BaseLayout
+from app.ui.components.base import BaseLayout, auth_card, auth_logo
 from app.ui.components.notify import notify
 from app.ui.theme import theme
 from app.utils.platform import detect_platform
@@ -105,19 +105,15 @@ async def login_page(redirect_to: str | None = None):
             return
 
         # Login form UI
-        with (
-            ui.card(align_items="center")
-            .classes("absolute-center w-[350px] bg-transparent border-0 shadow-none")
-            .props("flat")
-        ):
+        with auth_card():
             # App branding
-            ui.image("/android-chrome-512x512.png").classes("w-15 h-15")
+            auth_logo()
             ui.label(settings.APP_NAME).classes(
-                f"text-2xl font-bold text-[{theme().text_primary}]"
+                f"stardrive-auth-title text-2xl font-bold text-[{theme().text_primary}]"
             )
 
             ui.label(_("Sign in to your account")).classes(
-                f"text-sm text-[{theme().text_secondary}]"
+                f"stardrive-auth-description text-sm text-[{theme().text_secondary}]"
             )
 
             async def try_login():

@@ -1271,8 +1271,8 @@ msgid ""
 msgstr "切换存储会改变文件浏览器显示和使用的后端，不会迁移或合并文件。"
 
 #: app/ui/pages/console.py:245
-msgid "Choose the global color theme used by the application UI."
-msgstr "选择应用界面使用的全局颜色主题。"
+msgid "Choose the appearance theme for this StarDrive instance."
+msgstr "选择此 StarDrive 实例使用的外观主题。"
 
 #: app/ui/pages/console.py:252
 msgid "Custom"

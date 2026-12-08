@@ -1,5 +1,8 @@
+from html import escape
+
 from nicegui import app, ui
 
+from app.config import settings
 from app.ui.theme.base import Theme
 from app.ui.theme.default import DefaultTheme
 
@@ -14,7 +17,33 @@ def set_theme(theme: type[Theme]):
 
 
 def apply_page_theme() -> None:
-    ui.colors(**theme_colors(_current_theme))
+    active_theme = theme()
+    ui.colors(**theme_colors(active_theme))
+
+    assets = active_theme.brand_assets
+    asset_prefix = assets or ""
+    favicon_type = "svg" if assets else "png"
+    favicon_mime = "image/svg+xml" if assets else "image/png"
+    ui.add_head_html(
+        f"""
+<meta name="apple-mobile-web-app-title" content="{escape(settings.APP_NAME)}" />
+<link rel="apple-touch-icon" sizes="180x180" href="{asset_prefix}/apple-touch-icon.png" />
+<link rel="icon" type="{favicon_mime}" sizes="32x32" href="{asset_prefix}/favicon-32x32.{favicon_type}" />
+<link rel="icon" type="{favicon_mime}" sizes="16x16" href="{asset_prefix}/favicon-16x16.{favicon_type}" />
+<link rel="manifest" href="{asset_prefix}/site.webmanifest" />
+"""
+    )
+
+    if assets:
+        ui.add_head_html(f'<link rel="stylesheet" href="{assets}/theme.css" />')
+        ui.add_css(
+            f"""
+:root {{
+  --stardrive-page: {active_theme.background};
+  --stardrive-text: {active_theme.text_primary};
+}}
+"""
+        )
 
 
 def theme_colors(theme: type[Theme]) -> dict[str, str]:

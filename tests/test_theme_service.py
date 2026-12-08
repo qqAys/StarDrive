@@ -13,6 +13,7 @@ from app.services.theme_service import (
 )
 from app.ui.theme import theme_colors
 from app.ui.theme.default import DefaultTheme, GraphiteTheme
+from app.ui.theme.liqi import LiqiTheme
 
 
 class FakeDBContext:
@@ -98,6 +99,26 @@ def test_theme_config_ignores_custom_values_for_builtin_preset():
 
     assert normalized.preset_id == "forest"
     assert normalized.custom_palette == {}
+
+
+def test_liqi_theme_branding_survives_reload_and_clears_when_switching_back(
+    fake_theme_dependencies,
+):
+    async def run_test():
+        await ThemeConfigService().save(ThemeConfig(preset_id="liqi"))
+
+        service = ThemeConfigService()
+        await service.load()
+
+        assert service.current_config.preset_id == "liqi"
+        assert service.palette_for()["primary"] == LiqiTheme.primary
+        assert fake_theme_dependencies[-1].logo_url() == "/static/themes/liqi/logo.svg"
+
+        await service.save(ThemeConfig())
+
+        assert fake_theme_dependencies[-1].logo_url() == "/android-chrome-512x512.png"
+
+    asyncio.run(run_test())
 
 
 def test_theme_config_load_falls_back_from_invalid_json():
