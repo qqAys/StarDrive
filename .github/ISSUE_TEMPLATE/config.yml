@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 使用问答与交流
+    url: https://github.com/qqAys/StarDrive/discussions/categories/q-a
+    about: 部署、配置或使用方面的问题可以在 GitHub Discussions 提问。
+  - name: 私下报告安全漏洞
+    url: https://github.com/qqAys/StarDrive/blob/main/SECURITY.md
+    about: 请按安全政策中的联系方式私下报告，避免在公开议题或讨论中披露漏洞细节。
