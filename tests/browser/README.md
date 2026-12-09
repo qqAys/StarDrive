@@ -44,6 +44,12 @@ uv run --locked pytest -m external tests/test_s3_console_browser.py
   uv run --locked pytest -m external tests/test_text_preview_browser.py
   ```
 
+- 文本正文查找沿用精确节点 `tests/test_text_preview_browser.py::test_text_preview_browser`（保留 external）。在 1440×900 与 390×844、真实高亮成功与加载失败两种模式下，使用空文件、CRLF/Unicode 代码、密集换行和超限长行合成样本。使用三个相隔 60 个逻辑行、带长前缀的匹配，独立重建正文 DOM Range，核对首项、末项、双向循环及保持查询时切换换行和行号后的目标可见性与所有标记矩形位置。检查无匹配、空格查询、字面匹配、循环上下定位、Escape 清空、重开清空、原正文及剪贴板不变，并记录 `search_task_seconds`、打开等待和读取失败恢复耗时。浏览器结果写入 `text-preview-results.json`；本阶段开发侧未执行浏览器，成功率和交互耗时均未测，须以运行器本轮无跳过回执为准。组件夹具加文件列表入口回归不能替代完整登录入口、真实后端和移动设备验收。
+
+- 文本查找回归还保持查询及自动换行，在同一弹窗切换 640/390/1440 像素视口，逐行校验行号和当前匹配标记；延迟提供真实高亮脚本，验证异步高亮后的坐标、关闭监听清理与重开查询重置。浏览器回执前，成功率、交互等待及失败恢复时间均为未测；运行器使用本轮隔离目录记录实际结果。
+
+- 文本长预览继续严格检查逐行位置及正文总高度（总高度误差小于 2px）；失败时输出偏移行、正文/镜像坐标、行高与总高度差。正文与镜像采用相同的行高，避免默认字号下的小数行高舍入累积。自动换行使用 `break-spaces`，使正文换行符前与镜像块末尾的空格采用相同折行规则；样本包含长行末尾空格、连续空格及制表符，保留全文/局部复制检查。此修复尚待运行器的真实 Chromium 回执确认，不能用普通测试结果推定布局通过。
+
 - S3 专项以完整应用、临时 SQLite 和仅监听回环地址的 Moto 服务运行。boto3 实际发送 HTTP，覆盖档案配置、双用户隔离、重启、失败恢复和切回。CLI 结果、JSON、日志和截图写入各自输出目录。S3 专项指定的新目录不能含已有测试库。
 
 保留实际结果和对应日志，区分跳过与通过。合成浏览器结果只适用于所用浏览器与后端，真实移动设备、实际容器交互和真实服务独立留证。历史交付见[深层面包屑 PR #27](https://github.com/qqAys/StarDrive/pull/27)、[日期筛选 PR #28](https://github.com/qqAys/StarDrive/pull/28)、[图片全屏 PR #30](https://github.com/qqAys/StarDrive/pull/30)、[文本行号 PR #35](https://github.com/qqAys/StarDrive/pull/35) 及 [S3 驱动 PR #24](https://github.com/qqAys/StarDrive/pull/24)和[管理台 PR #25](https://github.com/qqAys/StarDrive/pull/25)。

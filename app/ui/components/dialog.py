@@ -1181,6 +1181,149 @@ MAX_HIGHLIGHT_CHARS = 200_000
 MAX_JSON_HIGHLIGHT_CHARS = 80_000
 MAX_HIGHLIGHT_LINE_CHARS = 20_000
 OFFICE_PREVIEW_CACHE_VERSION = "v2-cjk-fonts"
+# Native NiceGUI controls have no API for ranges inside syntax-highlighted code.
+# Keep matching and range geometry local to this preview; never rewrite its body.
+TEXT_LINE_LAYOUT_JS = r"""function syncTextLines(root) {
+    const code = root?.querySelector('code');
+    const lines = [...(root?.querySelectorAll('.stardrive-text-line') || [])];
+    if (!code || !lines.length) return;
+    // Highlight spans can wrap differently from the plain mirror. Derive each
+    // logical line's height from the intact source instead of wrapping it twice.
+    const text = code.textContent, walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+    const nodes = []; let node;
+    while ((node = walker.nextNode())) nodes.push(node);
+    const style = getComputedStyle(code), box = code.getBoundingClientRect();
+    const bottom = box.bottom - parseFloat(style.paddingBottom);
+    let offset = 0, nodeIndex = 0, consumed = 0, glyphInset = 0;
+    const tops = text.split('\n').map((line, i) => {
+        while (nodeIndex < nodes.length - 1 && offset >= consumed + nodes[nodeIndex].length) {
+            consumed += nodes[nodeIndex++].length;
+        }
+        const range = document.createRange(), current = nodes[nodeIndex];
+        let top = box.top + parseFloat(style.paddingTop);
+        if (current && offset < text.length) {
+            range.setStart(current, offset - consumed);
+            range.setEnd(current, offset - consumed + 1);
+            top = range.getClientRects()[0]?.top ?? top;
+        } else if (i > 0) {
+            top = bottom - parseFloat(style.lineHeight) + glyphInset;
+        }
+        if (i === 0) glyphInset = top - box.top - parseFloat(style.paddingTop);
+        offset += line.length + 1;
+        return top;
+    });
+    lines.forEach((line, i) => {
+        const next = tops[i + 1] ?? bottom + glyphInset;
+        line.style.height = `${next - tops[i]}px`;
+    });
+}"""
+
+# Observe source geometry, not the absolute mirror/markers we write ourselves.
+# Each preview owns its observers; removal also handles page/client disposal.
+TEXT_LAYOUT_WATCH_JS = r"""function watchTextLayout(root) {
+    const code = root?.querySelector('code');
+    if (!code) return;
+    root._disposeTextLayout?.();
+    let frame = 0, disposed = false;
+    const refresh = () => {
+        if (disposed || frame) return;
+        frame = requestAnimationFrame(() => {
+            frame = 0;
+            if (!root.isConnected) { dispose(); return; }
+            if (root._refreshTextFind) root._refreshTextFind();
+            else (__TEXT_LINE_LAYOUT__)(root);
+        });
+    };
+    const resize = new ResizeObserver(refresh);
+    resize.observe(root);
+    resize.observe(code);
+    const source = new MutationObserver(refresh);
+    source.observe(code, {childList: true, subtree: true, characterData: true, attributes: true});
+    const removal = new MutationObserver(() => {
+        if (!root.isConnected) dispose();
+    });
+    const dispose = () => {
+        disposed = true;
+        cancelAnimationFrame(frame);
+        resize.disconnect();
+        source.disconnect();
+        removal.disconnect();
+        delete root._refreshTextFind;
+        delete root._textFind;
+        delete root._disposeTextLayout;
+    };
+    root._disposeTextLayout = dispose;
+    removal.observe(document.body, {childList: true, subtree: true});
+    refresh();
+}""".replace(
+    "__TEXT_LINE_LAYOUT__", TEXT_LINE_LAYOUT_JS
+)
+
+TEXT_FIND_JS = r"""function findText(root, status, action, query, messages) {
+    if (!root || !status) return;
+    (__TEXT_LINE_LAYOUT__)(root);
+    const code = root.querySelector('code');
+    if (!code) return;
+    const state = root._textFind || {query: '', index: 0};
+    if (query !== null) { state.query = query; state.index = 0; }
+    else state.index += action;
+    root._textFind = state;
+    root._refreshTextFind = () => findText(root, status, 0, null, messages);
+    root.querySelectorAll('.stardrive-find-marker').forEach(e => e.remove());
+    const text = code.textContent, needle = state.query;
+    let count = 0, offset = 0;
+    if (needle) while ((offset = text.indexOf(needle, offset)) !== -1) {
+        count++; offset += needle.length;
+    }
+    state.index = count ? ((state.index % count) + count) % count : 0;
+    status.textContent = !needle ? messages.empty : !count ? messages.none :
+        messages.count.replace('{current}', state.index + 1).replace('{total}', count);
+    if (!count) return;
+    offset = 0;
+    for (let i = 0; i <= state.index; i++) {
+        offset = text.indexOf(needle, offset);
+        if (i < state.index) offset += needle.length;
+    }
+    const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let node, consumed = 0, started = false;
+    while ((node = walker.nextNode())) {
+        if (!started && offset < consumed + node.length) {
+            range.setStart(node, offset - consumed); started = true;
+        }
+        if (started && offset + needle.length <= consumed + node.length) {
+            range.setEnd(node, offset + needle.length - consumed); break;
+        }
+        consumed += node.length;
+    }
+    if (!started) return;
+    const pre = code.parentElement, origin = pre.getBoundingClientRect();
+    const rects = [...range.getClientRects()];
+    for (const rect of rects) {
+        const marker = document.createElement('span');
+        marker.className = 'stardrive-find-marker';
+        marker.setAttribute('aria-hidden', 'true');
+        Object.assign(marker.style, {position: 'absolute', pointerEvents: 'none',
+            background: 'rgba(245, 158, 11, .35)', outline: '1px solid #b45309',
+            left: `${rect.left-origin.left}px`, top: `${rect.top-origin.top}px`,
+            width: `${rect.width}px`, height: `${rect.height}px`});
+        pre.appendChild(marker);
+    }
+    if (rects.length) {
+        const bounds = root.getBoundingClientRect(), rect = rects[0];
+        root.scrollTop += rect.top - bounds.top - root.clientHeight / 2;
+        root.scrollLeft += rect.left - bounds.left - root.clientWidth / 2;
+    }
+}""".replace(
+    "__TEXT_LINE_LAYOUT__", TEXT_LINE_LAYOUT_JS
+)
+
+# Use an integral 21px line box at the existing 14px font size. Fractional
+# line boxes round differently across one code block and separate mirror blocks,
+# accumulating visible drift in long previews. Keep their metrics identical.
+# break-spaces gives trailing spaces the same wrapping behavior before a
+# source newline and at the end of a mirror block. pre-wrap hangs those spaces
+# differently and can add a whole mirror line after a long whitespace suffix.
 CODE_PREVIEW_CSS = """
   .stardrive-code-preview pre { position: relative; min-width: max-content; }
   .stardrive-code-preview-wrap pre { min-width: 0; }
@@ -1190,7 +1333,7 @@ CODE_PREVIEW_CSS = """
     inset: 0;
     padding: 1rem;
     font-size: 0.875rem;
-    line-height: 1.55;
+    line-height: 1.5;
     visibility: hidden;
     pointer-events: none;
     user-select: none;
@@ -1199,11 +1342,11 @@ CODE_PREVIEW_CSS = """
   .stardrive-text-line {
     display: block;
     position: relative;
-    min-height: 1.55em;
+    min-height: 1.5em;
     white-space: pre;
   }
   .stardrive-code-preview-wrap .stardrive-text-line {
-    white-space: pre-wrap;
+    white-space: break-spaces;
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -1234,7 +1377,7 @@ CODE_PREVIEW_CSS = """
     min-width: max-content;
     padding: 1rem;
     font-size: 0.875rem;
-    line-height: 1.55;
+    line-height: 1.5;
     white-space: pre;
   }
   .stardrive-code-preview code.hljs,
@@ -1243,7 +1386,7 @@ CODE_PREVIEW_CSS = """
   }
   .stardrive-code-preview-wrap code {
     min-width: 0;
-    white-space: pre-wrap;
+    white-space: break-spaces;
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -1551,7 +1694,7 @@ class MediaDialog(Dialog):
     # -------------------------
     async def open(self):
         self.keyboard.active = True
-        if self.media_type == MediaType.IMAGE:
+        if self.media_type in (MediaType.IMAGE, MediaType.TEXT):
             self.dialog.props("no-esc-dismiss")
         try:
             self.dialog.clear()
@@ -1572,7 +1715,16 @@ class MediaDialog(Dialog):
                 elif self.media_type == MediaType.CSV:
                     self._render_csv()
                 elif self.media_type == MediaType.TEXT:
-                    self._render_text()
+                    with (
+                        ui.column()
+                        .classes("w-full gap-0")
+                        .on(
+                            "keydown",
+                            lambda: self.dialog.submit(None),
+                            js_handler="event => { if (event.key === 'Escape' && event.target.tagName !== 'INPUT') emit(); }",
+                        )
+                    ):
+                        self._render_text()
                 elif self.media_type == MediaType.OFFICE:
                     await self._render_office()
                 else:
@@ -1580,6 +1732,14 @@ class MediaDialog(Dialog):
             return await self.dialog
         finally:
             self.keyboard.active = False
+            timer = getattr(self, "text_layout_timer", None)
+            if timer is not None:
+                timer.cancel()
+            preview_id = getattr(self, "text_preview_id", None)
+            if preview_id and self.dialog.client.has_socket_connection:
+                ui.run_javascript(
+                    f"document.getElementById({json.dumps(preview_id)})?._disposeTextLayout?.();"
+                )
             container = getattr(self, "image_fullscreen_container", None)
             if container is not None and container.client.has_socket_connection:
                 ui.run_javascript(
@@ -1606,6 +1766,8 @@ class MediaDialog(Dialog):
                     ")?.classList.toggle('stardrive-code-preview-wrap', "
                     f"{json.dumps(bool(event.value))}"
                     ");"
+                    f"({TEXT_LINE_LAYOUT_JS})(document.getElementById({json.dumps(preview_id)}));"
+                    f"document.getElementById({json.dumps(preview_id)})?._refreshTextFind?.();"
                 )
             )
 
@@ -1613,6 +1775,8 @@ class MediaDialog(Dialog):
             await ui.run_javascript(
                 f"document.getElementById({json.dumps(preview_id)})"
                 f"?.classList.toggle('stardrive-code-preview-numbered', {json.dumps(bool(event.value))});"
+                f"({TEXT_LINE_LAYOUT_JS})(document.getElementById({json.dumps(preview_id)}));"
+                f"document.getElementById({json.dumps(preview_id)})?._refreshTextFind?.();"
             )
 
         with ui.row().classes("w-full items-center justify-between gap-3 px-4 py-2"):
@@ -1627,6 +1791,57 @@ class MediaDialog(Dialog):
                 ui.button(
                     icon="close", on_click=lambda: self.dialog.submit(None)
                 ).props("flat dense")
+
+    def _render_text_find(self, preview_id: str):
+        messages = json.dumps(
+            {
+                "empty": _("Enter text to find."),
+                "none": _("No matches."),
+                "count": _("{current} of {total} matches"),
+            }
+        )
+        with ui.row().classes("w-full items-center gap-2 px-4 flex-wrap"):
+            field = (
+                ui.input(_("Find in preview"))
+                .props("dense outlined maxlength=1000")
+                .classes("min-w-0 flex-1")
+            )
+            status = (
+                ui.label(_("Enter text to find."))
+                .props("role=status aria-live=polite")
+                .classes("text-sm")
+            )
+
+            def script(action=0, query="null"):
+                return (
+                    f"({TEXT_FIND_JS})(document.getElementById({json.dumps(preview_id)}), "
+                    f"document.getElementById('c{status.id}'), {action}, {query}, {messages});"
+                )
+
+            # NiceGUI 3.11's Input emits update:value with the string payload.
+            # QInput's native input event is not this component's value contract.
+            field.on(
+                "update:value",
+                js_handler="value => {" + script(query="value ?? ''") + "}",
+            )
+            field.on(
+                "keydown",
+                js_handler="event => { if(event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); event.target.value = ''; event.target.dispatchEvent(new Event('input', {bubbles:true})); } else if(event.key === 'Enter') { event.preventDefault(); "
+                + script(1)
+                + "} }",
+            )
+            for icon, title, direction in [
+                ("arrow_upward", _("Previous match"), -1),
+                ("arrow_downward", _("Next match"), 1),
+            ]:
+                ui.button(icon=icon).props(f'flat dense aria-label="{title}"').on(
+                    "click", js_handler="() => {" + script(direction) + "}"
+                )
+        ui.label(
+            _(
+                "Find searches only the loaded preview; matching is literal and case-sensitive (up to 1,000 characters)."
+            )
+        ).classes("text-xs px-4 pb-2")
 
     def _set_image_zoom(self, step: int):
         # Scale the layout box, rather than a transform: every edge stays scrollable.
@@ -1850,6 +2065,7 @@ class MediaDialog(Dialog):
                 :12
             ]
         )
+        self.text_preview_id = preview_id
         text, truncated = self._read_text_preview()
         # Bound added DOM nodes and serialized mirror bytes independently of the
         # existing read limit. Large previews retain their original plain body.
@@ -1871,6 +2087,7 @@ class MediaDialog(Dialog):
             ui.label(_("Line numbers are unavailable for this large preview.")).classes(
                 "text-xs text-orange-600 px-4 pb-2"
             )
+        self._render_text_find(preview_id)
         self._render_text_limit_notice(truncated)
         should_highlight = should_highlight_text(self.media_path, text, truncated)
         if should_highlight:
@@ -1907,6 +2124,13 @@ class MediaDialog(Dialog):
                 event.preventDefault();
             }""",
         )
+
+        async def watch_layout():
+            await ui.run_javascript(
+                f"({TEXT_LAYOUT_WATCH_JS})(document.getElementById({json.dumps(preview_id)}));"
+            )
+
+        self.text_layout_timer = ui.timer(0.1, watch_layout, once=True)
 
     def _render_markdown(self):
         self._render_header(Path(self.media_path).name)

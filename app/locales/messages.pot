@@ -2199,3 +2199,31 @@ msgstr ""
 #: app/ui/pages/console.py
 msgid "Could not refresh users. Click Done if needed, then Search to reload current account states."
 msgstr ""
+
+#: app/ui/components/dialog.py
+msgid "Find in preview"
+msgstr ""
+
+#: app/ui/components/dialog.py
+msgid "Enter text to find."
+msgstr ""
+
+#: app/ui/components/dialog.py
+msgid "No matches."
+msgstr ""
+
+#: app/ui/components/dialog.py
+msgid "{current} of {total} matches"
+msgstr ""
+
+#: app/ui/components/dialog.py
+msgid "Previous match"
+msgstr ""
+
+#: app/ui/components/dialog.py
+msgid "Next match"
+msgstr ""
+
+#: app/ui/components/dialog.py
+msgid "Find searches only the loaded preview; matching is literal and case-sensitive (up to 1,000 characters)."
+msgstr ""

@@ -61,7 +61,7 @@ def test_should_skip_expensive_text_highlighting():
 
 def test_code_preview_style_supports_wrap_and_dark_mode():
     assert ".stardrive-code-preview-wrap code" in CODE_PREVIEW_CSS
-    assert "white-space: pre-wrap" in CODE_PREVIEW_CSS
+    assert "white-space: break-spaces" in CODE_PREVIEW_CSS
     assert ".body--dark .stardrive-code-preview pre" in CODE_PREVIEW_CSS
     # Both preview types retain their shared surface styles. Numbered padding
     # must win over the later base code padding (also after highlight.js runs).
@@ -453,10 +453,97 @@ def test_text_read_limits_line_budget_and_switch_events(monkeypatch, tmp_path):
                 monkeypatch.setattr(
                     ui.dialog, "__await__", lambda d: interact(d).__await__()
                 )
+                timers = []
                 for _ in range(2):
                     await preview.open()
                     assert not preview.keyboard.active
+                    timer = preview.text_layout_timer
+                    # Closing before the initial layout callback must cancel it,
+                    # so it cannot install listeners on a later reopened preview.
+                    import pytest
+
+                    with pytest.raises(AssertionError, match="canceled timer"):
+                        timer.activate()
+                    timers.append(timer)
+                assert timers[0] is not timers[1]
             finally:
+                client.delete()
+
+    asyncio.run(check())
+
+
+def test_text_find_controls_are_local_and_recreated(monkeypatch):
+    """Native controls per render; no new reads or shared search state."""
+    import asyncio
+    from nicegui import Client, ui
+    from app.ui.components.dialog import MediaDialog
+
+    async def check():
+        monkeypatch.setattr("nicegui.core.loop", asyncio.get_running_loop())
+        monkeypatch.setattr(
+            "app.ui.components.dialog.ensure_highlight_assets", lambda: None
+        )
+        monkeypatch.setattr(
+            "app.ui.components.dialog.ensure_code_preview_style", lambda: None
+        )
+        clients = [Client(ui.page("/find-one")), Client(ui.page("/find-two"))]
+        reads = []
+        try:
+            for client in clients:
+                with client:
+                    preview = MediaDialog.__new__(MediaDialog)
+                    preview.media_path = Path("sample.py")
+                    preview.dialog = ui.dialog()
+
+                    def read():
+                        reads.append(client.id)
+                        return "literal <>& αβ\n", True
+
+                    monkeypatch.setattr(preview, "_read_text_preview", read)
+                    for _ in range(2):
+                        with ui.column() as container:
+                            preview._render_text()
+                        fields = [
+                            e
+                            for e in container.descendants()
+                            if isinstance(e, ui.input)
+                        ]
+                        assert len(fields) == 1
+                        assert fields[0].value == ""
+                        assert fields[0]._props["maxlength"] == "1000"
+                        # Follow the locked NiceGUI Input's emitted value event;
+                        # a native `input` listener never updated browser results.
+                        find_listeners = [
+                            listener
+                            for listener in fields[0]._event_listeners.values()
+                            if listener.js_handler
+                            and "function findText(" in listener.js_handler
+                            and listener.type != "keydown"
+                        ]
+                        assert len(find_listeners) == 1
+                        assert find_listeners[0].type == "update:value"
+                        assert "event.target" not in find_listeners[0].js_handler
+                        statuses = [
+                            e
+                            for e in container.descendants()
+                            if e._props.get("role") == "status"
+                        ]
+                        assert len(statuses) == 1
+                        assert statuses[0].text == "Enter text to find."
+                        buttons = [
+                            e
+                            for e in container.descendants()
+                            if isinstance(e, ui.button)
+                        ]
+                        assert {e._props.get("aria-label") for e in buttons} >= {
+                            "Previous match",
+                            "Next match",
+                        }
+                        fields[0].set_value("client-only query")
+                        container.delete()
+            assert reads == [clients[0].id] * 2 + [clients[1].id] * 2
+        finally:
+            for client in clients:
                 client.delete()
 
     asyncio.run(check())

@@ -11,7 +11,25 @@ ROOT = Path(os.environ["STARDIVE_APP_DATA_DIR"]) / "text-preview-fixture"
 ROOT.mkdir(parents=True, exist_ok=True)
 SAMPLES = {
     "empty.txt": "",
-    "sample.py": 'print("中文 <>&")\r\n\r\n' + "long αβ " * 100 + "\r\n",
+    "sample.py": 'print("中文 <>&")\r\n\r\n'
+    + "long αβ " * 100
+    + "\r\n"
+    + "trailing spaces"
+    + " " * 160
+    + "\r\n"
+    + "\t" * 24
+    + "\r\n"
+    + "\r\n".join(
+        # Three targets separated by more than a viewport, with long prefixes
+        # to exercise horizontal scrolling and soft-wrap geometry as well.
+        (
+            "# " + "wrap segment " * 24 + "定位目标"
+            if i in (10, 70, 130)
+            else f"# synthetic filler line {i}"
+        )
+        for i in range(141)
+    )
+    + "\r\n",
     "dense.txt": "\n" * MAX_TEXT_PREVIEW_BYTES + "tail",
     "large.txt": "a" * (MAX_TEXT_PREVIEW_BYTES + 10),
 }

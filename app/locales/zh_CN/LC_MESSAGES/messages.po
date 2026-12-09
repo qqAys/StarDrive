@@ -2400,3 +2400,31 @@ msgstr "成功：{success}；失败：{failed}。列表已显示账户当前状�
 #: app/ui/pages/console.py
 msgid "Could not refresh users. Click Done if needed, then Search to reload current account states."
 msgstr "无法刷新用户列表。请按需点击“完成”，再点击“搜索”重新加载账户当前状态。"
+
+#: app/ui/components/dialog.py
+msgid "Find in preview"
+msgstr "在预览中查找"
+
+#: app/ui/components/dialog.py
+msgid "Enter text to find."
+msgstr "输入要查找的文本。"
+
+#: app/ui/components/dialog.py
+msgid "No matches."
+msgstr "无匹配。"
+
+#: app/ui/components/dialog.py
+msgid "{current} of {total} matches"
+msgstr "第 {current} 项，共 {total} 项匹配"
+
+#: app/ui/components/dialog.py
+msgid "Previous match"
+msgstr "上一个匹配"
+
+#: app/ui/components/dialog.py
+msgid "Next match"
+msgstr "下一个匹配"
+
+#: app/ui/components/dialog.py
+msgid "Find searches only the loaded preview; matching is literal and case-sensitive (up to 1,000 characters)."
+msgstr "仅查找已加载的预览内容；区分大小写，按字面匹配（最多 1,000 个字符）。"

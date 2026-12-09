@@ -2734,3 +2734,31 @@ msgstr "Succeeded: {success}; failed: {failed}. The list shows current account s
 #: app/ui/pages/console.py
 msgid "Could not refresh users. Click Done if needed, then Search to reload current account states."
 msgstr "Could not refresh users. Click Done if needed, then Search to reload current account states."
+
+#: app/ui/components/dialog.py
+msgid "Find in preview"
+msgstr "Find in preview"
+
+#: app/ui/components/dialog.py
+msgid "Enter text to find."
+msgstr "Enter text to find."
+
+#: app/ui/components/dialog.py
+msgid "No matches."
+msgstr "No matches."
+
+#: app/ui/components/dialog.py
+msgid "{current} of {total} matches"
+msgstr "{current} of {total} matches"
+
+#: app/ui/components/dialog.py
+msgid "Previous match"
+msgstr "Previous match"
+
+#: app/ui/components/dialog.py
+msgid "Next match"
+msgstr "Next match"
+
+#: app/ui/components/dialog.py
+msgid "Find searches only the loaded preview; matching is literal and case-sensitive (up to 1,000 characters)."
+msgstr "Find searches only the loaded preview; matching is literal and case-sensitive (up to 1,000 characters)."
