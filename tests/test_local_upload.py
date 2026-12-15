@@ -226,63 +226,54 @@ def test_concurrent_uploads_publish_complete_content(tmp_path):
 
 
 @pytest.mark.parametrize("fail", [False, True])
-def test_browser_callback_storage_manager_roundtrip(tmp_path, monkeypatch, fail):
-    from app.services.file_service import StorageManager
-    from app.ui.components import table as table_module
+def test_browser_request_storage_manager_roundtrip(tmp_path, monkeypatch, fail):
+    from fastapi import Request
+    from app.api.upload import upload
+    from app.services.file_service import create_user_storage_manager
+    from app.services.upload_service import UploadDestination, storage_config
 
-    manager = StorageManager(root_path=tmp_path)
-    manager.register_backend("local", LocalStorage(tmp_path))
-    manager.set_current_backend("local")
-    target = tmp_path / "file.bin"
+    monkeypatch.setattr("app.services.file_service.USER_STORAGE_DIR", tmp_path)
+    user = SimpleNamespace(id="synthetic-user", is_active=True, quota_bytes=0)
+    manager = create_user_storage_manager(user.id)
+    destination = UploadDestination(manager, Path("."), storage_config.current_profile)
+    target = tmp_path / user.id / "file.bin"
     target.write_bytes(b"old")
     original_digest = digest(target)
     content = b"synthetic browser upload" * 2000
 
     async def source():
-        yield content[:40]
+        yield {"type": "http.request", "body": content[:40], "more_body": True}
         if fail:
-            raise OSError("synthetic interrupted upload")
-        yield content[40:]
+            yield {"type": "http.disconnect"}
+        else:
+            yield {"type": "http.request", "body": content[40:]}
 
-    table = table_module.FileBrowserTable.__new__(table_module.FileBrowserTable)
-    table.current_user = SimpleNamespace(is_active=True)
     monkeypatch.setattr(
-        "app.security.guards.app",
-        SimpleNamespace(storage=SimpleNamespace(user={"user_id": "synthetic-user"})),
+        "app.api.upload.globals.get_user_manager",
+        lambda: SimpleNamespace(current_user=AsyncMock(return_value=user)),
     )
-    monkeypatch.setattr(
-        "app.security.guards.globals.get_user_manager",
-        lambda: SimpleNamespace(
-            current_user=AsyncMock(return_value=table.current_user)
-        ),
+    request = Request(
+        {
+            "type": "http",
+            "method": "PUT",
+            "headers": [
+                (b"x-upload-destination", destination.register().encode()),
+                (b"x-upload-path", b"file.bin"),
+                (b"x-upload-size", str(len(content)).encode()),
+                (b"x-upload-overwrite", b"1"),
+            ],
+        },
+        receive=source().__anext__,
     )
-    table._current_path = Path("/")
-    table.file_manager = manager
-    table.upload_component = Mock()
-    table.refresh = AsyncMock()
-    monkeypatch.setattr(
-        table_module, "can_user_store_bytes", AsyncMock(return_value=(True, 999999))
-    )
-    monkeypatch.setattr(
-        table_module,
-        "ConfirmDialog",
-        Mock(return_value=SimpleNamespace(open=AsyncMock(return_value=True))),
-    )
-    notifications = Mock()
-    monkeypatch.setattr(table_module, "notify", notifications)
-    event = SimpleNamespace(
-        files=[
-            SimpleNamespace(name="file.bin", size=lambda: len(content), iterate=source)
-        ]
-    )
-    asyncio.run(table.handle_upload(event))
+    result = asyncio.run(upload(request))
+    if fail:
+        assert result.status_code == 499
+    else:
+        assert result == {"saved": True}
     readback = b"".join(manager.download_file_with_stream("/file.bin"))
     assert hashlib.sha256(readback).digest() == (
         original_digest if fail else hashlib.sha256(content).digest()
     )
-    assert table.refresh.await_count == (0 if fail else 1)
-    assert notifications.error.call_count == int(fail)
-    table.upload_component.reset.assert_called_once()
     assert_clean(tmp_path)
 
 
@@ -360,7 +351,9 @@ def test_browser_upload_rejects_missing_session(tmp_path, monkeypatch):
     monkeypatch.setattr("app.security.guards.notify", Mock())
     navigate = Mock()
     monkeypatch.setattr("app.security.guards.navigate_to", navigate)
-    asyncio.run(table.handle_upload(SimpleNamespace(files=[])))
+    table.upload_queue = Mock()
+    asyncio.run(table.handle_upload_button_click())
+    table.upload_queue.open.assert_not_called()
     table.file_manager.upload_file.assert_not_called()
     navigate.assert_called_once()
     assert target.read_bytes() == b"old"

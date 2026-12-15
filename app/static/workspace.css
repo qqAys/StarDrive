@@ -243,3 +243,53 @@ body.body--dark {
   .sd-entry button { padding: 0; }
   .sd-files .q-table__bottom { padding: 6px; }
 }
+
+/* Upload dialog */
+.q-dialog__inner > .sd-upload {
+  width: min(620px, 100%);
+  max-width: 100%;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--sd-surface);
+  color: var(--stardrive-text);
+}
+.sd-upload > :not(.sd-upload-list) { flex-shrink: 0; }
+.sd-upload strong { font-size: 20px; }
+.sd-upload small, .sd-upload-path { font-size: 13px; color: var(--sd-secondary); }
+.sd-upload-path, .sd-current { display: block; overflow-wrap: anywhere; max-height: 58px; overflow: auto; }
+.sd-upload-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  text-align: center;
+  border: 1px dashed color-mix(in srgb, var(--q-primary) 55%, var(--sd-line));
+  background: var(--sd-tint);
+  padding: 28px 12px;
+  border-radius: 12px;
+}
+.sd-upload-drop.compact { padding: 10px; }
+.sd-upload-buttons, .sd-upload-results { display: flex; gap: 8px; flex-wrap: wrap; }
+.sd-upload-buttons { justify-content: center; }
+.sd-upload-buttons .q-btn { min-height: 40px; }
+.sd-upload footer { justify-content: flex-end; }
+.sd-upload-summary { display: grid; gap: 6px; font-variant-numeric: tabular-nums; }
+.sd-upload-results { font-size: 13px; }
+.sd-upload .failed, .sd-upload .sd-upload-warning { color: var(--q-negative); }
+.sd-upload .saved { color: var(--sd-action); }
+.sd-upload-list { min-height: 64px; max-height: 38dvh; border-block: 1px solid var(--sd-line); }
+.sd-upload-item { display: flex; gap: 12px; align-items: center; padding: 9px 4px; }
+.sd-upload-item + .sd-upload-item { border-top: 1px solid var(--sd-line); }
+.sd-upload-item .col { min-width: 0; }
+.sd-upload-name { overflow-wrap: anywhere; white-space: pre-wrap; }
+.sd-upload-item > .q-icon { color: var(--sd-action); }
+@media (max-width: 540px) {
+  .q-dialog__inner > .sd-upload { padding: 12px; gap: 12px; }
+  .sd-upload-drop { padding: 20px 10px; }
+  .sd-upload-buttons .q-btn { flex: 1 1 auto; padding-inline: 8px; }
+  .sd-upload-drop .sd-upload-buttons { width: 100%; }
+  .sd-upload strong { font-size: 18px; }
+}
+.sd-upload-confirm { width: 390px; padding: 8px; color: var(--stardrive-text); }

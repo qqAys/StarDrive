@@ -301,9 +301,10 @@ def download(page, name, content):
 def upload_preview_download(page, name, content):
     home(page)
     icon(page, "cloud_upload").click()
-    page.locator('input[type="file"]').set_input_files(
+    page.locator('input[type="file"]:not([webkitdirectory])').set_input_files(
         {"name": name, "mimeType": "text/plain", "buffer": content}
     )
+    page.get_by_role("button", name="Start upload", exact=True).click()
     expect(page.locator(".q-table")).to_contain_text(name, timeout=20000)
     page.locator(".q-dialog button").filter(
         has=page.locator("i").filter(has_text="close")
@@ -313,6 +314,48 @@ def upload_preview_download(page, name, content):
     expect(page.locator(".q-dialog--modal")).to_contain_text(content.decode())
     page.keyboard.press("Escape")
     download(page, name, content)
+
+
+def upload_folder(page, width):
+    folder = OUT / f"资料-{width}"
+    expected = {"甲/同名.txt": b"one", "乙/同名.txt": b"", "test #%.txt": b"special"}
+    for path, content in expected.items():
+        target = folder / path
+        target.parent.mkdir(exist_ok=True, parents=True)
+        target.write_bytes(content)
+    icon(page, "cloud_upload").click()
+    card = page.locator(".sd-upload")
+    card.locator("input[webkitdirectory]").set_input_files(folder)
+    expect(card).to_contain_text("Items · 3")
+    assert card.evaluate(
+        "e => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().right <= innerWidth"
+    )
+    page.screenshot(path=str(OUT / f"folder-{width}.png"))
+    card.get_by_role("button", name="Start upload").click()
+    expect(card).to_contain_text("Saved 3", timeout=20000)
+    expect(page.locator(".q-table")).to_contain_text(folder.name)
+    card.get_by_role("button", name="Clear list").click()
+    (folder / "甲/同名.txt").write_bytes(b"replacement")
+    card.locator("input[webkitdirectory]").set_input_files(folder)
+    card.get_by_role("button", name="Start upload").click()
+    expect(card).to_contain_text("Skipped existing file 3", timeout=20000)
+    bucket = "synthetic-browser"
+    keys = [obj["Key"] for obj in client.list_objects_v2(Bucket=bucket)["Contents"]]
+
+    def verify():
+        for path, content in expected.items():
+            matches = [key for key in keys if key.endswith(f"/{folder.name}/{path}")]
+            assert len(matches) == 1
+            obj = client.get_object(Bucket=bucket, Key=matches[0])
+            assert obj["Body"].read() == content
+
+    verify()
+    card.get_by_role("button", name="Replace skipped files").click()
+    page.locator(".sd-upload-confirm").get_by_role("button", name="Confirm").click()
+    expect(card).to_contain_text("Saved 3", timeout=20000)
+    expected["甲/同名.txt"] = b"replacement"
+    verify()
+    card.get_by_role("button", name="Done", exact=True).click()
 
 
 try:
@@ -399,9 +442,12 @@ try:
                 lambda: upload_preview_download(page, "sample.txt", payload),
             )
 
+            record(WIDTH, "folder-upload-conflicts", lambda: upload_folder(page, WIDTH))
+
             def isolated():
                 home(other)
                 expect(other.locator(".q-table")).not_to_contain_text("sample.txt")
+                expect(other.locator(".q-table")).not_to_contain_text(f"资料-{WIDTH}")
                 upload_preview_download(other, "other.txt", b"other user bytes")
                 home(page)
                 expect(page.locator(".q-table")).not_to_contain_text("other.txt")
@@ -549,7 +595,8 @@ try:
     assert not client.list_objects_v2(Bucket="synthetic-browser").get("Contents")
     hashes = {
         str(p.relative_to(TREE)): hashlib.sha256(p.read_bytes()).hexdigest()
-        for p in (TREE / "app").rglob("*.py")
+        for p in (TREE / "app").rglob("*")
+        if p.suffix in {".py", ".js", ".css"}
     }
     (OUT / "source-hashes.json").write_text(json.dumps(hashes, indent=2))
     for logfile in OUT.glob("application-*.log"):

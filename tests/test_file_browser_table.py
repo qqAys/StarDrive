@@ -584,8 +584,6 @@ def test_size_error_survives_real_control_refresh(monkeypatch, lower, upper):
             table = FileBrowserTable(
                 manager,
                 Mock(),
-                upload_component=ui.upload(),
-                upload_dialog_close_button=ui.button(),
                 footer_container=ui.row(),
             )
             table.handle_row_click = AsyncMock()
@@ -788,8 +786,6 @@ def test_real_ancestor_menu_navigation_and_home_recovery(monkeypatch, failure):
                         table = FileBrowserTable(
                             manager,
                             Mock(),
-                            upload_component=ui.upload(),
-                            upload_dialog_close_button=ui.button(),
                             footer_container=ui.row(),
                         )
                         table.handle_row_click = AsyncMock()
