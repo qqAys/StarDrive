@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import BinaryIO, AsyncIterator, Iterator
 
+from app.storage.transfer import StorageCapabilities
 from app.schemas.file_schema import FileMetadata, DirMetadata
 
 
@@ -54,6 +55,7 @@ class StorageBackend(ABC):
     """
 
     name: str
+    capabilities = StorageCapabilities()
 
     @abstractmethod
     def exists(self, remote_path: str) -> bool:

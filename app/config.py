@@ -71,6 +71,7 @@ class Config(BaseSettings):
     NICEGUI_RECONNECT_TIMEOUT: int = 5
     NICEGUI_TIMER_INTERVAL: float = 2
 
+    DIRECT_TRANSFER: bool = True
     DEFAULT_DOWNLOAD_LINK_TTL: ClassVar[timedelta] = timedelta(seconds=30)
 
     SYSTEM_DEFAULT_TIMEZONE: ClassVar[timezone] = timezone.utc

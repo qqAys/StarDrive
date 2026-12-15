@@ -1,5 +1,6 @@
 """Private, same-origin browser transfer. Paths stay out of request URLs."""
 
+import asyncio
 from urllib.parse import unquote
 
 from fastapi import APIRouter, Request
@@ -7,12 +8,18 @@ from fastapi.responses import JSONResponse
 from starlette.requests import ClientDisconnect
 
 from app import globals
-from app.services.upload_service import UploadRejected, destination_for, save_upload
+from app.services.upload_service import (
+    UploadRejected,
+    destination_for,
+    direct_upload,
+    save_upload,
+)
 from app.storage.base import StorageError, StoragePermissionError
 
 router = APIRouter(prefix="/api")
 
 
+@router.post("/upload/direct/{action}")
 @router.post("/upload/check")
 @router.put("/upload")
 async def upload(request: Request):
@@ -24,6 +31,15 @@ async def upload(request: Request):
     headers = request.headers
     try:
         destination = destination_for(headers.get("x-upload-destination", ""), user)
+        action = request.path_params.get("action")
+        if action and action != "start":
+            return await _control(
+                destination,
+                user,
+                action,
+                headers.get("x-upload-token", ""),
+                site_host=request.url.hostname or "",
+            )
         size = headers.get("x-upload-size", "")
         if not size.isascii() or not size.isdigit() or len(size) > 19:
             raise UploadRejected("length")
@@ -31,6 +47,19 @@ async def upload(request: Request):
             relative = unquote(headers.get("x-upload-path", ""), errors="strict")
         except UnicodeError:
             raise UploadRejected("invalid") from None
+        if action == "start":
+            if headers.get("x-upload-directory") == "1":
+                raise UploadRejected("invalid")
+            return await _control(
+                destination,
+                user,
+                action,
+                "",
+                site_host=request.url.hostname or "",
+                relative=relative,
+                size=int(size),
+                overwrite=headers.get("x-upload-overwrite") == "1",
+            )
         await save_upload(
             destination,
             user,
@@ -45,7 +74,13 @@ async def upload(request: Request):
         cause = error.__cause__ if isinstance(error, StorageError) else error
         if isinstance(cause, UploadRejected):
             reason, *details = cause.args
-            status = {"exists": 409, "typeConflict": 409, "quota": 413, "stale": 403}
+            status = {
+                "exists": 409,
+                "typeConflict": 409,
+                "quota": 413,
+                "stale": 403,
+                "interrupted": 503,
+            }
             data = {"error": reason}
             if details:
                 data["remaining"] = details[0]
@@ -56,3 +91,14 @@ async def upload(request: Request):
             return JSONResponse({"error": "interrupted"}, 499)
         return JSONResponse({"error": "storage"}, 503)
     return {"ready": True} if check else {"saved": True}
+
+
+async def _control(*args, **kwargs):
+    # SDK calls run in threads. Keep the lock until they settle on disconnect.
+    task = asyncio.create_task(direct_upload(*args, **kwargs))
+    try:
+        data = await asyncio.shield(task)
+    except asyncio.CancelledError:
+        await task
+        raise
+    return JSONResponse(data, headers={"Cache-Control": "no-store"})

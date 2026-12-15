@@ -316,6 +316,63 @@ def upload_preview_download(page, name, content):
     download(page, name, content)
 
 
+def transfer_paths(page, direct):
+    bucket = "synthetic-browser"
+    name = "直传 #%.bin" if direct else "fallback.bin"
+    content = b"x" * (8 * 1024 * 1024 if direct else 1) + b"end"
+    client.put_bucket_cors(
+        Bucket=bucket,
+        CORSConfiguration={
+            "CORSRules": [
+                {
+                    "AllowedOrigins": [ORIGIN if direct else "https://blocked.invalid"],
+                    "AllowedMethods": ["GET", "PUT"],
+                    "AllowedHeaders": ["*"],
+                    "ExposeHeaders": ["Content-Disposition"],
+                }
+            ]
+        },
+    )
+    requests = []
+
+    def observe(request):
+        # Never write credentials, JWTs or presigned URLs to the result.
+        if request.url.startswith(ENDPOINT + "/"):
+            requests.append("object-" + request.method)
+        elif request.url.startswith(ORIGIN + "/api/upload"):
+            requests.append("upload-" + request.method)
+        elif request.url.startswith(ORIGIN + "/api/download-form-browser/"):
+            requests.append("download-" + request.method)
+
+    home(page)
+    page.on("request", observe)
+    try:
+        icon(page, "cloud_upload").click()
+        card = page.locator(".sd-upload")
+        card.locator("input:not([webkitdirectory])").first.set_input_files(
+            {"name": name, "mimeType": "application/octet-stream", "buffer": content}
+        )
+        card.get_by_role("button", name="Start upload").click()
+        expect(card).to_contain_text("Saved 1", timeout=20000)
+        card.get_by_role("button", name="Done", exact=True).click()
+        download(page, name, content)
+        assert "upload-POST" in requests and "download-POST" in requests, requests
+        if direct:
+            assert requests.count("object-PUT") == 2, requests
+            assert requests.count("object-GET") >= 2, requests
+            assert (
+                "upload-PUT" not in requests and "download-GET" not in requests
+            ), requests
+        else:
+            assert "object-PUT" in requests and "object-GET" in requests, requests
+            assert (
+                requests.count("upload-PUT") == requests.count("download-GET") == 1
+            ), requests
+        assert not client.list_multipart_uploads(Bucket=bucket).get("Uploads")
+    finally:
+        page.remove_listener("request", observe)
+
+
 def upload_folder(page, width):
     folder = OUT / f"资料-{width}"
     expected = {"甲/同名.txt": b"one", "乙/同名.txt": b"", "test #%.txt": b"special"}
@@ -428,6 +485,10 @@ try:
             record(WIDTH, "configure-test-activate", configure)
 
             def restart():
+                # Keep both cookie jars but detach sockets before restarting. A
+                # reconnecting console can otherwise reload during home(page).
+                page.goto("about:blank")
+                other.goto("about:blank")
                 stop()
                 start()
                 home(page)
@@ -435,6 +496,10 @@ try:
                 expect(page.locator(".q-table")).not_to_contain_text("original.txt")
 
             record(WIDTH, "restart-active-profile", restart)
+            record(WIDTH, "cors-relay", lambda: transfer_paths(page, False))
+            record(
+                WIDTH, "direct-multipart-download", lambda: transfer_paths(page, True)
+            )
             payload = f"S3 browser bytes {WIDTH} 中文".encode()
             record(
                 WIDTH,

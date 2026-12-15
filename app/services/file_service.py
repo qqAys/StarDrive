@@ -38,6 +38,7 @@ from app.schemas.file_schema import FileMetadata, DirMetadata, FileType, FileSou
 from app.security.tokens import create_token
 from app.services.local_db_service import get_db_context
 from app.storage.base import StorageBackend
+from app.storage.transfer import StorageCapabilities
 from app.storage.aliyun_oss_storage import AliyunOSSStorage
 from app.storage.local_storage import LocalStorage
 from app.storage.providers import get_provider
@@ -292,6 +293,12 @@ class StorageManager:
                 )
             )
         return self._backends[self._current_backend_name]
+
+    @property
+    def capabilities(self) -> StorageCapabilities:
+        if not settings.DIRECT_TRANSFER:
+            return StorageCapabilities()
+        return self._get_current_backend().capabilities
 
     @property
     def backend_name(self) -> str:

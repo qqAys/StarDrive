@@ -49,7 +49,7 @@ def test_s3_console_browser(tmp_path):
             raise
     assert code == 0, f"Browser suite failed; inspect {output / 'browser.log'}"
     summary = json.loads((output / "summary.json").read_text())
-    assert summary["completed"] == summary["attempted"] == 28
+    assert summary["completed"] == summary["attempted"] == 32
     assert summary["object_cleanup"] and summary["log_credentials_absent"]
     rows = json.loads((output / "browser-results.json").read_text())
     assert {row["viewport"] for row in rows} == {1280, 390}
