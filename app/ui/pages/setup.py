@@ -76,8 +76,20 @@ def _page(request: Request, error: str = "", status: int = 200):
         content += f'<p>{escape(_("Set STARDRIVE_APP_SETUP_TOKEN to a random credential of at least 32 characters in the deployment environment, then restart. Setup remains closed until configured."))}</p>'
     response = HTMLResponse(
         '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-        f"<title>{title}</title><style>body{{font:1rem system-ui;max-width:28rem;margin:4rem auto;padding:1rem}}label,input{{display:block;width:100%;box-sizing:border-box}}input,button{{padding:.7rem;margin:.5rem 0 1rem}}</style>"
-        f"</head><body>{content}</body></html>",
+        f"<title>{title}</title>"
+        """<style>
+        html {background:#f9fafb;color:#111827;font:1rem system-ui}
+        body {max-width:25rem;margin:5vh auto;padding:1rem;overflow-wrap:anywhere}
+        main {padding:clamp(1rem,5vw,2rem);background:white;border:1px solid #e5e7eb;
+              border-radius:16px;box-shadow:0 12px 40px #20224f0c}
+        h1 {font-size:1.4rem;margin:0 0 1.25rem}
+        label,p {font-size:.875rem;color:#4b5563}
+        p[role=alert] {color:#b91c1c}
+        input,button {display:block;width:100%;box-sizing:border-box;font:inherit;
+                      border:1px solid #cbd5e1;border-radius:9px;padding:.75rem;margin:.4rem 0 1rem}
+        button {background:#655ec2;color:white;border:0;cursor:pointer;font-weight:600}
+        </style>"""
+        f"</head><body><main>{content}</main></body></html>",
         status_code=status,
         headers=HEADERS,
     )

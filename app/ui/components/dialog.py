@@ -49,6 +49,16 @@ from app.utils.size import bytes_to_human_readable
 from app.utils.time import timestamp_to_human_readable, utc_now
 
 
+FILE_NAME_SLOT = """
+<q-td :props="props" class="sd-name">
+  <div class="sd-entry">
+    <q-icon :name="props.row.icon" size="22px" color="primary"/>
+    <b>{{ props.row.name }}</b>
+  </div>
+</q-td>
+"""
+
+
 class Dialog:
     dialog_props = 'backdrop-filter="blur(2px) brightness(90%)"'
     title_class = "text-lg font-bold break-words max-w-full"
@@ -167,11 +177,11 @@ class SearchDialog(Dialog):
         self.has_more = True
         self.active = True
         with self.dialog, ui.card().tight().classes("w-full h-[600px]"):
-            with ui.row().classes("w-full items-center px-4"):
+            with ui.row(wrap=False).classes("w-full items-center px-4"):
                 self.search_input = (
                     ui.input(
                         label=_("Search in {folder}").format(
-                            folder=self.current_path.name or "."
+                            folder=self.current_path.name or _("My files")
                         ),
                         on_change=self.on_input_change,
                     )
@@ -180,11 +190,25 @@ class SearchDialog(Dialog):
                 )
                 with self.search_input.add_slot("append"):
                     ui.icon("search")
-            with ui.scroll_area(on_scroll=self.on_scroll).classes("w-full h-full"):
+                ui.button(icon="close", on_click=self.dialog.close).props(
+                    "flat round"
+                ).props["aria-label"] = _("Close")
+            ui.label(
+                _(
+                    "Search by file and folder name, including subdirectories of the current directory. To search elsewhere, navigate there first."
+                )
+            ).classes("text-sm sd-muted px-4")
+            with ui.scroll_area(on_scroll=self.on_scroll).classes(
+                "w-full flex-1 min-h-0"
+            ):
                 self.results_list = (
                     ui.list().classes("w-full").props("bordered separator")
                 )
-            self.status = ui.label().props('role="status" aria-live="polite"')
+            self.status = (
+                ui.label()
+                .classes("px-4 pb-3 sd-muted")
+                .props('role="status" aria-live="polite"')
+            )
             self.retry = ui.button(_("Retry search"), on_click=self.load_more)
             self.retry.set_visibility(False)
         self._update_reconnect_handler(install=True)
@@ -241,11 +265,16 @@ class SearchDialog(Dialog):
                     with ui.item(
                         on_click=lambda item_=item: self.dialog.submit(item_)
                     ).props("clickable"):
+                        with ui.item_section().props("avatar"):
+                            ui.icon(
+                                get_file_icon(item.type, item.extension),
+                                color="primary",
+                            )
                         with ui.item_section().classes(
-                            "w-full break-all whitespace-normal"
+                            "min-w-0 break-all whitespace-normal"
                         ):
                             ui.html(
-                                f"{get_file_icon(item.type, item.extension)} <b>{html.escape(item.name)}</b>",
+                                f" <b>{html.escape(item.name)}</b>",
                                 sanitize=False,
                             )
                             ui.label(str(item.path)).classes("text-xs break-all")
@@ -299,15 +328,16 @@ class InputDialog(Dialog):
             input_component = ui.input(
                 label=self.input_label, value=self.input_value
             ).classes("w-full")
-            with ui.row().classes("w-full justify-between"):
+            input_component.props("autofocus outlined").on(
+                "keyup.enter", lambda: self.dialog.submit(input_component.value.strip())
+            )
+            with ui.row().classes("w-full justify-end gap-2"):
+                ui.button(_("Cancel"), on_click=lambda: self.dialog.submit(None)).props(
+                    "flat"
+                )
                 ui.button(
                     _("Confirm"),
                     on_click=lambda: self.dialog.submit(input_component.value.strip()),
-                    color=theme().positive,
-                )
-                ui.button(
-                    _("Cancel"),
-                    on_click=lambda: self.dialog.submit(None),
                 )
         return await self.dialog
 
@@ -331,16 +361,15 @@ class ConfirmDialog(Dialog):
                 elif isinstance(self.message, list):
                     formatted = "\n".join(f"- `{msg}`" for msg in self.message)
                     ui.markdown(formatted).classes("break-words max-w-full")
-            with ui.row().classes("w-full justify-between"):
+            with ui.row().classes("w-full justify-end gap-2"):
+                ui.button(
+                    _("Cancel"), on_click=lambda: self.dialog.submit(False)
+                ).props("flat autofocus" if self.warning else "flat")
                 ui.button(
                     _("Confirm"),
                     on_click=lambda: self.dialog.submit(True),
-                    color="negative" if self.warning else "positive",
-                ).props("autofocus")
-                ui.button(
-                    _("Cancel"),
-                    on_click=lambda: self.dialog.submit(False),
-                )
+                    color="negative" if self.warning else "primary",
+                ).props("" if self.warning else "autofocus")
         return await self.dialog
 
 
@@ -392,9 +421,11 @@ class RenameDialog(InputDialog):
                 if confirm:
                     self.dialog.submit(new_val)
 
-            with ui.row().classes("w-full justify-between"):
-                ui.button(_("Confirm"), on_click=on_confirm, color="green")
-                ui.button(_("Cancel"), on_click=lambda: self.dialog.submit(None))
+            with ui.row().classes("w-full justify-end gap-2"):
+                ui.button(_("Cancel"), on_click=lambda: self.dialog.submit(None)).props(
+                    "flat"
+                )
+                ui.button(_("Confirm"), on_click=on_confirm)
         return await self.dialog
 
 
@@ -636,9 +667,11 @@ class ShareDialog(Dialog):
                         }
                     )
 
-            with ui.row().classes("w-full justify-between"):
-                ui.button(_("Confirm"), on_click=on_confirm, color="green")
-                ui.button(_("Cancel"), on_click=lambda: self.dialog.submit(None))
+            with ui.row().classes("w-full justify-end gap-2"):
+                ui.button(_("Cancel"), on_click=lambda: self.dialog.submit(None)).props(
+                    "flat"
+                )
+                ui.button(_("Confirm"), on_click=on_confirm)
         return await self.dialog
 
 
@@ -682,6 +715,7 @@ class FileBrowserDialog(Dialog):
                         "required": True,
                     },
                 ).classes("w-full")
+                table.add_slot("body-cell-name", FILE_NAME_SLOT)
                 target_path = self.target_root_path
 
                 # Back to parent button
@@ -726,7 +760,8 @@ class FileBrowserDialog(Dialog):
                     for meta in self.file_manager.list_files(str(path)):
                         rows.append(
                             {
-                                "name": f"{get_file_icon(meta.type, meta.extension)} {meta.name}",
+                                "name": meta.name,
+                                "icon": get_file_icon(meta.type, meta.extension),
                                 "raw_name": meta.name,
                                 "size": bytes_to_human_readable(meta.size),
                                 "path": meta.path,
@@ -785,6 +820,7 @@ class MoveDialog(Dialog):
                 rows=[],
                 column_defaults={"sortable": True, "align": "left", "required": True},
             ).classes("w-full")
+            dir_table.add_slot("body-cell-name", FILE_NAME_SLOT)
             target_path = self.current_path
 
             # Back to parent slot
@@ -818,7 +854,8 @@ class MoveDialog(Dialog):
                     if meta_data.is_dir:
                         rows.append(
                             {
-                                "name": f"{get_file_icon(meta_data.type, meta_data.extension)} {meta_data.name}",
+                                "name": meta_data.name,
+                                "icon": "folder",
                                 "path": meta_data.path,
                             }
                         )
@@ -833,13 +870,13 @@ class MoveDialog(Dialog):
 
             dir_table.on("row-dblclick", handle_row_double_click)
 
-            with ui.row().classes("w-full justify-between"):
-                ui.button(
-                    _("Confirm"),
-                    on_click=lambda: self.dialog.submit(target_path),
-                    color="green",
+            with ui.row().classes("w-full justify-end gap-2"):
+                ui.button(_("Cancel"), on_click=lambda: self.dialog.submit(None)).props(
+                    "flat"
                 )
-                ui.button(_("Cancel"), on_click=lambda: self.dialog.submit(None))
+                ui.button(
+                    _("Confirm"), on_click=lambda: self.dialog.submit(target_path)
+                )
         return await self.dialog
 
 
@@ -870,14 +907,14 @@ class MetadataDialog(Dialog):
                 ui.label(_("Metadata")).classes(self.title_class)
                 ui.button(
                     icon="close", on_click=lambda: self.dialog.submit(None)
-                ).props("flat dense")
+                ).props("flat round dense").props["aria-label"] = _("Close")
 
             with ui.card().props("bordered flat").classes("w-full"):
                 with ui.list().props("dense separator").classes("w-full"):
                     info = {
                         _("Name"): self.metadata.name,
                         _("Path"): self.metadata.path,
-                        _("Type"): self.metadata.type,
+                        _("Type"): _("Folder") if self.is_dir else _("File"),
                         _("Size"): bytes_to_human_readable(self.metadata.size),
                         **(
                             {_("Direct children"): self.metadata.num_children}
@@ -922,40 +959,33 @@ class MetadataDialog(Dialog):
                                         self.calc_btn.disable()
                                         self.size_label.text = _("Directory is empty")
                                 else:
-                                    ui.label(v).classes("w-5/7 text-pretty break-words")
+                                    ui.label(v).classes(
+                                        "w-5/7 min-w-0 text-pretty break-all"
+                                    )
 
-            with ui.grid(columns=3).classes("w-full justify-between"):
-                ui.button(
-                    _("Delete"),
-                    icon="delete_forever",
-                    on_click=self.on_delete_button_click,
-                    color="red",
-                )
+            with ui.grid(columns=3).classes("w-full gap-1 sd-file-actions"):
                 ui.button(
                     _("Move"),
                     icon="drive_file_move",
                     on_click=self.on_move_button_click,
-                    color="amber",
-                )
+                ).props("flat stack")
                 ui.button(
-                    _("Rename"),
-                    icon="drive_file_rename_outline",
-                    on_click=self.on_rename_button_click,
-                    color="gray-400",
-                )
-
-            with ui.grid(columns=2).classes("w-full justify-between"):
+                    _("Rename"), icon="edit", on_click=self.on_rename_button_click
+                ).props("flat stack")
                 ui.button(
-                    _("Share"),
-                    icon="share",
-                    on_click=self.on_share_button_click,
-                    color="cyan",
-                )
+                    _("Delete"),
+                    icon="delete_outline",
+                    color="negative",
+                    on_click=self.on_delete_button_click,
+                ).props("flat stack")
+            with ui.grid(columns=2).classes("w-full gap-3 sd-file-actions"):
+                ui.button(
+                    _("Share"), icon="share", on_click=self.on_share_button_click
+                ).props("outline")
                 ui.button(
                     _("Download"),
                     icon="download",
                     on_click=self.on_download_button_click,
-                    color="blue",
                 )
 
         return await self.dialog

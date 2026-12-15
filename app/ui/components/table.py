@@ -61,6 +61,17 @@ size_sort_js = """(a, b, rowA, rowB) => {
 MultiPartParser.spool_max_size = settings.MULTIPARTPARSER_SPOOL_MAX_SIZE
 
 
+FILE_ICON_COLORS = {
+    "folder": "amber-8",
+    "picture_as_pdf": "red-6",
+    "image": "teal-6",
+    "table_chart": "green-7",
+    "folder_zip": "orange-7",
+    "audiotrack": "purple-5",
+    "movie": "pink-5",
+}
+
+
 def key_event_debounce(wait_time: float):
     def decorator(func):
         last_called = 0
@@ -80,6 +91,7 @@ def key_event_debounce(wait_time: float):
 
 
 class FileBrowserTable:
+    filter_panel: ui.grid | None = None
     type_filter = "all"
     date_bounds = (None, None)
     start_date_text = ""
@@ -115,15 +127,11 @@ class FileBrowserTable:
 
         self.is_select_mode = False
         self.pending_display_metadata_path: Optional[str] = None
-        self.edit_button_icon_open = "check_box"
-        self.edit_button_icon_close = "check_box_outline_blank"
+        self.filters_open = False
         self.search_input: Optional[ui.input] = None
         self.edit_button: Optional[ui.button] = None
-        self.delete_button: Optional[ui.button] = None
-        self.move_button: Optional[ui.button] = None
         self.new_directory_button: Optional[ui.button] = None
         self.upload_button: Optional[ui.button] = None
-        self.download_button: Optional[ui.button] = None
 
         self.upload_component = upload_component
         self.upload_component.on_multi_upload(self.handle_upload)
@@ -190,13 +198,15 @@ class FileBrowserTable:
                     "name": "extension",
                     "label": _("Extension"),
                     "field": "extension",
-                    # "classes": "hidden",
-                    # "headerClasses": "hidden",
+                    "classes": "sd-extension",
+                    "headerClasses": "sd-extension",
                     "align": "left",
                     "style": "width: 0px",
                 },
                 {
                     "name": "size",
+                    "classes": "sd-size",
+                    "headerClasses": "sd-size",
                     "label": _("Size"),
                     "field": "size",
                     "required": True,
@@ -214,6 +224,8 @@ class FileBrowserTable:
                 },
                 {
                     "name": "updated_at",
+                    "classes": "sd-updated_at",
+                    "headerClasses": "sd-updated_at",
                     "label": _("Updated At"),
                     "field": "updated_at",
                     "style": "width: 0px",
@@ -227,17 +239,20 @@ class FileBrowserTable:
             if self.browser_table:
                 self.browser_table.clear()
 
-            self.browser_table = ui.table(
-                columns=columns,
-                rows=[],
-                row_key="raw_name",
-                title=_("File List"),
-                pagination=0,
-                column_defaults={
-                    "sortable": True,
-                    "align": "center",
-                },
-            ).classes("w-full h-full")
+            self.browser_table = (
+                ui.table(
+                    columns=columns,
+                    rows=[],
+                    row_key="raw_name",
+                    pagination=0,
+                    column_defaults={
+                        "sortable": True,
+                        "align": "center",
+                    },
+                )
+                .classes("sd-files w-full")
+                .props("flat")
+            )
 
             self.browser_table.pagination = {
                 "sortBy": "type",
@@ -246,239 +261,66 @@ class FileBrowserTable:
                 "rowsPerPage": 0 if len(self.file_list) < 50 else 15,
             }
 
+            no_matches = _(
+                "No items match the filters. Reset filters to show all items."
+            )
+            empty = _("No files found.")
             with self.browser_table.add_slot("no-data"):
-                with ui.row().classes("items-center"):
-                    ui.icon("warning").classes("text-2xl")
+                with ui.column().classes("sd-empty w-full items-center"):
+                    ui.icon("folder_open", size="42px")
                     ui.label().bind_text_from(
                         self,
                         "directory_rows",
-                        lambda value: (
-                            _(
-                                "No items match the filters. Reset filters to show all items."
-                            )
-                            if value
-                            else _("No files found.")
-                        ),
+                        lambda value: no_matches if value else empty,
                     ).classes("font-bold")
 
-            with self.browser_table.add_slot("top-left"):
-                with ui.row().classes("items-center gap-x-0"):
-                    # Back to parent directory button
-                    custom_button(
-                        icon="arrow_upward",
-                        on_click=self.back_func,
-                        tooltip=_("Navigate to home directory"),
-                    )
-
-                    # Path separator
-                    if self.current_path.parts:
-                        custom_button(
-                            text=_("Home"),
-                            on_click=lambda: self.goto_func(Path(initial_path)),
-                            tooltip=_("Navigate to home directory"),
-                        )
-                        breadcrumb_separator()
-
-                    # Breadcrumb navigation - build cumulative path
-                    MAX_DISPLAY_PARTS = 3
-                    path_parts = [p for p in self.current_path.parts if p]
-                    cumulative_path = Path()
-
-                    for index, p in enumerate(path_parts):
-
-                        if cumulative_path == Path(""):
-                            cumulative_path = Path(p)
-                        else:
-                            cumulative_path /= p
-
-                        target_path = cumulative_path
-
-                        is_first = index == 0
-                        is_second_last = index == len(path_parts) - 2
-                        is_last = index == len(path_parts) - 1
-
-                        should_display_button = (
-                            len(path_parts) <= MAX_DISPLAY_PARTS
-                            or is_first
-                            or is_second_last
-                            or is_last
-                        )
-
-                        if should_display_button:
-                            # Navigation button itself
-                            if not is_last:
-                                custom_button(
-                                    text=p,
-                                    on_click=lambda path_to_go=target_path: self.goto_func(
-                                        path_to_go
-                                    ),
-                                )
-                                breadcrumb_separator()
-                            else:
-                                custom_button(
-                                    text=p,
-                                    on_click=self.copy_path_clipboard,
-                                    tooltip=str(self.current_path),
-                                )
-
-                        elif index == 1 and len(path_parts) > MAX_DISPLAY_PARTS:
-                            self.render_ancestor_menu()
-                            breadcrumb_separator()
-
-            with self.browser_table.add_slot("top-right"):
-                with ui.row().classes("items-center gap-4"):
-                    self.search_input = ui.input(
-                        _("Filter names in this directory"),
-                        value=self.name_filter,
-                        on_change=self.handle_name_filter_change,
-                    ).props("clearable dense")
-                    self.type_filter_input = (
-                        ui.select(
-                            {
-                                "all": _("All items"),
-                                "file": _("Files only"),
-                                "dir": _("Folders only"),
-                            },
-                            value=self.type_filter,
-                            label=_("Entry type"),
-                            on_change=self.handle_type_filter_change,
-                        )
-                        .props("dense")
-                        .classes("min-w-32")
-                    )
-                    self.minimum_size_input = ui.input(
-                        _("Minimum size (MiB)"),
-                        value=self.minimum_size_text,
-                        on_change=self.handle_size_filter_change,
-                    ).props("clearable dense")
-                    self.maximum_size_input = ui.input(
-                        _("Maximum size (MiB)"),
-                        value=self.maximum_size_text,
-                        on_change=self.handle_size_filter_change,
-                    ).props("clearable dense")
-                    self.validate_size_inputs()
-                    self.start_date_input = ui.input(
-                        _("Updated on or after (YYYY-MM-DD)"),
-                        value=self.start_date_text,
-                        on_change=self.handle_date_filter_change,
-                    ).classes("w-64")
-                    self.end_date_input = ui.input(
-                        _("Updated on or before (YYYY-MM-DD)"),
-                        value=self.end_date_text,
-                        on_change=self.handle_date_filter_change,
-                    ).classes("w-64")
-                    self.validate_date_inputs()
                     ui.button(_("Reset filters"), on_click=self.reset_filters).props(
-                        "flat dense"
-                    )
-                    ui.label().bind_text_from(
-                        self.browser_table,
-                        "rows",
-                        lambda rows: (
-                            f"{_('Matching items')}: {len(rows)} / {len(self.directory_rows)}"
-                        ),
-                    )
-                    self.upload_button = (
-                        ui.button(
-                            icon="cloud_upload",
-                            on_click=self.handle_upload_button_click,
-                        )
-                        .props("flat dense")
-                        .tooltip(_("Upload files"))
-                    )
-                    self.new_directory_button = (
-                        ui.button(
-                            icon="create_new_folder",
-                            on_click=self.handle_new_directory_button_click,
-                        )
-                        .props("flat dense")
-                        .tooltip(_("Create new directory"))
-                    )
-                    self.delete_button = (
-                        ui.button(
-                            icon="delete_forever",
-                            on_click=self.handle_delete_button_click,
-                        )
-                        .props("flat dense")
-                        .tooltip(_("Delete selected items"))
-                    )
-                    self.download_button = (
-                        ui.button(
-                            icon="cloud_download",
-                            on_click=self.handle_download_button_click,
-                        )
-                        .props("flat dense")
-                        .tooltip(_("Download selected items"))
-                    )
-                    self.move_button = (
-                        ui.button(
-                            icon="drive_file_move",
-                            on_click=self.handle_move_button_click,
-                        )
-                        .props("flat dense")
-                        .tooltip(_("Move selected items"))
-                    )
+                        "flat no-caps"
+                    ).bind_visibility_from(self, "directory_rows", bool)
 
-                    self.edit_button = (
-                        ui.button(
-                            icon=(
-                                self.edit_button_icon_close
-                                if self.is_select_mode
-                                else self.edit_button_icon_open
-                            ),
-                            on_click=self.handle_edit_button_click,
-                        )
-                        .props("flat dense")
-                        .tooltip(_("Toggle batch actions"))
-                    )
-                    self.search_button = (
-                        ui.button(
-                            icon="find_in_page",
-                            on_click=self.handle_search_button_click,
-                        )
-                        .props("dense flat")
-                        .tooltip(_("Search in current directory"))
-                    )
-
-                    self.new_directory_button.set_visibility(not self.is_select_mode)
-                    self.upload_button.set_visibility(not self.is_select_mode)
-                    self.delete_button.set_visibility(self.is_select_mode)
-                    self.move_button.set_visibility(self.is_select_mode)
-                    self.download_button.set_visibility(self.is_select_mode)
-
-                    self.browser_table.set_selection(
-                        "multiple" if self.is_select_mode else None
-                    )
-
-                ui.label(
-                    _(
-                        "Search by file and folder name, including subdirectories of the current directory. To search elsewhere, navigate there first."
-                    )
-                ).classes("text-sm text-gray-500 max-w-sm whitespace-normal")
+            self.browser_table.props["rows-per-page-label"] = _("Rows per page")
+            with self.browser_table.add_slot("top"):
+                self.render_toolbar(Path(initial_path))
 
             self.browser_table.add_slot(
                 "body-cell-action",
                 f"""
                 <q-td :props="props">
                     <q-btn v-if="props.row.type === 'file'" icon="visibility" aria-label="{_("Preview file")}" @click.stop="$parent.$emit('preview', {{path: props.row.path}})" @dblclick.stop @keydown.stop @keyup.stop class="text-primary" flat dense><q-tooltip>{_("Preview file")}</q-tooltip></q-btn>
-                    <q-btn icon="info" @click.stop="$parent.$emit('info', props.row)" class="text-primary" flat dense><q-tooltip>{_("Show file information")}</q-tooltip></q-btn>
+                    <q-btn icon="info" aria-label="{_("Show file information")}" @keydown.stop @keyup.stop @dblclick.stop @click.stop="$parent.$emit('info', props.row)" class="text-primary" flat dense><q-tooltip>{_("Show file information")}</q-tooltip></q-btn>
                 </q-td>
             """,
             )
 
             self.browser_table.add_slot(
-                "body-cell-name", '<q-td v-html="props.row.name"></q-td>'
+                "body-cell-name",
+                """
+                <q-td :props="props" class="sd-name">
+                  <div class="sd-entry">
+                    <q-icon :name="props.row.icon" :color="props.row.icon_color" size="24px" />
+                    <div class="sd-entry-text">
+                      <button v-if="props.row.type === 'dir' && props.cols.some(c => c.name === 'action')"
+                              type="button" @click.stop="$parent.$emit('folder', {name: props.row.raw_name})"
+                              @dblclick.stop @keydown.stop @keyup.stop><b>{{ props.row.raw_name }}</b></button>
+                      <b v-else>{{ props.row.raw_name }}</b>
+                      <small><span v-if="props.row.type === 'file'">{{ props.row.size }} · </span>{{ props.row.updated_at }}</small>
+                    </div>
+                  </div>
+                </q-td>
+                """,
             )
 
             self.directory_rows = [
                 {
-                    "name": f"{get_file_icon(p.type, p.extension)} <b>{p.name}</b>",
+                    "name": p.name,
+                    "icon": (icon := get_file_icon(p.type, p.extension)),
+                    "icon_color": FILE_ICON_COLORS.get(icon, "primary"),
                     "raw_name": p.name,
                     "type": p.type,
                     "extension": p.extension if p.extension else "-",
                     "path": p.path,
-                    "size": bytes_to_human_readable(p.size) if p.size else "-",
-                    "raw_size": p.size if p.size else -1,
+                    "size": bytes_to_human_readable(p.size) if not p.is_dir else "—",
+                    "raw_size": p.size if not p.is_dir else -1,
                     "metadata_size": p.size,
                     "metadata_updated_at": p.custom_updated_at,
                     "created_at": (
@@ -495,7 +337,8 @@ class FileBrowserTable:
 
             self.browser_table.rows = self.filtered_rows()
 
-            if self.browser_table.rows:
+            self.footer_container.clear()
+            if self.browser_table.rows and not self.is_select_mode:
                 click_event = GenericEventArguments(
                     sender=self.browser_table,
                     args=[None, self.browser_table.rows[0], 0],
@@ -506,11 +349,23 @@ class FileBrowserTable:
             self.browser_table.on("row-click", self.handle_row_click)
             self.browser_table.on("row-dblclick", self.handle_row_double_click)
 
+            self.browser_table.on("folder", self.handle_folder_click)
             self.browser_table.on("info", self.handle_info_button_click)
             self.browser_table.on("preview", self.handle_preview_button_click)
 
             if not self.keyboard_event_registered:
-                ui.on("keydown.prevent", self.handle_keyboard_event)
+                ui.context.client.layout.on(
+                    "keydown",
+                    self.handle_keyboard_event,
+                    js_handler="""e => {
+                        if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey ||
+                            e.target.closest('input, textarea, button, a, select, [contenteditable], [role="button"], [role="checkbox"]') ||
+                            document.querySelector('.q-dialog, .q-menu') ||
+                            !['ArrowUp','ArrowDown','Enter','Backspace','Slash','Space'].includes(e.code)) return;
+                        e.preventDefault();
+                        emit({code: e.code});
+                    }""",
+                )
                 self.keyboard_event_registered = True
 
             self.browser_table.update()
@@ -523,6 +378,219 @@ class FileBrowserTable:
 
         self.refresh_func = browser_content
 
+    def render_path(self, initial_path: Path):
+        if not self.current_path.parts:
+            ui.label(_("My files")).classes("sd-title")
+            return
+        custom_button(
+            icon="arrow_upward",
+            on_click=self.back_func,
+            tooltip=_("Back to parent directory"),
+        ).props["aria-label"] = _("Back to parent directory")
+        custom_button(
+            text=_("Home"),
+            on_click=lambda: self.goto_func(Path(initial_path)),
+            tooltip=_("Navigate to home directory"),
+        )
+        breadcrumb_separator()
+
+        # Breadcrumb navigation - build cumulative path
+        MAX_DISPLAY_PARTS = 3
+        path_parts = [p for p in self.current_path.parts if p]
+        cumulative_path = Path()
+
+        for index, p in enumerate(path_parts):
+
+            cumulative_path /= p
+
+            target_path = cumulative_path
+
+            is_first = index == 0
+            is_second_last = index == len(path_parts) - 2
+            is_last = index == len(path_parts) - 1
+
+            should_display_button = (
+                len(path_parts) <= MAX_DISPLAY_PARTS
+                or is_first
+                or is_second_last
+                or is_last
+            )
+
+            if should_display_button:
+                # Navigation button itself
+                if not is_last:
+                    custom_button(
+                        text=p,
+                        on_click=lambda path_to_go=target_path: self.goto_func(
+                            path_to_go
+                        ),
+                    )
+                    breadcrumb_separator()
+                else:
+                    custom_button(
+                        text=p,
+                        on_click=self.copy_path_clipboard,
+                        tooltip=str(self.current_path),
+                    )
+
+            elif index == 1 and len(path_parts) > MAX_DISPLAY_PARTS:
+                self.render_ancestor_menu()
+                breadcrumb_separator()
+
+    def render_toolbar(self, initial_path: Path):
+        table = self.browser_table
+        with ui.column().classes("sd-toolbar w-full"):
+            with ui.row().classes("sd-toolbar-line"):
+                with ui.row().classes("sd-path"):
+                    self.render_path(initial_path)
+                with ui.row().classes("sd-actions"):
+                    self.new_directory_button = ui.button(
+                        _("New Directory"),
+                        icon="create_new_folder",
+                        on_click=self.handle_new_directory_button_click,
+                    ).props("outline no-caps")
+                    self.upload_button = ui.button(
+                        _("Upload files"),
+                        icon="cloud_upload",
+                        on_click=self.handle_upload_button_click,
+                    ).props("unelevated no-caps")
+                    with (
+                        ui.row()
+                        .classes("sd-batch")
+                        .bind_visibility_from(self, "is_select_mode")
+                    ):
+                        selected = _("Selected: {count}")
+                        ui.label().bind_text_from(
+                            table,
+                            "selected",
+                            lambda rows: selected.format(count=len(rows)),
+                        ).props('role="status"')
+                        for text, icon, callback, color in [
+                            (
+                                _("Download"),
+                                "cloud_download",
+                                self.handle_download_button_click,
+                                "primary",
+                            ),
+                            (
+                                _("Move"),
+                                "drive_file_move",
+                                self.handle_move_button_click,
+                                "primary",
+                            ),
+                            (
+                                _("Delete"),
+                                "delete_outline",
+                                self.handle_delete_button_click,
+                                "negative",
+                            ),
+                        ]:
+                            ui.button(
+                                text, icon=icon, on_click=callback, color=color
+                            ).props("flat no-caps").bind_enabled_from(
+                                table, "selected", bool
+                            )
+            with ui.row().classes("sd-toolbar-line"):
+                self.search_input = (
+                    ui.input(
+                        _("Filter names in this directory"),
+                        value=self.name_filter,
+                        on_change=self.handle_name_filter_change,
+                    )
+                    .props("outlined clearable dense")
+                    .classes("sd-name-filter")
+                )
+                with self.search_input.add_slot("prepend"):
+                    ui.icon("filter_list")
+                self.filter_button = ui.button(
+                    _("Filters"), icon="tune", on_click=self.toggle_filters
+                ).props("flat no-caps")
+                match_label = _("Matching items")
+                ui.label().bind_text_from(
+                    table,
+                    "rows",
+                    lambda rows: f"{match_label}: {len(rows)} / {len(self.directory_rows)}",
+                ).classes("sd-count").props('role="status"')
+                with ui.row().classes("sd-tools"):
+                    self.search_button = ui.button(
+                        _("Search subfolders"),
+                        icon="search",
+                        on_click=self.handle_search_button_click,
+                    ).props("flat no-caps")
+                    self.edit_button = ui.button(
+                        on_click=self.handle_edit_button_click
+                    ).props("flat no-caps")
+            with ui.grid().classes("sd-filters w-full") as self.filter_panel:
+                self.type_filter_input = ui.select(
+                    {
+                        "all": _("All items"),
+                        "file": _("Files only"),
+                        "dir": _("Folders only"),
+                    },
+                    value=self.type_filter,
+                    label=_("Entry type"),
+                    on_change=self.handle_type_filter_change,
+                ).props("outlined dense")
+                self.minimum_size_input = ui.input(
+                    _("Minimum size (MiB)"),
+                    value=self.minimum_size_text,
+                    on_change=self.handle_size_filter_change,
+                ).props("outlined clearable dense inputmode=decimal")
+                self.maximum_size_input = ui.input(
+                    _("Maximum size (MiB)"),
+                    value=self.maximum_size_text,
+                    on_change=self.handle_size_filter_change,
+                ).props("outlined clearable dense inputmode=decimal")
+                self.start_date_input = ui.input(
+                    _("Updated on or after (YYYY-MM-DD)"),
+                    value=self.start_date_text,
+                    on_change=self.handle_date_filter_change,
+                ).props("outlined clearable dense")
+                self.end_date_input = ui.input(
+                    _("Updated on or before (YYYY-MM-DD)"),
+                    value=self.end_date_text,
+                    on_change=self.handle_date_filter_change,
+                ).props("outlined clearable dense")
+                ui.button(
+                    _("Reset filters"), icon="restart_alt", on_click=self.reset_filters
+                ).props("flat no-caps")
+                self.validate_size_inputs()
+                self.validate_date_inputs()
+            self.update_filter_panel()
+            self.update_selection_mode()
+
+    def toggle_filters(self):
+        self.filters_open = not self.filters_open
+        self.update_filter_panel()
+
+    def update_filter_panel(self):
+        active = sum(
+            (
+                self.type_filter != "all",
+                self.size_bounds != (None, None),
+                self.date_bounds != (None, None),
+            )
+        )
+        self.filter_panel.set_visibility(self.filters_open)
+        self.filter_button.props["aria-expanded"] = (
+            "true" if self.filters_open else "false"
+        )
+        self.filter_button.set_text(_("Filters") + (f" ({active})" if active else ""))
+
+    @require_user
+    async def handle_folder_click(self, e: GenericEventArguments):
+        if (
+            self.is_select_mode
+            or not self.browser_table
+            or e.sender is not self.browser_table
+            or app.storage.user.get("user_id") != self.file_manager.user_id
+        ):
+            return
+        name = e.args.get("name") if isinstance(e.args, dict) else None
+        row = self._row_by_name(name)
+        if row and row["type"] == "dir":
+            await self.goto_func(Path(row["path"]))
+
     @property
     def current_path(self) -> Path:
         return self._current_path
@@ -533,6 +601,7 @@ class FileBrowserTable:
 
         if old_path != new_path:
             self._current_path = new_path
+            self.filters_open = False
             self.name_filter = ""
             self.type_filter = "all"
             self.date_bounds = (None, None)
@@ -567,6 +636,8 @@ class FileBrowserTable:
         self.apply_filters()
 
     def apply_filters(self):
+        if self.filter_panel is not None:
+            self.update_filter_panel()
         self.browser_table.rows = self.filtered_rows()
         visible_names = {row["raw_name"] for row in self.browser_table.rows}
         self.browser_table.selected = [
@@ -951,25 +1022,24 @@ class FileBrowserTable:
     def handle_edit_button_click(self):
         self.is_select_mode = not self.is_select_mode
 
-        if self.is_select_mode:
-            notify.info(_("Multiple selection enabled"))
-
-        self.browser_table.set_selection("multiple" if self.is_select_mode else None)
+        self.footer_container.clear()
         self.browser_table.selected = []
-
-        # Hide action column
         if self.is_select_mode:
             self.browser_table.columns.remove(self.action_column)
         else:
             self.browser_table.columns.append(self.action_column)
+        self.update_selection_mode()
 
+    def update_selection_mode(self):
+        self.browser_table.set_selection("multiple" if self.is_select_mode else None)
         self.new_directory_button.set_visibility(not self.is_select_mode)
         self.upload_button.set_visibility(not self.is_select_mode)
-        self.move_button.set_visibility(self.is_select_mode)
-        self.delete_button.set_visibility(self.is_select_mode)
-        self.download_button.set_visibility(self.is_select_mode)
-        self.edit_button.props(
-            f"icon={self.edit_button_icon_close if self.is_select_mode else self.edit_button_icon_open}"
+        self.edit_button.set_text(
+            _("Done") if self.is_select_mode else _("Batch select")
+        )
+        self.edit_button.props["icon"] = "done" if self.is_select_mode else "checklist"
+        self.edit_button.props["aria-pressed"] = (
+            "true" if self.is_select_mode else "false"
         )
 
     @require_user
@@ -1053,10 +1123,7 @@ class FileBrowserTable:
             title=_("Delete {count} items").format(
                 count=len(self.browser_table.selected)
             ),
-            message=[
-                f"{get_file_icon(item["type"], item["extension"])} {item["raw_name"]}"
-                for item in self.browser_table.selected
-            ],
+            message=[item["raw_name"] for item in self.browser_table.selected],
             warning=True,
         ).open()
 
@@ -1131,11 +1198,10 @@ class FileBrowserTable:
             notify.error(_("Failed to get file metadata"))
 
     async def handle_keyboard_event(self, e: GenericEventArguments):
-        if e.args.get("key") in ("Meta", "Control", "Alt", "Shift"):
+        if self.browser_table is None or self.is_select_mode:
             return
 
         pressed_key = e.args.get("code")
-        control_pressed = e.args.get("ctrlKey") or e.args.get("metaKey")
         match pressed_key:
             # navigation
             case "ArrowUp":
@@ -1209,7 +1275,7 @@ class FileBrowserTable:
         await ui.run_javascript(
             f"""
             (function() {{
-                const rows = document.querySelectorAll('tbody tr');
+                const rows = document.querySelectorAll('.sd-files tbody tr');
                 const row = rows[{index}];
                 if (!row) return;
 
@@ -1245,10 +1311,10 @@ class FileBrowserTable:
     async def handle_keyboard_arrow_event(self, action: Literal["up", "down"]):
         names_in_order = await ui.run_javascript(
             """
-            return Array.from(document.querySelectorAll('tbody tr'))
+            return Array.from(document.querySelectorAll('.sd-files tbody tr'))
                 .map(tr => {
                     const b = tr.querySelector('b');
-                    return b ? b.innerText.trim() : null;
+                    return b ? b.textContent : null;
                 });
         """
         )

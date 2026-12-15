@@ -3,6 +3,7 @@ from html import escape
 from nicegui import app, ui
 
 from app.config import settings
+from app.core.paths import STATIC_DIR
 from app.ui.theme.base import Theme
 from app.ui.theme.default import DefaultTheme
 
@@ -34,16 +35,19 @@ def apply_page_theme() -> None:
 """
     )
 
+    ui.add_css(STATIC_DIR / "workspace.css")
     if assets:
         ui.add_head_html(f'<link rel="stylesheet" href="{assets}/theme.css" />')
-        ui.add_css(
-            f"""
+    ui.add_css(
+        f"""
 :root {{
   --stardrive-page: {active_theme.background};
   --stardrive-text: {active_theme.text_primary};
+  --sd-secondary: {active_theme.text_secondary};
+  --sd-muted: {active_theme.text_muted};
 }}
 """
-        )
+    )
 
 
 def theme_colors(theme: type[Theme]) -> dict[str, str]:

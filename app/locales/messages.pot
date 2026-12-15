@@ -2227,3 +2227,18 @@ msgstr ""
 #: app/ui/components/dialog.py
 msgid "Find searches only the loaded preview; matching is literal and case-sensitive (up to 1,000 characters)."
 msgstr ""
+
+msgid "My files"
+msgstr ""
+
+msgid "Filters"
+msgstr ""
+
+msgid "Selected: {count}"
+msgstr ""
+
+msgid "Search subfolders"
+msgstr ""
+
+msgid "Rows per page"
+msgstr ""

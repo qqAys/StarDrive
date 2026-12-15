@@ -16,6 +16,13 @@
 
 对应的常规回归包括 `tests/test_first_run_setup.py`、`tests/test_file_browser_filters.py`、`tests/test_file_browser_table.py`、`tests/test_search_dialog.py`、`tests/test_media_preview.py`、`tests/test_batch_download.py`、`tests/test_archive_backends.py`、`tests/test_local_upload.py` 和 `tests/test_file_operation_feedback.py`。
 
+### 文件页布局与触摸复验
+
+1. 用中英文界面分别登录，检查默认主题和 liqi。在 1440、390 和 320 像素宽度检查长文件名、零字节文件、含特殊字符的名称和空目录。确认预览和详情按钮在屏内，页脚不会遮挡快捷键，页面和文件列表没有横向溢出。
+2. 展开筛选，输入反向大小区间，修正为 0 到 0 并收起，核对按钮计数和匹配项。输入无匹配名称，在空结果处重置。输入框中使用退格和空格，确认目录不变。打开含子目录搜索，验证首条结果可见。
+3. 轻触目录名进入，经过重复命名的多层目录后返回。进入批量选择，确认未选择时操作禁用，轻触目录时只更新选择，取消删除后文件仍在。退出多选后验证键盘预览、搜索和新建目录。
+4. 控制台切换栏目，窄屏检查高亮、表格宽度和详情入口。账户页检查语言与密码控件，短窗口下检查登录表单可以滚动到提交按钮。
+
 ## Chromium 专项
 
 浏览器依赖安装到独立工具环境。可用 `STARDRIVE_BROWSER_CHROMIUM` 指定已有 Chromium 可执行文件。

@@ -106,7 +106,7 @@ async def index(
                 if callable(value):
                     value()
                 else:
-                    ui.label(value).classes("font-medium")
+                    ui.label(value).classes("font-medium text-right min-w-0 break-all")
 
         def size_value():
             """Render the file/folder size with optional calculation button for directories."""
@@ -181,7 +181,7 @@ async def index(
 
         icon = get_file_icon(file_info.type, file_info.extension)
 
-        with ui.card().classes("w-full absolute-center max-w-3xl"):
+        with ui.card().classes("sd-share w-full mx-auto max-w-3xl"):
             # Header: icon + filename
             with ui.row().classes("items-center gap-3"):
                 ui.icon(icon).classes("text-4xl text-primary")

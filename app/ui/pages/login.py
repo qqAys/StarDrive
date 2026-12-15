@@ -52,7 +52,8 @@ async def login_page(redirect_to: str | None = None):
             )
 
         if await user_manager.initial_password_email():
-            with ui.card(align_items="center").classes("absolute-center w-[350px]"):
+            with auth_card():
+                auth_logo()
                 ui.label(
                     _(
                         "Change your temporary password in the browser before signing in."
@@ -166,7 +167,7 @@ async def login_page(redirect_to: str | None = None):
                     )
                     .on("keyup.enter", try_login)
                     .classes("w-full")
-                    .props("autofocus dense")
+                    .props("autofocus dense autocomplete=username")
                 )
 
                 # Password input
@@ -178,7 +179,7 @@ async def login_page(redirect_to: str | None = None):
                     )
                     .on("keyup.enter", try_login)
                     .classes("w-full")
-                    .props("dense")
+                    .props("dense autocomplete=current-password")
                 )
 
             # Sign-in button

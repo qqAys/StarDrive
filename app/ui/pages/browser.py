@@ -46,9 +46,9 @@ async def index():
         with ui.dialog().props("seamless position='bottom'") as upload_dialog:
             with ui.card().classes("w-full").tight():
                 dialog_close_button = (
-                    ui.button(icon="close")
-                    .props("dense square unelevated")
-                    .classes("w-full")
+                    ui.button(_("Close"), icon="close")
+                    .props("flat no-caps")
+                    .classes("self-end m-1")
                 )
                 upload_component = (
                     ui.upload(

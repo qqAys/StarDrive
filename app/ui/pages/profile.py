@@ -6,7 +6,6 @@ from app.config import settings
 from app.core.i18n import _, APP_DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES_MAP
 from app.schemas.user_schema import UserModifyPassword
 from app.security.guards import require_user
-from app.ui.components import max_w
 from app.ui.components.base import BaseLayout
 from app.ui.components.base import logout
 from app.ui.components.notify import notify
@@ -33,21 +32,21 @@ async def index():
 
         user_manager = globals.get_user_manager()
 
-        with ui.element().classes("w-full " + max_w + " space-y-6"):
+        with ui.element().classes("sd-profile"):
 
             # =============================
             # Account Info Card
             # =============================
             with ui.card().classes("w-full"):
-                ui.label(_("Account Information")).classes("text-lg font-semibold mb-4")
+                ui.label(_("Account Information")).classes("text-lg font-semibold")
 
-                with ui.column().classes("gap-2"):
-                    with ui.row().classes("justify-between"):
+                with ui.column().classes("w-full gap-2"):
+                    with ui.row().classes("w-full justify-between"):
                         ui.label(_("ID"))
                         ui.label(app.storage.user.get("user_id")).classes(
                             "text-gray-600"
                         )
-                    with ui.row().classes("justify-between"):
+                    with ui.row().classes("w-full justify-between"):
                         ui.label(_("Username"))
                         ui.label(app.storage.user.get("email")).classes("text-gray-600")
 
@@ -55,16 +54,15 @@ async def index():
             # Preferences / Language Card
             # =============================
             with ui.card().classes("w-full"):
-                ui.label(_("Preferences")).classes("text-lg font-semibold mb-4")
+                ui.label(_("Preferences")).classes("text-lg font-semibold")
 
                 current_lang = app.storage.user.get(
                     "default_lang", APP_DEFAULT_LANGUAGE
                 )
 
-                ui.label(_("Language")).classes("text-sm text-gray-500 mb-2")
-
                 language_select = ui.select(
                     options=SUPPORTED_LANGUAGES_MAP,
+                    label=_("Language"),
                     value=current_lang,
                 ).classes("w-full")
 
@@ -86,16 +84,14 @@ async def index():
                 ui.button(
                     _("Save language"),
                     on_click=handle_change_language,
-                ).classes("mt-4")
+                ).props("no-caps unelevated")
 
             # =============================
-            # Danger Zone
+            # Password and session
             # =============================
-            with ui.card().classes("w-full border border-red-300"):
+            with ui.card().classes("sd-security"):
 
-                ui.label(_("Security")).classes(
-                    "text-lg font-semibold mb-4 text-red-600"
-                )
+                ui.label(_("Security")).classes("text-lg font-semibold")
 
                 old_password = ui.input(
                     _("Current password"),
@@ -141,21 +137,19 @@ async def index():
                 ui.button(
                     _("Change password"),
                     on_click=handle_change_password,
-                ).classes("mt-4")
+                ).props("no-caps unelevated")
 
                 ui.separator()
 
-                ui.label(_("Account")).classes(
-                    "text-lg font-semibold mb-4 text-red-600"
-                )
+                ui.label(_("Account")).classes("text-lg font-semibold")
 
                 async def handle_logout():
                     await logout(user_manager)
 
-                with ui.row().classes("justify-between items-center"):
+                with ui.row().classes("w-full justify-between items-center"):
                     ui.label(_("Log out from this account"))
                     ui.button(
                         _("Logout"),
                         on_click=handle_logout,
                         color="negative",
-                    )
+                    ).props("outline no-caps")
