@@ -6,16 +6,13 @@ from typing import Optional, Literal
 
 from nicegui import ui, events, app
 from nicegui.events import GenericEventArguments
-from starlette.formparsers import MultiPartParser
 
-from app.config import settings
 from app.core.i18n import _
 from app.models.user_model import User
 from app.schemas.file_schema import DirMetadata, FileMetadata, FileType, FileSource
 from app.security.guards import require_user
 from app.services.file_service import (
     StorageManager,
-    can_user_store_bytes,
     get_file_icon,
     generate_download_url,
     set_user_last_path,
@@ -41,6 +38,7 @@ from app.ui.components.dialog import (
 )
 from app.ui.components.notify import notify
 from app.ui.components.separator import breadcrumb_separator
+from app.ui.components.upload_queue import UploadQueue
 from app.ui.theme import theme
 from app.utils.platform import normalize_key
 from app.utils.size import bytes_to_human_readable
@@ -57,8 +55,6 @@ size_sort_js = """(a, b, rowA, rowB) => {
     // Sort by raw_size
     return rowA.raw_size - rowB.raw_size;
 }"""
-
-MultiPartParser.spool_max_size = settings.MULTIPARTPARSER_SPOOL_MAX_SIZE
 
 
 FILE_ICON_COLORS = {
@@ -106,9 +102,6 @@ class FileBrowserTable:
         current_user: User,
         initial_path: str = ".",
         target_path: str = "",
-        upload_component: ui.upload = None,
-        upload_dialog: ui.dialog = None,
-        upload_dialog_close_button: ui.button = None,
         footer_container: Optional[ui.element] = None,
     ):
 
@@ -133,12 +126,8 @@ class FileBrowserTable:
         self.new_directory_button: Optional[ui.button] = None
         self.upload_button: Optional[ui.button] = None
 
-        self.upload_component = upload_component
-        self.upload_component.on_multi_upload(self.handle_upload)
-        self.upload_dialog = upload_dialog
-        self.upload_dialog_close_button = upload_dialog_close_button
-        self.upload_dialog_close_button.on_click(self.handle_upload_button_click)
-        self.on_upload = False
+        self.upload_queue = UploadQueue(file_manager)
+        self.upload_queue.on("finished", self.handle_upload_finished)
 
         self.has_dialog_open = False
         self.keyboard_event_registered = False
@@ -450,7 +439,7 @@ class FileBrowserTable:
                         on_click=self.handle_new_directory_button_click,
                     ).props("outline no-caps")
                     self.upload_button = ui.button(
-                        _("Upload files"),
+                        _("Upload"),
                         icon="cloud_upload",
                         on_click=self.handle_upload_button_click,
                     ).props("unelevated no-caps")
@@ -945,78 +934,12 @@ class FileBrowserTable:
 
     @require_user
     async def handle_upload_button_click(self):
-        self.on_upload = not self.on_upload
-        if self.on_upload:
-            self.upload_dialog.open()
-        else:
-            is_uploading = await self.upload_component.get_computed_prop("isUploading")
-            if is_uploading:
-                confirm = await ConfirmDialog(
-                    _("Upload in Progress"),
-                    _(
-                        "Are you sure you want to cancel? This will stop the ongoing upload."
-                    ),
-                    warning=True,
-                ).open()
-
-                if confirm:
-                    self.upload_dialog.close()
-                else:
-                    self.on_upload = not self.on_upload
-            else:
-                self.upload_dialog.close()
+        if app.storage.user.get("user_id") == self.file_manager.user_id:
+            self.upload_queue.open(self.current_path)
 
     @require_user
-    async def handle_upload(self, e: events.MultiUploadEventArguments):
-        uploaded_count = 0
-        for f in e.files:
-            upload_size = f.size()
-            if upload_size is not None:
-                allowed, remaining = await can_user_store_bytes(
-                    self.current_user, int(upload_size)
-                )
-                if not allowed:
-                    notify.error(
-                        _("Storage quota exceeded. Remaining: {remaining}").format(
-                            remaining=bytes_to_human_readable(remaining)
-                        )
-                    )
-                    continue
-
-            is_valid, message = validate_filename(f.name, allow_subdirs=True)
-            if not is_valid:
-                notify.warning(
-                    _("Skipped invalid upload path '{path}': {message}").format(
-                        path=f.name,
-                        message=message,
-                    )
-                )
-                continue
-
-            if self.file_manager.exists(str(self.current_path / f.name)):
-                confirm = await ConfirmDialog(
-                    _("File Exists: {filename}").format(filename=f.name),
-                    _("This file already exists. Do you want to overwrite it?"),
-                    warning=True,
-                ).open()
-                if not confirm:
-                    notify.warning(
-                        _("Cancelled overwrite: {filename}").format(filename=f.name)
-                    )
-                    continue
-
-            try:
-                await self.file_manager.upload_file(
-                    f.iterate(), str(self.current_path / f.name)
-                )
-            except Exception as up_e:
-                notify.error(str(up_e))
-            else:
-                uploaded_count += 1
-
-        self.upload_component.reset()
-
-        if uploaded_count:
+    async def handle_upload_finished(self):
+        if app.storage.user.get("user_id") == self.file_manager.user_id:
             await self.refresh()
 
     def handle_edit_button_click(self):

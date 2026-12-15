@@ -1,6 +1,6 @@
 # <img src="app/static/android-chrome-512x512.png" width="28" height="28" alt=""> StarDrive
 
-StarDrive 是面向个人和小团队的自托管文件管理应用。通过浏览器上传、整理、搜索、预览和分享文件。单实例使用 SQLite，可在本地磁盘、阿里云 OSS 和 S3 兼容存储档案之间切换。
+StarDrive 是面向个人和小团队的自托管文件管理应用。通过浏览器[上传文件和文件夹](docs/USER_GUIDE.md#上传文件和文件夹)，整理、搜索、预览和分享文件。单实例使用 SQLite，可在本地磁盘、阿里云 OSS 和 S3 兼容存储档案之间切换。
 
 StarDrive is a self-hosted web file manager for individuals and small teams.
 

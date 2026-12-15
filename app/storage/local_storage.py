@@ -511,10 +511,13 @@ class LocalStorage(StorageBackend):
                 _("Path is not a directory: {path}").format(path=full_path)
             )
 
-        async def _get_size(path: Path) -> int:
+        # A folder upload rechecks quota between files. Keep the complete
+        # scan in one worker instead of scheduling a worker per directory entry.
+        def _get_size(path: Path) -> int:
             total_size = 0
             try:
-                entries = await asyncio.to_thread(list, path.iterdir())
+                with os.scandir(path) as children:
+                    entries = list(children)
             except PermissionError:
                 return 0
             except Exception as e:
@@ -526,19 +529,17 @@ class LocalStorage(StorageBackend):
                     continue
                 try:
                     if entry.is_file():
-                        stat_info = await asyncio.to_thread(entry.stat)
+                        stat_info = entry.stat()
                         total_size += stat_info.st_size
                     elif entry.is_dir():
-                        size = await _get_size(entry)
-                        total_size += size
+                        total_size += _get_size(Path(entry.path))
                 except PermissionError:
                     continue
                 except Exception as e:
                     logger.warning(f"Failed to access {entry}: {e}")
             return total_size
 
-        size = await _get_size(full_path)
-        return size
+        return await asyncio.to_thread(_get_size, full_path)
 
     @staticmethod
     def _sync_search_iter(

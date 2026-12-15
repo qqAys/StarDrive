@@ -1,0 +1,293 @@
+// Keep File objects in the browser. Only a single file is in flight at a time.
+async function readEntry(entry, prefix, append, stopped) {
+  const path = prefix + entry.name;
+  if (entry.name.startsWith(".")) return append(path, null);
+  if (entry.isFile) {
+    const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+    append(path, file);
+    return;
+  }
+  const reader = entry.createReader();
+  let empty = true;
+  while (!stopped()) {
+    // Chromium returns large directories in multiple batches.
+    const children = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+    if (!children.length) break;
+    empty = false;
+    for (const child of children) {
+      if (stopped()) return;
+      await readEntry(child, path + "/", append, stopped);
+    }
+  }
+  if (empty) append(path, null);
+}
+
+function bytes(value) {
+  const unit = Math.min(4, Math.floor(Math.log2(Math.max(value, 1)) / 10));
+  return (value / 1024 ** unit).toLocaleString(undefined, { maximumFractionDigits: 1 })
+    + " " + ["B", "KiB", "MiB", "GiB", "TiB"][unit];
+}
+
+export default {
+  props: { labels: Object },
+  emits: ["finished"],
+  template: `
+    <q-dialog v-model="visible" :persistent="busy || items.length > 0" :aria-label="labels.title">
+      <q-card class="sd-upload" @dragover.prevent @drop.prevent="drop">
+        <header>
+          <div class="row items-center justify-between no-wrap">
+            <strong>{{ labels.title }}</strong>
+            <q-btn flat round icon="close" :aria-label="labels.close" :disable="busy" @click="close" />
+          </div>
+          <div class="sd-upload-path"><q-icon name="folder_open" size="18px" />
+            {{ labels.to }} · {{ labels.home }}{{ directory === "." ? "" : " / " + directory }}</div>
+        </header>
+        <section v-if="!busy" class="sd-upload-drop" :class="{compact: items.length}">
+          <input ref="files" type="file" multiple hidden @change="choose($event, false)">
+          <input ref="folder" type="file" webkitdirectory multiple hidden @change="choose($event, true)">
+          <template v-if="!items.length">
+            <q-icon name="cloud_upload" size="42px" color="primary" />
+            <b>{{ labels.drop }}</b>
+          </template>
+          <div class="sd-upload-buttons">
+            <q-btn outline no-caps color="primary" icon="note_add" :label="labels.files" @click="$refs.files.click()" />
+            <q-btn v-if="folderSupported" outline no-caps color="primary" icon="drive_folder_upload"
+                   :label="labels.folder" @click="$refs.folder.click()" />
+          </div>
+          <small v-if="!items.length">{{ folderSupported ? labels.hint : labels.unsupported }}</small>
+        </section>
+        <div v-if="reading" role="status"><q-spinner /> {{ labels.reading }} · {{ items.length }}</div>
+        <small v-if="warning || ignored" role="alert" :class="warning ? 'sd-upload-warning' : 'sd-muted'">
+          {{ warning }} <span v-if="ignored">{{ labels.ignored }} · {{ ignored }}</span>
+        </small>
+        <template v-if="items.length">
+          <div class="sd-upload-summary">
+            <div class="row items-center justify-between">
+              <b>{{ labels.count }} · {{ items.length }}</b>
+              <span>{{ busy ? bytes(sent) + " / " : "" }}{{ bytes(total) }}</span>
+            </div>
+            <q-linear-progress v-if="running" rounded size="7px" :value="progress" />
+            <small v-if="!started">{{ labels.policy }}</small>
+            <div v-else class="sd-upload-results" role="status">
+              <span v-for="state in ['saved','exists','failed','cancelled']" :key="state"
+                    v-show="counts[state]" :class="state">{{ labels[state] }} {{ counts[state] }}</span>
+            </div>
+            <small v-if="active" class="sd-current">{{ active.path }} · {{ labels[active.state] }}
+              {{ percent(active) }}%</small>
+          </div>
+          <q-virtual-scroll :items="items" :virtual-scroll-item-size="60" class="sd-upload-list"
+                            v-slot="{ item, index }">
+            <div class="sd-upload-item" :key="item.path">
+              <q-icon :name="item.file ? 'description' : 'folder'" size="22px" />
+              <div class="col">
+                <div dir="auto" class="sd-upload-name">{{ item.path }}</div>
+                <small :class="item.state">{{ item.file ? bytes(item.file.size) + " · " : "" }}
+                  {{ item.error || labels[item.state] }}
+                  <span v-if="item === active">{{ percent(item) }}%</span>
+                </small>
+              </div>
+              <q-icon v-if="item.state === 'saved'" name="check_circle" color="positive" size="20px" />
+              <q-btn v-else-if="!busy" flat round icon="close" :aria-label="labels.remove + ' ' + item.path"
+                     @click="remove(index)" />
+            </div>
+          </q-virtual-scroll>
+        </template>
+        <footer v-if="busy || items.length" class="sd-upload-buttons">
+          <q-btn v-if="busy" outline no-caps color="negative" icon="stop" :label="labels.stop" @click="confirmation = 'stop'" />
+          <template v-else>
+            <q-btn flat no-caps :label="labels.clear" @click="clear" />
+            <q-btn v-if="counts.exists" outline no-caps color="negative" :label="labels.replace" @click="confirmation = 'replace'" />
+            <q-btn v-if="counts.queued || counts.failed || counts.cancelled" unelevated no-caps color="primary"
+                   icon="upload" :label="counts.queued ? labels.start : labels.retry" @click="run(false)" />
+            <q-btn v-else color="primary" no-caps :label="labels.done" @click="close" />
+          </template>
+        </footer>
+        <q-dialog :model-value="!!confirmation" @hide="confirmation = null">
+          <q-card class="sd-upload-confirm">
+            <q-card-section>{{ confirmation === 'stop' ? labels.confirmStop : labels.confirmReplace }}</q-card-section>
+            <q-card-actions align="right">
+              <q-btn flat no-caps autofocus :label="labels.cancel" @click="confirmation = null" />
+              <q-btn unelevated no-caps color="negative" :label="labels.confirm" @click="confirm" />
+            </q-card-actions>
+          </q-card>
+        </q-dialog>
+      </q-card>
+    </q-dialog>
+  `,
+  data() {
+    return {
+      visible: false, directory: ".", destination: "", items: [], ignored: 0, warning: "",
+      reading: false, running: false, stopped: false, started: false,
+      confirmation: null, active: null, xhr: null, loaded: 0,
+      folderSupported: "webkitdirectory" in document.createElement("input"),
+    };
+  },
+  computed: {
+    busy() { return this.reading || this.running; },
+    counts() {
+      const counts = {};
+      for (const item of this.items) counts[item.state] = (counts[item.state] || 0) + 1;
+      return counts;
+    },
+    total() { return this.items.reduce((sum, item) => sum + (item.file?.size || 0), 0); },
+    savedBytes() {
+      return this.items.reduce((sum, item) => sum + (item.state === "saved" ? item.file?.size || 0 : 0), 0);
+    },
+    sent() { return this.savedBytes + this.loaded; },
+    progress() {
+      return this.total ? this.sent / this.total : (this.counts.saved || 0) / this.items.length;
+    },
+  },
+  beforeUnmount() {
+    this.stopped = true;
+    this.xhr?.abort();
+  },
+  methods: {
+    bytes,
+    percent(item) { return item.file?.size ? Math.floor(this.loaded * 100 / item.file.size) : 100; },
+    open(key, directory) {
+      this.directory = directory;
+      this.destination = key;
+      this.clear();
+      this.visible = true;
+    },
+    clear() {
+      this.items = [];
+      this.ignored = 0;
+      this.started = false;
+      this.warning = "";
+    },
+    close() {
+      this.clear();
+      this.visible = false;
+    },
+    remove(index) {
+      this.items.splice(index, 1);
+      if (!this.items.length) this.clear();
+    },
+    collector() {
+      const paths = new Set(this.items.map(item => item.path));
+      this.warning = "";
+      return (path, file) => {
+        if (paths.has(path) || path.split("/").some(part => part.startsWith("."))) {
+          this.ignored++;
+          return;
+        }
+        paths.add(path);
+        this.items.push({ path, file, state: "queued", error: "" });
+      };
+    },
+    choose(event, folder) {
+      const append = this.collector();
+      const files = event.target.files;
+      if (!files.length) this.warning = this.labels.empty;
+      for (const file of files) {
+        if (folder && !file.webkitRelativePath) this.warning = this.labels.unreadable;
+        else append(folder ? file.webkitRelativePath : file.name, file);
+      }
+      event.target.value = "";
+    },
+    async drop(event) {
+      if (this.busy) return;
+      const append = this.collector();
+      // Read all handles before the drag data store becomes unavailable.
+      const entries = Array.from(event.dataTransfer.items)
+        .filter(item => item.kind === "file")
+        .map(item => item.webkitGetAsEntry?.() || item.getAsFile());
+      this.stopped = false;
+      this.reading = true;
+      try {
+        for (const entry of entries) {
+          if (this.stopped) break;
+          if (entry instanceof File) append(entry.name, entry);
+          else if (entry) await readEntry(entry, "", append, () => this.stopped);
+          else this.warning = this.labels.unreadable;
+        }
+      } catch {
+        this.warning = this.labels.unreadable;
+      } finally {
+        this.reading = false;
+        this.confirmation = null;
+      }
+    },
+    confirm() {
+      const action = this.confirmation;
+      this.confirmation = null;
+      if (action === "replace") this.run(true);
+      if (action === "stop") {
+        this.stopped = true;
+        this.xhr?.abort();
+      }
+    },
+    async run(overwrite) {
+      if (this.busy) return;
+      this.running = this.started = true;
+      this.stopped = false;
+      const batch = this.items.filter(item => overwrite ? item.state === "exists" :
+        this.counts.queued ? item.state === "queued" : ["failed", "cancelled"].includes(item.state));
+      let changed = false;
+      try {
+        for (const item of batch) {
+          if (this.stopped) {
+            if (!overwrite) { item.state = "cancelled"; item.error = ""; }
+            continue;
+          }
+          this.active = item;
+          item.error = "";
+          item.state = "sending";
+          // Avoid sending a large body just to discover a conflict or full quota.
+          // The PUT repeats the checks because other tabs can change the target.
+          let result;
+          if (item.file?.size >= 1024 * 1024) {
+            item.state = "checking";
+            result = await this.transfer(item, overwrite, true);
+          }
+          if (!this.stopped && (!result || result.ready)) {
+            item.state = "sending";
+            result = await this.transfer(item, overwrite);
+          }
+          this.loaded = 0;
+          this.active = this.xhr = null;
+          if (result.saved) {
+            item.state = "saved";
+            changed = true;
+          } else if (result.error === "exists") {
+            item.state = "exists";
+          } else {
+            item.state = this.stopped ? "cancelled" : "failed";
+            item.error = this.stopped ? "" : this.labels[result.error] || this.labels.storage;
+            if (result.error === "quota") item.error += " " + bytes(result.remaining);
+            if (["session", "stale"].includes(result.error)) this.stopped = true;
+          }
+        }
+      } finally {
+        this.running = false;
+        this.confirmation = null;
+        if (changed) this.$emit("finished");
+      }
+    },
+    transfer(item, overwrite, check = false) {
+      return new Promise(resolve => {
+        const xhr = this.xhr = new XMLHttpRequest();
+        const url = (window.path_prefix || "") + "/api/upload";
+        xhr.open(check ? "POST" : "PUT", check ? url + "/check" : url);
+        xhr.responseType = "json";
+        xhr.setRequestHeader("X-Upload-Destination", this.destination);
+        xhr.setRequestHeader("X-Upload-Path", encodeURIComponent(item.path));
+        xhr.setRequestHeader("X-Upload-Size", String(item.file?.size || 0));
+        if (!item.file) xhr.setRequestHeader("X-Upload-Directory", "1");
+        if (overwrite) xhr.setRequestHeader("X-Upload-Overwrite", "1");
+        xhr.upload.onprogress = event => { this.loaded = event.loaded; };
+        xhr.upload.onload = () => { item.state = "saving"; };
+        xhr.onload = () => {
+          if (check && xhr.status === 200 && xhr.response?.ready === true) resolve({ ready: true });
+          else if (!check && xhr.status === 200 && xhr.response?.saved === true) resolve({ saved: true });
+          else resolve({ error: xhr.response?.error || ({401: "session", 403: "denied", 413: "tooLarge"})[xhr.status],
+                         remaining: xhr.response?.remaining });
+        };
+        xhr.onerror = xhr.onabort = () => resolve({ error: "interrupted" });
+        xhr.send(check ? null : item.file);
+      }).catch(() => ({ error: "interrupted" }));
+    },
+  },
+};
