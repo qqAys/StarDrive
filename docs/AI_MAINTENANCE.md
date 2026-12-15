@@ -17,7 +17,9 @@
 3. 运行[本地门禁](../AGENTS.md#本地门禁)和影响范围对应的测试。认证覆盖登录、会话、角色隔离及失败路径，历史库升级覆盖样本迁移和恢复，UI 按[浏览器验收入口](../tests/browser/README.md)选择专项。修改工作流还需校验触发条件和凭据范围并运行 `actionlint`。
 4. 按 [PR 模板](../.github/PULL_REQUEST_TEMPLATE.md)记录风险、测试结果、适用的回滚和已知缺口。独立复核以当前 diff 和实际测试为准。发布、授权、迁移或外部契约的结论须注明证据适用范围。
 
-GitHub Quality 在 PR、`main` 分支推送或手动运行时执行非外部测试及 Docker 冒烟。真实 OSS 和 SMTP 契约只在 `main` 手动运行 Quality 并启用 `verify_external` 时进入相应任务，缺少专用配置的用例记录为跳过。浏览器模拟服务、实际浏览器、真实远端和生产验收分别记录。
+GitHub Quality 在 PR 和手动触发（`workflow_dispatch`）时运行。合并前仍要求分支与 `main` 同步，`quality` 和 `docker-smoke` 都成功。普通推送和合并到 `main` 不再重复运行 Quality。CodeQL 按仓库的独立设置运行。
+
+真实 OSS 和 SMTP 契约只在 `main` 手动运行 Quality 并启用 `verify_external` 时进入相应任务，缺少专用配置的用例记录为跳过。浏览器模拟服务、实际浏览器、真实远端和生产验收分别记录。
 
 ## 授权、合并与交接
 
@@ -31,9 +33,10 @@ GitHub Quality 在 PR、`main` 分支推送或手动运行时执行非外部测�
 
 版本采用 CalVer `YYYY.M.D`，同日补发时附加序号。版本号由 [`pyproject.toml`](../pyproject.toml) 维护。发布工具从 [`CHANGELOG.md`](../CHANGELOG.md) 的 `## 未发布` 读取变更，保留标题与历史版本章节。
 
-1. 确认源码版本、目标提交、Quality 和必要专项检查。需要本机构建时可用 `uv run --locked python scripts/build_image.py`，加 `--dry-run` 可核对构建命令与标签。
-2. 定时发布按现行配置从合格的 `main` 版本提交构建，核对容器启动、登录、数据库及适用的迁移样本。记录版本镜像摘要，按摘要拉取后复验。
-3. GitHub Release 指向同一提交，记录变更和镜像摘要。发布确认后推进 `latest`。中途失败时先核对现有标签、Release、镜像和摘要，再恢复后续步骤。应用部署另行验收和授权。
+1. 确认源码版本、目标提交和必要专项检查。正式发布前，定时运行器对待发布的 `main` 版本提交触发 Quality（`verify_external=false`）。手动发布时可在版本提交仍是 `main` 顶端时执行 `gh workflow run quality.yml --ref main -f verify_external=false`。按提交 SHA 和分支核对结果，`quality` 和 `docker-smoke` 必须都成功。已发起的检查无需重复触发，失败时修复或重跑。主线前进后仍须核对原提交的结果，缺少对应记录时暂停该版本发布。
+2. 需要本机构建时可用 `uv run --locked python scripts/build_image.py`，加 `--dry-run` 可核对构建命令与标签。
+3. 定时发布按现行配置从合格的 `main` 版本提交构建，核对容器启动、登录、数据库及适用的迁移样本。记录版本镜像摘要，按摘要拉取后复验。
+4. GitHub Release 指向同一提交，记录变更和镜像摘要。发布确认后推进 `latest`。中途失败时先核对现有标签、Release、镜像和摘要，再恢复后续步骤。应用部署另行验收和授权。
 
 StarDrive 仍处于开发预览。走向生产前，在对应环境提供下表所列的可复验证据。
 
