@@ -1,6 +1,12 @@
+import asyncio
+from urllib.parse import quote
+
 from app.models.file_download_model import FileDownloadInfo
+from app.schemas.file_schema import FileSource, FileType
 from app.security.tokens import decode_token
 from app.services.file_service import get_download_info
+from app.services.storage_config_service import storage_config
+from app.storage.transfer import browser_url
 from app.utils.time import ensure_utc, utc_now
 
 
@@ -37,3 +43,34 @@ async def verify_download_token(jwt_token: str) -> FileDownloadInfo | None:
         return None
 
     return download_info
+
+
+async def download_plan(manager, info: FileDownloadInfo, site_host: str):
+    """Offer a short-lived GET only for private, ordinary single-file downloads."""
+    relay = {"mode": "relay"}
+    if (
+        info.share_id
+        or info.source != FileSource.DOWNLOAD
+        or info.type != FileType.FILE
+    ):
+        return relay
+    signer = manager.capabilities.direct_download
+    if not signer:
+        return relay
+    profile = storage_config.current_profile
+
+    def sign():
+        metadata = manager.get_file_metadata(info.path)
+        ttl = min(30, int((info.expires_at_utc - utc_now()).total_seconds()))
+        if metadata.is_dir or not metadata.size or ttl < 1:
+            return relay
+        disposition = f"attachment; filename*=UTF-8''{quote(info.name, safe='')}"
+        url = browser_url(signer(info.path, disposition, ttl), site_host)
+        return {"mode": "direct", "url": url}
+
+    try:
+        plan = await asyncio.to_thread(sign)
+    except Exception:
+        # The ordinary GET retains its existing permission and error handling.
+        return relay
+    return plan if profile is storage_config.current_profile else relay

@@ -4,10 +4,11 @@ import asyncio
 import re
 import secrets
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from weakref import WeakValueDictionary
+from weakref import WeakValueDictionary, ref
 
+from app.core.logging import logger
 from app.models.user_model import User
 from app.services.file_service import (
     StorageManager,
@@ -16,6 +17,7 @@ from app.services.file_service import (
 )
 from app.services.storage_config_service import storage_config, StorageProfileView
 from app.storage.base import StorageFileNotFoundError
+from app.storage.transfer import MultipartUpload, UploadedPart, browser_url
 
 
 class UploadRejected(Exception):
@@ -27,6 +29,13 @@ class UploadDestination:
     manager: StorageManager
     directory: Path
     profile: StorageProfileView | None
+    pending: "DirectUpload | None" = field(default=None, repr=False)
+
+    def detach_upload(self):
+        if self.pending:
+            self.pending.timer.cancel()
+            self.pending.timer = None
+            self.pending = None
 
     def register(self) -> str:
         key = secrets.token_urlsafe()
@@ -85,6 +94,34 @@ def _inspect(manager: StorageManager, path: str):
     return _metadata(manager, path)
 
 
+def _check_owner(destination, user):
+    if (
+        destination.profile is not storage_config.current_profile
+        or destination.manager.user_id != user.id
+    ):
+        raise UploadRejected("stale")
+
+
+async def _check_target(destination, user, path, size, overwrite, directory=False):
+    _check_owner(destination, user)
+    existing = await asyncio.to_thread(_inspect, destination.manager, path)
+    if existing and existing.is_dir != directory:
+        raise UploadRejected("typeConflict")
+    if directory:
+        if size:
+            raise UploadRejected("invalid")
+    else:
+        if existing and not overwrite:
+            raise UploadRejected("exists")
+        growth = max(0, size - (existing.size if existing else 0))
+        if growth:
+            allowed, remaining = await can_user_store_bytes(user, growth)
+            if not allowed:
+                raise UploadRejected("quota", remaining)
+    _check_owner(destination, user)
+    return existing
+
+
 async def save_upload(
     destination: UploadDestination,
     user: User,
@@ -99,28 +136,13 @@ async def save_upload(
     manager = destination.manager
     # Serialize the check and publish across tabs, without blocking other users.
     async with _locks.setdefault(user.id, asyncio.Lock()):
-        if (
-            destination.profile is not storage_config.current_profile
-            or manager.user_id != user.id
-        ):
-            raise UploadRejected("stale")
-        existing = await asyncio.to_thread(_inspect, manager, path)
-        if existing and existing.is_dir != directory:
-            raise UploadRejected("typeConflict")
+        existing = await _check_target(
+            destination, user, path, size, overwrite, directory
+        )
         if directory:
-            if size:
-                raise UploadRejected("invalid")
             if stream is not None and not existing:
                 await asyncio.to_thread(manager.create_directory, path)
             return
-        if existing and not overwrite:
-            raise UploadRejected("exists")
-        growth = max(0, size - (existing.size if existing else 0))
-        if growth:
-            allowed, remaining = await can_user_store_bytes(user, growth)
-            if not allowed:
-                raise UploadRejected("quota", remaining)
-
         if stream is None:
             return
 
@@ -135,3 +157,180 @@ async def save_upload(
                 raise UploadRejected("length")
 
         await manager.upload_file(checked_stream(), path)
+
+
+# Sign one browser concurrency window at a time, even for multi-terabyte files.
+PART_TTL = 900
+MAX_PARTS = 10000
+MIB = 1024 * 1024
+
+
+@dataclass
+class DirectUpload:
+    upload: MultipartUpload
+    path: str
+    size: int
+    overwrite: bool
+    token: str = field(default_factory=secrets.token_urlsafe, repr=False)
+    next_part: int = 1
+    timer: asyncio.TimerHandle | None = None
+
+    @property
+    def part_size(self):
+        return max(8, (self.size - 1) // (MAX_PARTS * MIB) + 1) * MIB
+
+    def length(self, number):
+        return min(self.part_size, self.size - (number - 1) * self.part_size)
+
+    def sign_batch(self, site_host: str):
+        urls = []
+        for _ in range(3):
+            length = self.length(self.next_part)
+            if length <= 0:
+                break
+            urls.append(
+                browser_url(
+                    self.upload.sign_part(self.next_part, length, PART_TTL), site_host
+                )
+            )
+            self.next_part += 1
+        return {
+            "mode": "direct",
+            "token": self.token,
+            "partSize": self.part_size,
+            "urls": urls,
+        }
+
+    def verified_parts(self) -> list[UploadedPart]:
+        parts = []
+        for part in self.upload.list_parts():
+            number = len(parts) + 1
+            if (
+                number >= self.next_part
+                or part.number != number
+                or not part.etag
+                or part.size != self.length(number)
+            ):
+                raise UploadRejected("length")
+            parts.append(part)
+        if self.length(len(parts) + 1) > 0:
+            raise UploadRejected("length")
+        return parts
+
+    async def abort(self):
+        try:
+            await asyncio.to_thread(self.upload.abort)
+        except Exception:
+            # SDK exceptions can include signed URLs. Bucket lifecycle is the backstop.
+            logger.warning("Multipart cleanup unconfirmed")
+
+
+async def _expire(destination_ref, user_id, pending, generation):
+    async with _locks.setdefault(user_id, asyncio.Lock()):
+        destination = destination_ref()
+        if pending.timer is not generation:
+            return
+        if destination is not None and destination.pending is pending:
+            destination.pending = None
+        await pending.abort()
+
+
+async def _sign(destination, user, pending, site_host):
+    try:
+        plan = await asyncio.to_thread(pending.sign_batch, site_host)
+    except Exception:
+        await pending.abort()
+        return {"mode": "relay"}
+    if destination.profile is not storage_config.current_profile:
+        await pending.abort()
+        raise UploadRejected("stale")
+    # A timer must not extend the lifetime of the page's destination key.
+    page = ref(destination)
+    user_id = user.id
+    timer = asyncio.get_running_loop().call_later(
+        PART_TTL * 2,
+        lambda: asyncio.create_task(_expire(page, user_id, pending, timer)),
+    )
+    pending.timer = timer
+    destination.pending = pending
+    return plan
+
+
+async def direct_upload(
+    destination: UploadDestination,
+    user: User,
+    action: str,
+    token: str,
+    *,
+    site_host: str,
+    relative="",
+    size=0,
+    overwrite=False,
+):
+    """Keep checks and final publication serialized with relay writes, never part PUTs."""
+    async with _locks.setdefault(user.id, asyncio.Lock()):
+        _check_owner(destination, user)
+        pending = destination.pending
+        if action == "start":
+            path = upload_path(destination.directory, relative)
+            await _check_target(destination, user, path, size, overwrite)
+            begin = destination.manager.capabilities.direct_upload
+            if not begin or not 0 < size <= 5 * 1024**4:
+                return {"mode": "relay"}
+            if pending:
+                # A previous start response may have been lost in transit.
+                destination.detach_upload()
+                await pending.abort()
+                _check_owner(destination, user)
+            try:
+                upload = await asyncio.to_thread(begin, path)
+            except Exception:
+                return {"mode": "relay"}
+            return await _sign(
+                destination,
+                user,
+                DirectUpload(upload, path, size, overwrite),
+                site_host,
+            )
+
+        if (
+            not pending
+            or pending.token != token
+            or action not in {"parts", "abort", "complete"}
+        ):
+            raise UploadRejected("stale")
+        if action == "parts" and pending.length(pending.next_part) <= 0:
+            raise UploadRejected("invalid")
+        destination.detach_upload()
+        if action == "parts":
+            return await _sign(destination, user, pending, site_host)
+        if action == "abort":
+            await pending.abort()
+            return {"aborted": True}
+
+        return await _complete(destination, user, pending)
+
+
+async def _complete(destination, user, pending):
+    committed = False
+    try:
+        try:
+            parts = await asyncio.to_thread(pending.verified_parts)
+        except UploadRejected:
+            raise
+        except Exception:
+            # Some compatible stores cannot list multipart uploads.
+            return {"mode": "relay"}
+        await _check_target(
+            destination, user, pending.path, pending.size, pending.overwrite
+        )
+        # Never retry via relay after this call: a timeout may mean success.
+        try:
+            await asyncio.to_thread(pending.upload.complete, parts)
+        except Exception:
+            raise UploadRejected("interrupted") from None
+        committed = True
+        return {"saved": True}
+    finally:
+        if not committed:
+            await pending.abort()

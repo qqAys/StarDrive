@@ -42,6 +42,7 @@ from app.services.file_service import (
 from app.services.user_service import get_user_timezone
 from app.ui.components.button import custom_button
 from app.ui.components.clipboard import copy_to_clipboard
+from app.ui.components.download import download_file
 from app.ui.components.notify import notify
 from app.ui.components.label import label
 from app.ui.theme import theme
@@ -1093,6 +1094,11 @@ class MetadataDialog(Dialog):
             message = _("Download **`{name}`**?").format(name=self.metadata.name)
         confirm = await ConfirmDialog(_("Confirm Download"), message).open()
         if confirm:
+            if not self.metadata.is_dir:
+                await download_file(
+                    self.file_manager, self.metadata.path, self.metadata.name
+                )
+                return
             download_url = await generate_download_url(
                 current_user=self.current_user,
                 target_path=self.metadata.path,

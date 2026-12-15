@@ -63,7 +63,7 @@ uv run --locked pytest -m external tests/test_s3_console_browser.py
 
 - 文本长预览继续严格检查逐行位置及正文总高度（总高度误差小于 2px）；失败时输出偏移行、正文/镜像坐标、行高与总高度差。正文与镜像采用相同的行高，避免默认字号下的小数行高舍入累积。自动换行使用 `break-spaces`，使正文换行符前与镜像块末尾的空格采用相同折行规则；样本包含长行末尾空格、连续空格及制表符，保留全文/局部复制检查。此修复尚待运行器的真实 Chromium 回执确认，不能用普通测试结果推定布局通过。
 
-- S3 专项以完整应用、临时 SQLite 和仅监听回环地址的 Moto 服务运行。boto3 实际发送 HTTP，覆盖档案配置、单文件和多层文件夹上传、同名跳过及确认覆盖、双用户隔离、重启、失败恢复和切回。CLI 结果、JSON、日志和截图写入各自输出目录。S3 专项指定的新目录不能含已有测试库。
+- S3 专项以完整应用、临时 SQLite 和仅监听回环地址的 Moto 服务运行。boto3 实际发送 HTTP。核对允许跨域时的双分片 PUT、单文件 GET 和下载摘要，并在来源未放行时核对同源中转及分片清理。另覆盖档案配置、单文件和多层文件夹上传、同名跳过及确认覆盖、双用户隔离、重启、失败恢复和切回。CLI 结果、JSON、日志和截图写入各自输出目录。S3 专项指定的新目录不能含已有测试库。
 
 保留实际结果和对应日志，区分跳过与通过。合成浏览器结果只适用于所用浏览器与后端，真实移动设备、实际容器交互和真实服务独立留证。历史交付见[深层面包屑 PR #27](https://github.com/qqAys/StarDrive/pull/27)、[日期筛选 PR #28](https://github.com/qqAys/StarDrive/pull/28)、[图片全屏 PR #30](https://github.com/qqAys/StarDrive/pull/30)、[文本行号 PR #35](https://github.com/qqAys/StarDrive/pull/35) 及 [S3 驱动 PR #24](https://github.com/qqAys/StarDrive/pull/24)和[管理台 PR #25](https://github.com/qqAys/StarDrive/pull/25)。
 

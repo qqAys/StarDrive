@@ -3,7 +3,7 @@
 import asyncio
 import os
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import PurePosixPath
 from typing import AsyncIterator, Iterator
 
@@ -15,6 +15,7 @@ except ImportError:  # LocalStorage remains usable before dependencies are synce
 from app.core.i18n import _
 from app.schemas.file_schema import DirMetadata, FileMetadata
 from app.storage.providers import OSSConfig
+from app.storage.transfer import StorageCapabilities, UploadedPart, browser_url
 from app.storage.base import (
     StorageBackend,
     StorageConfigurationError,
@@ -167,6 +168,28 @@ class AliyunOSSStorage(StorageBackend):
 
     def get_full_path(self, remote_path: str) -> str:
         raise StorageError("AliyunOSS does not expose local file paths; use a stream")
+
+    @property
+    def capabilities(self):
+        endpoint = self.config.endpoint
+        try:
+            browser_url(endpoint if "://" in endpoint else "https://" + endpoint)
+        except ValueError:
+            return StorageCapabilities()
+        return StorageCapabilities(self._begin_upload, self._sign_download)
+
+    def _begin_upload(self, path):
+        return _OSSMultipart(self.client, self.config.bucket, self._path(path))
+
+    def _sign_download(self, path, disposition, ttl):
+        request = oss.GetObjectRequest(
+            bucket=self.config.bucket,
+            key=self._path(path),
+            response_content_disposition=disposition,
+            response_cache_control="no-store",
+            response_content_type="application/octet-stream",
+        )
+        return self.client.presign(request, expires=timedelta(seconds=ttl)).url
 
     async def upload_file(
         self, file_object: AsyncIterator[bytes], remote_path: str
@@ -477,3 +500,51 @@ class AliyunOSSStorage(StorageBackend):
         except (oss.exceptions.ServiceError, oss.exceptions.OperationError) as error:
             self._raise(error)
         return matches[offset : offset + limit]
+
+
+class _OSSMultipart:
+    def __init__(self, client, bucket, key):
+        self.client = client
+        result = client.initiate_multipart_upload(
+            oss.InitiateMultipartUploadRequest(bucket=bucket, key=key)
+        )
+        if not result.upload_id:
+            raise StorageError("Missing multipart upload ID")
+        self.target = dict(bucket=bucket, key=key, upload_id=result.upload_id)
+
+    def sign_part(self, number, size, ttl):
+        request = oss.UploadPartRequest(
+            **self.target, part_number=number, content_length=size
+        )
+        return self.client.presign(request, expires=timedelta(seconds=ttl)).url
+
+    def list_parts(self):
+        marker = 0
+        while True:
+            page = self.client.list_parts(
+                oss.ListPartsRequest(**self.target, part_number_marker=marker)
+            )
+            for part in page.parts or []:
+                yield UploadedPart(part.part_number, part.size, part.etag)
+            if not page.is_truncated:
+                return
+            if not marker < page.next_part_number_marker <= 10000:
+                raise StorageError("Invalid part marker")
+            marker = page.next_part_number_marker
+
+    def complete(self, parts):
+        self.client.complete_multipart_upload(
+            oss.CompleteMultipartUploadRequest(
+                **self.target,
+                complete_multipart_upload=oss.CompleteMultipartUpload(
+                    parts=[
+                        oss.UploadPart(part_number=p.number, etag=p.etag) for p in parts
+                    ]
+                ),
+            )
+        )
+
+    def abort(self):
+        self.client.abort_multipart_upload(
+            oss.AbortMultipartUploadRequest(**self.target)
+        )

@@ -118,7 +118,7 @@ export default {
     return {
       visible: false, directory: ".", destination: "", items: [], ignored: 0, warning: "",
       reading: false, running: false, stopped: false, started: false,
-      confirmation: null, active: null, xhr: null, loaded: 0,
+      confirmation: null, active: null, xhr: null, loaded: 0, direct: false, partRequests: new Set(),
       folderSupported: "webkitdirectory" in document.createElement("input"),
     };
   },
@@ -140,12 +140,17 @@ export default {
   },
   beforeUnmount() {
     this.stopped = true;
-    this.xhr?.abort();
+    this.cancelRequests();
   },
   methods: {
     bytes,
     percent(item) { return item.file?.size ? Math.floor(this.loaded * 100 / item.file.size) : 100; },
-    open(key, directory) {
+    cancelRequests() {
+      this.xhr?.abort();
+      for (const part of this.partRequests) part.abort();
+    },
+    open(key, directory, direct) {
+      this.direct = direct;
       this.directory = directory;
       this.destination = key;
       this.clear();
@@ -216,7 +221,7 @@ export default {
       if (action === "replace") this.run(true);
       if (action === "stop") {
         this.stopped = true;
-        this.xhr?.abort();
+        this.cancelRequests();
       }
     },
     async run(overwrite) {
@@ -238,11 +243,15 @@ export default {
           // Avoid sending a large body just to discover a conflict or full quota.
           // The PUT repeats the checks because other tabs can change the target.
           let result;
-          if (item.file?.size >= 1024 * 1024) {
+          if (this.direct && item.file?.size) {
             item.state = "checking";
-            result = await this.transfer(item, overwrite, true);
+            result = await this.directTransfer(item, overwrite);
+          } else if (item.file?.size >= 1024 * 1024) {
+            item.state = "checking";
+            result = await this.transfer(item, overwrite, "check");
           }
-          if (!this.stopped && (!result || result.ready)) {
+          if (!this.stopped && (!result || result.ready || result.mode === "relay")) {
+            this.loaded = 0;
             item.state = "sending";
             result = await this.transfer(item, overwrite);
           }
@@ -266,27 +275,83 @@ export default {
         if (changed) this.$emit("finished");
       }
     },
-    transfer(item, overwrite, check = false) {
+    sendPart(url, blob) {
+      // Never forward StarDrive headers, cookies or the destination key to storage.
+      return new Promise(resolve => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT", url);
+        let loaded = 0;
+        let timer;
+        const watchdog = () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => xhr.abort(), 60000);
+        };
+        xhr.upload.onprogress = event => {
+          this.loaded += event.loaded - loaded;
+          loaded = event.loaded;
+          watchdog();
+        };
+        xhr.onloadend = () => {
+          clearTimeout(timer);
+          this.partRequests.delete(xhr);
+          resolve(xhr.status >= 200 && xhr.status < 300);
+        };
+        xhr.send(blob);
+        this.partRequests.add(xhr);
+        watchdog();
+      }).catch(() => false);
+    },
+    async directTransfer(item, overwrite) {
+      const control = (action, token) => this.transfer(item, overwrite, "direct/" + action, token);
+      let plan = await control("start");
+      if (plan.mode !== "direct") return plan;
+      const token = plan.token;
+      let offset = 0;
+      while (!this.stopped) {
+        item.state = "sending";
+        const results = await Promise.all(plan.urls.map(url => {
+          const part = item.file.slice(offset, offset + plan.partSize);
+          offset += part.size;
+          return this.sendPart(url, part);
+        }));
+        if (this.stopped || !results.every(Boolean)) break;
+        if (offset === item.file.size) {
+          item.state = "saving";
+          // An interrupted commit may already have published the object.
+          return control("complete", token);
+        }
+        plan = await control("parts", token);
+        if (plan.mode !== "direct") return plan;
+      }
+      const result = await control("abort", token);
+      if (this.stopped || !result.aborted) return { error: result.error || "interrupted" };
+      // A blocked origin / missing CORS rule usually affects the entire queue.
+      this.direct = false;
+      return { mode: "relay" };
+    },
+    transfer(item, overwrite, action = "", token = "") {
       return new Promise(resolve => {
         const xhr = this.xhr = new XMLHttpRequest();
         const url = (window.path_prefix || "") + "/api/upload";
-        xhr.open(check ? "POST" : "PUT", check ? url + "/check" : url);
+        xhr.open(action ? "POST" : "PUT", action ? url + "/" + action : url);
         xhr.responseType = "json";
         xhr.setRequestHeader("X-Upload-Destination", this.destination);
+        if (token) xhr.setRequestHeader("X-Upload-Token", token);
         xhr.setRequestHeader("X-Upload-Path", encodeURIComponent(item.path));
         xhr.setRequestHeader("X-Upload-Size", String(item.file?.size || 0));
         if (!item.file) xhr.setRequestHeader("X-Upload-Directory", "1");
         if (overwrite) xhr.setRequestHeader("X-Upload-Overwrite", "1");
-        xhr.upload.onprogress = event => { this.loaded = event.loaded; };
-        xhr.upload.onload = () => { item.state = "saving"; };
+        if (!action) {
+          xhr.upload.onprogress = event => { this.loaded = event.loaded; };
+          xhr.upload.onload = () => { item.state = "saving"; };
+        }
         xhr.onload = () => {
-          if (check && xhr.status === 200 && xhr.response?.ready === true) resolve({ ready: true });
-          else if (!check && xhr.status === 200 && xhr.response?.saved === true) resolve({ saved: true });
+          if (xhr.status === 200 && xhr.response) resolve(xhr.response);
           else resolve({ error: xhr.response?.error || ({401: "session", 403: "denied", 413: "tooLarge"})[xhr.status],
                          remaining: xhr.response?.remaining });
         };
         xhr.onerror = xhr.onabort = () => resolve({ error: "interrupted" });
-        xhr.send(check ? null : item.file);
+        xhr.send(action ? null : item.file);
       }).catch(() => ({ error: "interrupted" }));
     },
   },

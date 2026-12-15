@@ -28,6 +28,7 @@ from app.ui.components.browser_filters import (
 )
 from app.ui.components.button import custom_button
 from app.ui.components.clipboard import copy_to_clipboard
+from app.ui.components.download import download_file
 from app.ui.components.dialog import (
     ConfirmDialog,
     MoveDialog,
@@ -876,16 +877,7 @@ class FileBrowserTable:
                 ).format(file_name=file_name),
             ).open()
             if confirm:
-                download_url = await generate_download_url(
-                    current_user=self.current_user,
-                    target_path=target_path,
-                    name=file_name,
-                    type_=FileType.FILE,
-                    source=FileSource.DOWNLOAD,
-                )
-                if not download_url:
-                    return
-                ui.navigate.to(download_url)
+                await download_file(self.file_manager, target_path, file_name)
         return
 
     @require_user

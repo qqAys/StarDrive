@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from typing import AsyncIterator
 
 from app.storage.aliyun_oss_storage import AliyunOSSStorage
+from app.storage.transfer import UploadedPart
 from app.storage.base import (
     StorageConfigurationError,
     StorageConnectionError,
@@ -84,6 +85,7 @@ class S3Storage(AliyunOSSStorage):
             aws_access_key_id=config.access_key_id,
             aws_secret_access_key=config.access_key_secret,
             config=Config(
+                signature_version="s3v4",
                 connect_timeout=5,
                 read_timeout=30,
                 retries={"mode": "standard", "total_max_attempts": 3},
@@ -179,6 +181,22 @@ class S3Storage(AliyunOSSStorage):
                 except Exception as cleanup:
                     raise StorageError("S3 multipart cleanup unconfirmed") from cleanup
             raise
+
+    def _begin_upload(self, path):
+        return _S3Multipart(self, self._path(path))
+
+    def _sign_download(self, path, disposition, ttl):
+        return self.client.generate_presigned_url(
+            "get_object",
+            Params={
+                "Bucket": self.config.bucket,
+                "Key": self._path(path),
+                "ResponseContentDisposition": disposition,
+                "ResponseContentType": "application/octet-stream",
+                "ResponseCacheControl": "no-store",
+            },
+            ExpiresIn=ttl,
+        )
 
     async def upload_file(self, file_object: AsyncIterator[bytes], remote_path: str):
         key = self._path(remote_path)
@@ -339,3 +357,50 @@ class S3Storage(AliyunOSSStorage):
         else:
             self._copy_key(source, destination)
             self._delete_keys([source])
+
+
+class _S3Multipart:
+    def __init__(self, backend, key):
+        self.backend = backend
+        result = backend._call("create_multipart_upload", Key=key)
+        if not result.get("UploadId"):
+            raise StorageError("Missing multipart upload ID")
+        self.target = dict(Key=key, UploadId=result["UploadId"])
+
+    def sign_part(self, number, size, ttl):
+        return self.backend.client.generate_presigned_url(
+            "upload_part",
+            Params=dict(
+                **self.target,
+                Bucket=self.backend.config.bucket,
+                PartNumber=number,
+                ContentLength=size,
+            ),
+            ExpiresIn=ttl,
+        )
+
+    def list_parts(self):
+        marker = 0
+        while True:
+            page = self.backend._call(
+                "list_parts", **self.target, PartNumberMarker=marker
+            )
+            for part in page.get("Parts", []):
+                yield UploadedPart(part["PartNumber"], part["Size"], part["ETag"])
+            if not page.get("IsTruncated"):
+                return
+            if not marker < page["NextPartNumberMarker"] <= 10000:
+                raise StorageError("Invalid part marker")
+            marker = page["NextPartNumberMarker"]
+
+    def complete(self, parts):
+        self.backend._call(
+            "complete_multipart_upload",
+            **self.target,
+            MultipartUpload={
+                "Parts": [{"PartNumber": p.number, "ETag": p.etag} for p in parts]
+            },
+        )
+
+    def abort(self):
+        self.backend._call("abort_multipart_upload", **self.target)

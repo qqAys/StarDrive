@@ -71,4 +71,9 @@ class UploadQueue(ui.element, component="upload_queue.js"):
 
     def open(self, directory: Path):
         self.destination = UploadDestination(self.manager, directory, self.profile)
-        self.run_method("open", self.destination.register(), directory.as_posix())
+        self.run_method(
+            "open",
+            self.destination.register(),
+            directory.as_posix(),
+            bool(self.manager.capabilities.direct_upload),
+        )

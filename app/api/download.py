@@ -6,12 +6,12 @@ from urllib.parse import quote
 import anyio
 from fastapi import Depends, Request
 from fastapi.exceptions import HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.api import download_form_browser_url_prefix, router
 from app.schemas.file_schema import FileType
 from app.storage.base import StorageFileNotFoundError, StoragePermissionError
-from app.services.download_service import verify_download_token
+from app.services.download_service import download_plan, verify_download_token
 from app.services.file_service import FileDownloadInfo, create_user_storage_manager
 from app import globals
 
@@ -27,6 +27,7 @@ class DownloadStreamingResponse(StreamingResponse):
                 await self.body_iterator.aclose()
 
 
+@router.post("/" + download_form_browser_url_prefix + "/{jwt_token}")
 @router.get("/" + download_form_browser_url_prefix + "/{jwt_token}")
 async def download_form_browser_api(
     validated_data: Annotated[FileDownloadInfo, Depends(verify_download_token)],
@@ -46,6 +47,14 @@ async def download_form_browser_api(
             raise HTTPException(status_code=403, detail="Download access denied.")
 
     file_manager = create_user_storage_manager(validated_data.user_id)
+
+    if request.scope.get("method") == "POST":
+        return JSONResponse(
+            await download_plan(
+                file_manager, validated_data, request.url.hostname or ""
+            ),
+            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+        )
 
     is_multi_file = validated_data.type == FileType.MIXED
 
