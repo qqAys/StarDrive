@@ -1,4 +1,4 @@
-body.body--light {
+html body.body--light {
   color: var(--stardrive-text);
   background:
     radial-gradient(ellipse at 0 0, #e8f4ff 0%, transparent 48%),
@@ -14,16 +14,17 @@ body.body--dark {
     var(--q-dark-page);
 }
 
-.q-header {
+body .sd-header.q-header {
+  color: white;
   background: linear-gradient(105deg, #26227f, #471c8f);
 }
 
-.q-footer:not(.bg-transparent) {
+.sd-footer.q-footer:not(.bg-transparent) {
   background: var(--q-dark);
 }
 
-.q-footer:not(.bg-transparent) .stardrive-footer-info > *,
-.q-footer:not(.bg-transparent) .stardrive-footer-shortcuts .nicegui-row > *,
+.sd-footer.q-footer:not(.bg-transparent) .stardrive-footer-info > *,
+.sd-footer.q-footer:not(.bg-transparent) .stardrive-footer-shortcuts .nicegui-row > *,
 .body--dark .stardrive-footer-info > * {
   color: #e8defb;
 }
@@ -71,4 +72,10 @@ body.body--dark {
 
 .body--dark .stardrive-auth-card a {
   color: #a6d9ff;
+}
+
+.sd-header .sd-nav-link { color: white; }
+.sd-header .sd-nav-link:hover, .sd-header .sd-nav-link[aria-current] {
+  background: #ffffff29;
+  color: white;
 }

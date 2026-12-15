@@ -51,21 +51,21 @@ from app.utils.size import bytes_to_human_readable
 
 def get_file_icon(type_: str, extension: str):
     if type_ == "dir":
-        return "📁"  # Folder
+        return "folder"  # Folder
     if not extension:
-        return "❓"
+        return "insert_drive_file"
     if not extension.strip():
-        return "❓"
+        return "insert_drive_file"
     else:
         extension = extension.replace(".", "").lower()
 
         # --- Documents / Text Files ---
         if extension in ["txt", "md", "log", "cfg", "ini", "conf"]:
-            return "📄"
+            return "description"
         elif extension in ["doc", "docx", "odt", "rtf"]:
-            return "📝"
+            return "article"
         elif extension == "pdf":
-            return "📕"
+            return "picture_as_pdf"
 
         # --- Code / Scripts ---
         elif extension in [
@@ -91,11 +91,11 @@ def get_file_icon(type_: str, extension: str):
             "sh",
             "bat",
         ]:
-            return "📜"
+            return "code"
 
         # --- Archives / Compressed Files ---
         elif extension in ["zip", "rar", "7z", "tar", "gz", "bz2", "xz", "iso"]:
-            return "📦"
+            return "folder_zip"
 
         # --- Images ---
         elif extension in [
@@ -109,33 +109,33 @@ def get_file_icon(type_: str, extension: str):
             "webp",
             "tiff",
         ]:
-            return "🖼️"
+            return "image"
 
         # --- Media Files ---
         elif extension in ["mp4", "avi", "mov", "wmv", "flv", "mkv"]:
-            return "🎬"
+            return "movie"
         elif extension in ["mp3", "wav", "flac", "ogg", "aac", "m4a"]:
-            return "🎵"
+            return "audiotrack"
 
         # --- Office / Data Files ---
         elif extension in ["xls", "xlsx", "csv", "ods"]:
-            return "📈"
+            return "table_chart"
         elif extension in ["ppt", "pptx", "odp"]:
-            return "🖥️"
+            return "slideshow"
         elif extension in ["db", "sqlite", "mdb", "accdb"]:
-            return "🗃️"
+            return "storage"
 
         # --- Executables / System Files ---
         elif extension in ["exe", "dll", "msi", "app", "apk", "dmg"]:
-            return "⚙️"
+            return "settings"
 
         # --- Font Files ---
         elif extension in ["ttf", "otf", "woff", "woff2"]:
-            return "🅰️"
+            return "font_download"
 
         # --- Generic / Unknown Files ---
         else:
-            return "❓"
+            return "insert_drive_file"
 
 
 class AsyncStreamWriter:

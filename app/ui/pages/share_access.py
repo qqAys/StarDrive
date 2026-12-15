@@ -40,7 +40,7 @@ async def render_share_access_page(
                 once=True,
             )
 
-        with auth_card(transparent=False):
+        with auth_card():
             # Logo
             auth_logo()
 

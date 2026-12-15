@@ -590,9 +590,16 @@ def test_size_error_survives_real_control_refresh(monkeypatch, lower, upper):
             )
             table.handle_row_click = AsyncMock()
             await table.refresh()
+            assert not table.filter_panel.visible
+            assert table.filter_button.props["aria-expanded"] == "false"
+            assert table.browser_table.rows[0]["size"] == "0.00 Bytes"
+            assert table.browser_table.rows[2]["icon"] == "folder"
+            table.toggle_filters()
+            assert table.filter_panel.visible
             table.start_date_input.set_value("2026-11-30")
             await table.handle_date_filter_change(None)
             assert table.browser_table.rows == []  # Unknown times are excluded.
+            assert table.filter_button.text.endswith("(1)")
             valid_dates = table.date_bounds
             table.end_date_input.set_value("invalid")
             await table.handle_date_filter_change(None)
@@ -600,6 +607,7 @@ def test_size_error_survives_real_control_refresh(monkeypatch, lower, upper):
             assert date_error
             old_date_control = table.end_date_input
             await table.refresh()
+            assert table.filter_panel.visible
             assert table.end_date_input is not old_date_control
             assert table.end_date_input.value == "invalid"
             assert table.end_date_input.error == date_error
@@ -634,6 +642,21 @@ def test_size_error_survives_real_control_refresh(monkeypatch, lower, upper):
             assert table.maximum_size_input.error is None
             assert table.minimum_size_input.error is None
             assert len(table.browser_table.rows) == 3
+            assert table.filter_button.text == "Filters"
+            table.handle_edit_button_click()
+            assert table.browser_table.selection == "multiple"
+            assert not table.upload_button.visible
+            assert not table.new_directory_button.visible
+            table.browser_table.selected = [table.browser_table.rows[0]]
+            table.handle_row_click.reset_mock()
+            await table.refresh()
+            table.handle_row_click.assert_not_awaited()
+            assert table.browser_table.selected == []
+            table.handle_edit_button_click()
+            assert table.upload_button.visible
+            assert table.browser_table.selection is None
+            await table.goto_func(Path("folder"))
+            assert not table.filter_panel.visible
         container.delete()
 
     asyncio.run(run_test())
@@ -892,3 +915,58 @@ def test_date_callback_invalid_recovery_clear_and_navigation(filter_table, monke
 
     monkeypatch.setattr("app.ui.components.table.set_user_last_path", Mock())
     asyncio.run(run_test())
+
+
+def test_folder_button_uses_only_current_visible_directory(preview_table):
+    from app.ui.components.table import app
+
+    table, _ = preview_table
+    table.goto_func = AsyncMock()
+    table.directory_rows[1]["path"] = "parent/中文资料"
+
+    async def click(name, *, stale=False):
+        await table.handle_folder_click(
+            SimpleNamespace(
+                sender=object() if stale else table.browser_table,
+                args={"name": name, "path": "ignored"},
+            )
+        )
+
+    async def scenario():
+        await click("Report.TXT")
+        await click("missing")
+        await click("中文资料", stale=True)
+        table.is_select_mode = True
+        await click("中文资料")
+        table.is_select_mode = False
+        await table.handle_name_filter_change(SimpleNamespace(value="report"))
+        await click("中文资料")
+        await table.handle_name_filter_change(SimpleNamespace(value=""))
+        app.storage.user["user_id"] = "other"
+        await click("中文资料")
+        table.goto_func.assert_not_awaited()
+        app.storage.user["user_id"] = "isolated-user"
+        await click("中文资料")
+        table.goto_func.assert_awaited_once_with(Path("parent/中文资料"))
+
+    asyncio.run(scenario())
+
+
+def test_batch_mode_preserves_selection_until_explicit_action(filter_table):
+    table = filter_table
+    table.handle_row_double_click = AsyncMock()
+    table.handle_keyboard_space_event = AsyncMock()
+    table.handle_keyboard_arrow_event = AsyncMock()
+    table.back_func = AsyncMock()
+    table.handle_search_button_click = AsyncMock()
+
+    async def scenario():
+        for code in ("Enter", "Space", "Backspace", "ArrowDown", "Slash"):
+            await table.handle_keyboard_event(SimpleNamespace(args={"code": code}))
+
+    asyncio.run(scenario())
+    table.handle_row_double_click.assert_not_awaited()
+    table.handle_keyboard_space_event.assert_not_awaited()
+    table.handle_keyboard_arrow_event.assert_not_awaited()
+    table.back_func.assert_not_awaited()
+    table.handle_search_button_click.assert_not_awaited()

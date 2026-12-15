@@ -149,11 +149,8 @@ async def console_page(request: Request, client: Client):
     ):
         user_manager = globals.get_user_manager()
 
-        with ui.row().classes("w-full min-h-[calc(100vh-160px)] gap-0"):
-            with ui.column().classes(
-                "w-full md:w-56 shrink-0 border-b md:border-b-0 md:border-r "
-                "border-gray-200 pb-3 md:pb-0 md:pr-3 gap-1"
-            ):
+        with ui.element().classes("sd-console"):
+            with ui.element("nav").classes("sd-console-nav"):
                 ui.label(_("Console")).classes("text-xl font-bold mb-2")
                 nav_buttons = {}
                 for key, label, icon in [
@@ -170,9 +167,7 @@ async def console_page(request: Request, client: Client):
                         .classes("w-full justify-start")
                     )
 
-            with ui.column().classes(
-                "w-full md:w-auto md:flex-1 min-w-0 md:pl-6 gap-5"
-            ):
+            with ui.card().props("flat").classes("sd-console-panel"):
                 sections = {
                     "overview": ui.column().classes("w-full gap-4"),
                     "appearance": ui.column().classes("w-full gap-4"),
@@ -186,11 +181,9 @@ async def console_page(request: Request, client: Client):
                     for key, section in sections.items():
                         section.visible = key == active_key
                         section.update()
-                        nav_buttons[key].props(
-                            "flat no-caps align=left"
-                            + (" color=primary" if key == active_key else "")
+                        nav_buttons[key].props["aria-pressed"] = (
+                            "true" if key == active_key else "false"
                         )
-                        nav_buttons[key].update()
 
                 for key, button in nav_buttons.items():
                     button.on("click", lambda _e, key=key: show_section(key))
@@ -228,7 +221,7 @@ async def console_page(request: Request, client: Client):
 async def _render_overview_section():
     ui.label(_("Overview")).classes("text-2xl font-bold")
     current = storage_config.current_profile
-    with ui.grid(columns=3).classes("w-full gap-3"):
+    with ui.grid().classes("w-full sd-stats gap-3"):
         _stat_card(_("Active storage"), current.name if current else LOCAL_STORAGE)
         _stat_card(_("Backend type"), storage_config.current_backend)
         _stat_card(_("Local root"), STORAGE_DIR.as_posix())
@@ -300,7 +293,9 @@ async def _render_appearance_section():
 
             picker.on_pick(update_color)
 
-    with ui.grid(columns=3).classes("w-full max-w-3xl gap-3") as custom_fields:
+    with ui.grid().classes(
+        "w-full max-w-3xl grid-cols-2 sm:grid-cols-3 gap-3"
+    ) as custom_fields:
         color_picker_button(_("Primary color"), "primary")
         color_picker_button(_("Secondary color"), "secondary")
         color_picker_button(_("Accent color"), "accent")
@@ -362,7 +357,9 @@ async def _render_storage_section():
 
     with ui.row().classes("w-full items-center gap-2"):
         ui.button(_("New profile"), icon="add", on_click=lambda: open_profile_editor())
-        ui.button(_("Refresh"), icon="refresh", on_click=lambda: refresh_profiles())
+        ui.button(
+            _("Refresh"), icon="refresh", on_click=lambda: refresh_profiles()
+        ).props("flat")
 
     profile_table = ui.table(
         columns=[
@@ -387,11 +384,12 @@ async def _render_storage_section():
         pagination={"rowsPerPage": 8},
     ).classes("w-full")
 
+    profile_table.props["rows-per-page-label"] = _("Rows per page")
     profile_table.add_slot(
         "body-cell-action",
         f"""
         <q-td :props="props">
-            <q-btn icon="info" @click.stop="$parent.$emit('info', props.row)" class="text-primary" flat dense>
+            <q-btn icon="info" aria-label="{_("Show storage profile information")}" @click.stop="$parent.$emit('info', props.row)" class="text-primary" flat dense>
                 <q-tooltip>{_("Show storage profile information")}</q-tooltip>
             </q-btn>
         </q-td>
@@ -736,14 +734,20 @@ async def _render_user_section(user_manager):
             icon="person_add",
             on_click=lambda: open_create_user_dialog(),
         )
-        ui.button(_("Search"), icon="search", on_click=lambda: refresh_users(True))
-        ui.button(_("Previous"), icon="chevron_left", on_click=lambda: previous_page())
-        ui.button(_("Next"), icon="chevron_right", on_click=lambda: next_page())
+        ui.button(
+            _("Search"), icon="search", on_click=lambda: refresh_users(True)
+        ).props("outline")
+        ui.button(
+            _("Previous"), icon="chevron_left", on_click=lambda: previous_page()
+        ).props("flat")
+        ui.button(_("Next"), icon="chevron_right", on_click=lambda: next_page()).props(
+            "flat"
+        )
         ui.button(
             _("Batch select"),
             icon="check_box",
             on_click=lambda: set_batch_mode(True),
-        )
+        ).props("flat")
 
     with ui.row().classes("w-full items-center gap-2") as batch_toolbar:
         ui.button(
@@ -798,11 +802,12 @@ async def _render_user_section(user_manager):
         pagination={"rowsPerPage": 20},
     ).classes("w-full")
 
+    user_table.props["rows-per-page-label"] = _("Rows per page")
     user_table.add_slot(
         "body-cell-action",
         f"""
         <q-td :props="props">
-            <q-btn icon="info" @click.stop="$parent.$emit('info', props.row)" class="text-primary" flat dense>
+            <q-btn icon="info" aria-label="{_("Show user information")}" @click.stop="$parent.$emit('info', props.row)" class="text-primary" flat dense>
                 <q-tooltip>{_("Show user information")}</q-tooltip>
             </q-btn>
         </q-td>
@@ -854,7 +859,7 @@ async def _render_user_section(user_manager):
     async def open_create_user_dialog():
         with ui.dialog() as create_dialog, ui.card().classes("w-full max-w-2xl"):
             ui.label(_("Create user")).classes("text-lg font-bold")
-            with ui.grid(columns=2).classes("w-full gap-3"):
+            with ui.grid().classes("w-full grid-cols-1 sm:grid-cols-2 gap-3"):
                 create_email = ui.input(_("Email")).props("dense").classes("w-full")
                 create_password = (
                     ui.input(_("Password"), password=True, password_toggle_button=True)
@@ -1224,7 +1229,7 @@ async def _render_user_section(user_manager):
 
 def _render_system_section():
     ui.label(_("System status")).classes("text-2xl font-bold")
-    with ui.grid(columns=3).classes("w-full gap-3"):
+    with ui.grid().classes("w-full sd-stats gap-3"):
         cpu_card = _stat_card(_("CPU usage"), "-")
         memory_card = _stat_card(_("Memory usage"), "-")
         disk_card = _stat_card(_("Disk usage"), "-")
@@ -1336,7 +1341,7 @@ def _render_developer_section():
 
 
 def _stat_card(title: str, value: str):
-    with ui.column().classes("border rounded p-3 min-h-24 gap-1"):
+    with ui.column().classes("sd-stat p-3 gap-1"):
         ui.label(title).classes("text-sm text-gray-500")
         value_label = ui.label(value).classes("text-lg font-bold break-all")
     return value_label

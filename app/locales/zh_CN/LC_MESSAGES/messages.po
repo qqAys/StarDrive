@@ -2192,7 +2192,7 @@ msgid "Search by file and folder name, including subdirectories of the current d
 msgstr "按文件和文件夹名称搜索，包含当前目录下的子目录；查找其他目录请先切换位置。"
 
 msgid "Filter names in this directory"
-msgstr "筛选当前目录名称"
+msgstr "按名称筛选当前目录"
 
 msgid "No matching names. Clear the filter to show all items."
 msgstr "没有匹配的名称。清空筛选可显示全部条目。"
@@ -2231,19 +2231,19 @@ msgid "Reset filters"
 msgstr "重置筛选"
 
 msgid "Matching items"
-msgstr "匹配条目"
+msgstr "匹配"
 
 msgid "No items match the filters. Reset filters to show all items."
 msgstr "没有符合筛选条件的条目。重置筛选以显示全部条目。"
 
 msgid "Minimum size (MiB)"
-msgstr "最小大小（MiB）"
+msgstr "最小值 (MiB)"
 
 msgid "Maximum size (MiB)"
-msgstr "最大大小（MiB）"
+msgstr "最大值 (MiB)"
 
 msgid "Minimum size must not exceed maximum size."
-msgstr "最小大小不能超过最大大小。"
+msgstr "下限不能高于上限。"
 
 msgid "Enter a finite, non-negative size in MiB."
 msgstr "请输入以 MiB 为单位的有限非负大小。"
@@ -2428,3 +2428,18 @@ msgstr "下一个匹配"
 #: app/ui/components/dialog.py
 msgid "Find searches only the loaded preview; matching is literal and case-sensitive (up to 1,000 characters)."
 msgstr "仅查找已加载的预览内容；区分大小写，按字面匹配（最多 1,000 个字符）。"
+
+msgid "My files"
+msgstr "我的文件"
+
+msgid "Filters"
+msgstr "筛选"
+
+msgid "Selected: {count}"
+msgstr "已选 {count} 项"
+
+msgid "Search subfolders"
+msgstr "含子目录搜索"
+
+msgid "Rows per page"
+msgstr "每页行数"

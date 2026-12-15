@@ -52,22 +52,6 @@ class BaseLayout:
             """
             )
 
-        ui.add_css(
-            f"""
-kbd {{
-  display: inline-block;
-  padding: 0.15em 0.45em;
-  font-size: 0.85em;
-  font-weight: 600;
-  font-family: "ui-sans-serif","-apple-system","system-ui","Segoe UI","Helvetica","Apple Color Emoji","Arial","sans-serif","Segoe UI Emoji","Segoe UI Symbol";
-  color: {theme().text_primary};
-  background-color: #f6f8fa;
-  border: 1px solid #d0d7de;
-  border-radius: 6px;
-  box-shadow: inset 0 -1px 0 #d0d7de;
-}}"""
-        )
-
         self.header_component = Header()
         self.footer_component = Footer()
 
@@ -99,23 +83,13 @@ kbd {{
             self.footer_component.render(**args)
             footer_el = self.footer_component
 
-        try:
-            with ui.element().classes("w-full" + max_w):
-                yield header_el, footer_el
-        finally:
-            # No cleanup required at this level; components manage their own lifecycle
-            pass
+        layout = "sd-workspace" if header else "sd-auth"
+        with ui.element("div").classes(f"w-full {layout}" + max_w):
+            yield header_el, footer_el
 
 
-def auth_card(*, transparent: bool = True):
-    card = ui.card(align_items="center").classes(
-        "stardrive-auth-card absolute-center w-[350px]"
-    )
-    if theme().brand_assets:
-        return card
-    if transparent:
-        return card.classes("bg-transparent border-0 shadow-none").props("flat")
-    return card.props("flat rounded")
+def auth_card():
+    return ui.card(align_items="center").props("flat").classes("stardrive-auth-card")
 
 
 def auth_logo():
