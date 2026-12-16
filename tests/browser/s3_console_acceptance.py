@@ -290,7 +290,8 @@ def icon(page, name):
 def download(page, name, content):
     row = page.locator(".q-table tbody tr").filter(has_text=name)
     # The information dialog exposes the ordinary single-file download entry.
-    row.locator("button").filter(has=page.locator("i").filter(has_text="info")).click()
+    row.get_by_role("button", name="More actions").click()
+    page.locator(".sd-command-list").get_by_text("Details", exact=True).click()
     page.get_by_role("button", name="Download", exact=True).click()
     with page.expect_download() as event:
         page.get_by_role("button", name="Confirm", exact=True).click()

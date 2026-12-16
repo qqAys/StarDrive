@@ -74,6 +74,9 @@ class Dialog:
 
 class SearchDialog(Dialog):
     PAGE_SIZE = 30
+    authorize = None
+    initial_query = ""
+    preview_requested = False
 
     def __init__(self, file_service: StorageManager, current_path: Path):
         # NiceGUI places a dialog's lifetime sentinel in the originating slot.
@@ -185,6 +188,7 @@ class SearchDialog(Dialog):
                         label=_("Search in {folder}").format(
                             folder=self.current_path.name or _("My files")
                         ),
+                        value=self.initial_query,
                         on_change=self.on_input_change,
                     )
                     .classes("flex-grow")
@@ -197,7 +201,13 @@ class SearchDialog(Dialog):
                 ).props["aria-label"] = _("Close")
             ui.label(
                 _(
-                    "Search by file and folder name, including subdirectories of the current directory. To search elsewhere, navigate there first."
+                    "Name only · {path} and subfolders. List filters do not apply."
+                ).format(
+                    path=(
+                        str(self.current_path)
+                        if self.current_path.parts
+                        else _("My files")
+                    )
                 )
             ).classes("text-sm sd-muted px-4")
             with ui.scroll_area(on_scroll=self.on_scroll).classes(
@@ -213,6 +223,8 @@ class SearchDialog(Dialog):
             )
             self.retry = ui.button(_("Retry search"), on_click=self.load_more)
             self.retry.set_visibility(False)
+        if self.initial_query:
+            await self.on_input_change()
         self._update_reconnect_handler(install=True)
         try:
             return await self.dialog
@@ -254,6 +266,9 @@ class SearchDialog(Dialog):
         self.retry.set_visibility(False)
         self.status.set_text(_("Searching…"))
         try:
+            if self.authorize and not await self.authorize():
+                self.dialog.close()
+                return
             results = await self.file_manager.search(
                 query=self.last_query,
                 remote_path=str(self.current_path),
@@ -261,6 +276,11 @@ class SearchDialog(Dialog):
                 limit=self.PAGE_SIZE,
             )
             if not self.active or generation != self.generation:
+                return
+            if self.authorize and not await self.authorize():
+                self.dialog.close()
+                return
+            if generation != self.generation or not self.active:
                 return
             with self.results_list:
                 for item in results:
@@ -280,6 +300,18 @@ class SearchDialog(Dialog):
                                 sanitize=False,
                             )
                             ui.label(str(item.path)).classes("text-xs break-all")
+                        if item.type == FileType.FILE:
+                            with ui.item_section().props("side"):
+                                button = ui.button(icon="visibility").props(
+                                    "round flat"
+                                )
+                                button.props["aria-label"] = _("Preview file")
+                                button.on(
+                                    "click",
+                                    lambda _, entry=item: self.preview(entry),
+                                    js_handler="e=>{e.stopPropagation();emit()}",
+                                )
+
             self.offset += len(results)
             self.has_more = len(results) == self.PAGE_SIZE
             self.status.set_text(
@@ -301,6 +333,10 @@ class SearchDialog(Dialog):
             if self.active and generation == self.generation:
                 self.loading = False
                 self.search_task = None
+
+    def preview(self, item):
+        self.preview_requested = True
+        self.dialog.submit(item)
 
     async def on_scroll(self, e: events.ScrollEventArguments):
         if e.vertical_percentage == 1:
@@ -897,6 +933,7 @@ class MetadataDialog(Dialog):
         metadata: FileMetadata | DirMetadata,
         current_path: Path,
         refresh_browser_func: Callable,
+        authorize: Callable,
     ):
         super().__init__()
         self.current_path = current_path
@@ -905,10 +942,28 @@ class MetadataDialog(Dialog):
         self.file_manager = file_manager
         self.current_user = current_user
         self.refresh_browser = refresh_browser_func
+        self.authorize = authorize
         self.size_label: ui.label | None = None
         self.calc_btn: ui.button | None = None
         self.user_timezone = get_user_timezone()
         self.dialog = ui.dialog().props(self.dialog_props)
+
+    async def dispatch(self, action):
+        try:
+            if action == "info":
+                action = await self.open()
+            handlers = {
+                "rename": self.on_rename_button_click,
+                "delete": self.on_delete_button_click,
+                "move": self.on_move_button_click,
+                "download": self.on_download_button_click,
+                "share": self.on_share_button_click,
+            }
+            if action in handlers and await self.authorize():
+                await handlers[action]()
+        finally:
+            if not self.dialog.is_deleted:
+                self.dialog.delete()
 
     async def open(self):
         with self.dialog, ui.card().classes("w-full"):
@@ -976,25 +1031,29 @@ class MetadataDialog(Dialog):
                 ui.button(
                     _("Move"),
                     icon="drive_file_move",
-                    on_click=self.on_move_button_click,
+                    on_click=lambda: self.dialog.submit("move"),
                 ).props("flat stack")
                 ui.button(
-                    _("Rename"), icon="edit", on_click=self.on_rename_button_click
+                    _("Rename"),
+                    icon="edit",
+                    on_click=lambda: self.dialog.submit("rename"),
                 ).props("flat stack")
                 ui.button(
                     _("Delete"),
                     icon="delete_outline",
                     color="negative",
-                    on_click=self.on_delete_button_click,
+                    on_click=lambda: self.dialog.submit("delete"),
                 ).props("flat stack")
             with ui.grid(columns=2).classes("w-full gap-3 sd-file-actions"):
                 ui.button(
-                    _("Share"), icon="share", on_click=self.on_share_button_click
+                    _("Share"),
+                    icon="share",
+                    on_click=lambda: self.dialog.submit("share"),
                 ).props("outline")
                 ui.button(
                     _("Download"),
                     icon="download",
-                    on_click=self.on_download_button_click,
+                    on_click=lambda: self.dialog.submit("download"),
                 )
 
         return await self.dialog
@@ -1012,7 +1071,7 @@ class MetadataDialog(Dialog):
             ),
             warning=True,
         ).open()
-        if confirm:
+        if confirm and await self.authorize():
             try:
                 if self.is_dir:
                     await finish_io(
@@ -1034,7 +1093,7 @@ class MetadataDialog(Dialog):
         new_name = await RenameDialog(
             current_name=self.metadata.name, old_name=self.metadata.name
         ).open()
-        if new_name:
+        if new_name and await self.authorize():
             new_path = Path(self.metadata.path).parent / new_name
             if await finish_io(self.file_manager.exists, new_path):
                 notify.warning(_("A file or folder with this name already exists."))
@@ -1057,7 +1116,7 @@ class MetadataDialog(Dialog):
         target_path = await MoveDialog(
             self.file_manager, [self.metadata.name], self.current_path
         ).open()
-        if target_path:
+        if target_path and await self.authorize():
             if target_path == self.current_path:
                 notify.error(_("Cannot move to the same folder."))
                 return
@@ -1085,7 +1144,7 @@ class MetadataDialog(Dialog):
         expire_define = await ShareDialog(
             file_name=self.metadata.name, current_user=self.current_user
         ).open()
-        if expire_define:
+        if expire_define and await self.authorize():
             download_url = await generate_download_url(
                 current_user=self.current_user,
                 target_path=self.metadata.path,
@@ -1107,7 +1166,7 @@ class MetadataDialog(Dialog):
         else:
             message = _("Download **`{name}`**?").format(name=self.metadata.name)
         confirm = await ConfirmDialog(_("Confirm Download"), message).open()
-        if confirm:
+        if confirm and await self.authorize():
             if not self.metadata.is_dir:
                 await download_file(
                     self.file_manager, self.metadata.path, self.metadata.name

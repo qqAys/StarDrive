@@ -40,13 +40,16 @@ def simulated(self,path):
 StorageManager.list_files=simulated
 runpy.run_path(os.path.join(os.environ['PYTHONPATH'],'tests/browser/s3_console_app.py'),run_name='__main__')
 """
-proc = subprocess.Popen(
-    [tree / ".venv/bin/python", "-c", bootstrap],
-    cwd=out,
-    env=env,
-    stdout=(out / "server.log").open("w"),
-    stderr=subprocess.STDOUT,
-)
+
+
+def launch():
+    return subprocess.Popen(
+        [tree / ".venv/bin/python", "-c", bootstrap],
+        cwd=out,
+        env=env,
+        stdout=(out / "server.log").open("w"),
+        stderr=subprocess.STDOUT,
+    )
 
 
 def now():
@@ -163,54 +166,61 @@ def sample(p):
     (out / "metrics.json").write_text(json.dumps(result, indent=2))
 
 
-try:
-    for _ in range(300):
-        if proc.poll() is not None:
-            raise RuntimeError("See server.log")
-        try:
-            if json.load(
-                urllib.request.urlopen(
-                    urllib.request.Request(
-                        url + "/api/fixture/state",
-                        headers={"x-fixture-key": env["FIXTURE_KEY"]},
+def run(check):
+    global proc
+    proc = launch()
+    try:
+        for _ in range(300):
+            if proc.poll() is not None:
+                raise RuntimeError("See server.log")
+            try:
+                if json.load(
+                    urllib.request.urlopen(
+                        urllib.request.Request(
+                            url + "/api/fixture/state",
+                            headers={"x-fixture-key": env["FIXTURE_KEY"]},
+                        )
                     )
-                )
-            )["ready"]:
-                break
-        except OSError:
-            pass
-        time.sleep(0.05)
-    root = next(
-        x.parent
-        for x in data.rglob("original.txt")
-        if x.read_text() == "original-admin"
-    )
-    for size in (100, 1000, 10000):
-        folder = root / f"Local{size}"
-        folder.mkdir()
-        for i in range(size):
-            (folder / f"item-{i:05}.txt").touch()
-        remote = root / f"Remote{size}"
-        remote.mkdir()
-        for f in folder.iterdir():
-            (remote / f.name).hardlink_to(f)
-    (root / "Offline").mkdir()
-    (root / "资料" / "资料" / "Archive" / "2026" / "December").mkdir(parents=True)
-    (root / ("Weekly reports — 中文 " * 6 + ".csv")).write_text("name,total\nA,1")
-    (root / "Proposal.pdf").touch()
-    (root / "Notes.md").write_text("# Hello")
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
-        p = browser.new_page(viewport=dict(width=1440, height=900))
-        p.on("pageerror", lambda e: print("page error:", e, flush=True))
-        p.set_default_timeout(15000)
-        login(p)
-        try:
-            sample(p)
-        except Exception:
-            p.screenshot(path=out / "error.png")
-            raise
-        browser.close()
-finally:
-    proc.terminate()
-    proc.wait(timeout=20)
+                )["ready"]:
+                    break
+            except OSError:
+                pass
+            time.sleep(0.05)
+        root = next(
+            x.parent
+            for x in data.rglob("original.txt")
+            if x.read_text() == "original-admin"
+        )
+        for size in (100, 1000, 10000):
+            folder = root / f"Local{size}"
+            folder.mkdir()
+            for i in range(100 if check is not sample else size):
+                (folder / f"item-{i:05}.txt").touch()
+            remote = root / f"Remote{size}"
+            remote.mkdir()
+            for f in folder.iterdir():
+                (remote / f.name).hardlink_to(f)
+        (root / "Offline").mkdir()
+        (root / "资料" / "资料" / "Archive" / "2026" / "December").mkdir(parents=True)
+        (root / ("Weekly reports — 中文 " * 6 + ".csv")).write_text("name,total\nA,1")
+        (root / "Proposal.pdf").touch()
+        (root / "Notes.md").write_text("# Hello")
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            p = browser.new_page(viewport=dict(width=1440, height=900))
+            p.on("pageerror", lambda e: print("page error:", e, flush=True))
+            p.set_default_timeout(15000)
+            login(p)
+            try:
+                check(p)
+            except Exception:
+                p.screenshot(path=out / "error.png")
+                raise
+            browser.close()
+    finally:
+        proc.terminate()
+        proc.wait(timeout=20)
+
+
+if __name__ == "__main__":
+    run(sample)

@@ -85,7 +85,7 @@ def test_filter_change_updates_rows_selection_and_page(filter_table, query, expe
         "descending": False,
         "rowsNumber": len(expected),
     }
-    filter_table.footer_container.clear.assert_called_once()
+    filter_table.footer_container.clear.assert_not_called()
     filter_table.browser_table.update.assert_called_once()
 
 
@@ -117,43 +117,45 @@ def test_navigation_resets_filter_but_same_directory_preserves_it(
     filter_table.refresh.assert_awaited_once()
 
 
-def test_hidden_mouse_row_and_empty_enter_are_ignored(filter_table):
-    hidden = filter_table.directory_rows[0]
-
-    async def run_test():
-        await filter_table.handle_name_filter_change(SimpleNamespace(value="missing"))
-        await filter_table.handle_row_click(SimpleNamespace(args=[None, hidden, 0]))
-        filter_table.is_select_mode = False
-        await filter_table.handle_row_double_click(None, from_keyboard=True)
-        await filter_table.handle_row_double_click(
-            SimpleNamespace(args=[None, hidden, 0])
+async def command(table, action, path=None, paths=None):
+    await table.handle_command(
+        SimpleNamespace(
+            sender=table.controls, args=dict(action=action, path=path, paths=paths)
         )
-
-    asyncio.run(run_test())
-    assert filter_table.browser_table.selected == []
-
-
-def test_keyboard_moves_only_among_filtered_rows(filter_table, monkeypatch):
-    monkeypatch.setattr(
-        "app.ui.components.table.ui.run_javascript",
-        AsyncMock(return_value=["Report.TXT", "中文资料", "a[1]%.txt"]),
     )
-    monkeypatch.setattr(
-        "app.ui.components.table.app",
-        SimpleNamespace(storage=SimpleNamespace(client={})),
-    )
-    filter_table._scroll_dom_row_into_view = AsyncMock()
-    filter_table.handle_row_click = AsyncMock()
+
+
+async def space(table):
+    rows = table.browser_table.selected
+    await command(table, "preview", rows[0]["path"] if rows else None)
+
+
+def test_hidden_mouse_row_and_empty_enter_are_ignored(preview_table):
+    table, preview = preview_table
+    hidden = table.directory_rows[0]
 
     async def run_test():
-        await filter_table.handle_name_filter_change(SimpleNamespace(value="资料"))
-        filter_table.browser_table.selected = []
-        await filter_table.handle_keyboard_arrow_event("down")
+        await table.handle_name_filter_change(SimpleNamespace(value="missing"))
+        await command(table, "toggle", hidden["path"])
+        await command(table, "open")
+        await table.handle_row_double_click(SimpleNamespace(args=[None, hidden, 0]))
 
     asyncio.run(run_test())
-    event = filter_table.handle_row_click.await_args.args[0]
-    assert event.args[1]["raw_name"] == "中文资料"
-    filter_table._scroll_dom_row_into_view.assert_awaited_once_with(0)
+    assert table.browser_table.selected == []
+    preview.assert_not_called()
+
+
+def test_keyboard_moves_only_among_filtered_rows(preview_table):
+    table, _ = preview_table
+    table.goto_func = AsyncMock()
+
+    async def run_test():
+        await table.handle_name_filter_change(SimpleNamespace(value="资料"))
+        await command(table, "open", "Report.TXT")
+        await command(table, "open", "中文资料")
+
+    asyncio.run(run_test())
+    table.goto_func.assert_awaited_once_with(Path("中文资料"))
 
 
 @pytest.mark.parametrize("prefix", ["local/docs", "oss-prefix/users/sample/docs"])
@@ -209,7 +211,7 @@ def test_preview_rejects_stale_page_after_session_change(preview_table, session)
 
     async def run_test():
         await click_preview(table, {"path": "Report.TXT"})
-        await table.handle_keyboard_space_event()
+        await space(table)
 
     asyncio.run(run_test())
     dialog.assert_not_called()
@@ -283,11 +285,11 @@ def test_preview_click_and_space_share_guard_and_allow_reopening(preview_table):
         await entered.wait()
         assert table.has_dialog_open is True
         await click_preview(table, {"path": "Report.TXT"})
-        await table.handle_keyboard_space_event()
+        await space(table)
         dialog.assert_called_once()
         closed.set()
         await opening
-        await table.handle_keyboard_space_event()
+        await space(table)
 
     asyncio.run(run_test())
     assert dialog.call_count == 2
@@ -342,13 +344,15 @@ def test_space_preview_rejects_stale_selection_and_directory(preview_table):
     async def run_test():
         for selected in ([], [table.directory_rows[1]], [{"path": "hidden.txt"}]):
             table.browser_table.selected = selected
-            await table.handle_keyboard_space_event()
+            await space(table)
 
     asyncio.run(run_test())
     dialog.assert_not_called()
 
 
-def test_double_click_still_opens_download_confirmation(preview_table, monkeypatch):
+def test_double_click_opens_preview_without_download_confirmation(
+    preview_table, monkeypatch
+):
     table, preview = preview_table
     confirm = Mock()
     confirm.return_value.open = AsyncMock(return_value=False)
@@ -358,8 +362,8 @@ def test_double_click_still_opens_download_confirmation(preview_table, monkeypat
             SimpleNamespace(args=[None, table.directory_rows[0], 0])
         )
     )
-    confirm.return_value.open.assert_awaited_once()
-    preview.assert_not_called()
+    confirm.return_value.open.assert_not_awaited()
+    preview.assert_called_once_with(table.file_manager, Path("Report.TXT"))
 
 
 @pytest.mark.parametrize("kind, count", [("all", 61), ("file", 60), ("dir", 1)])
@@ -402,26 +406,18 @@ def test_type_filter_combines_name_and_resets_controls(filter_table):
     filter_table.type_filter_input.set_value.assert_called_once_with("all")
 
 
-def test_empty_type_results_ignore_keyboard(filter_table, monkeypatch):
-    monkeypatch.setattr(
-        "app.ui.components.table.ui.run_javascript", AsyncMock(return_value=[])
-    )
-    preview = Mock()
-    monkeypatch.setattr("app.ui.components.table.MediaDialog", preview)
-    filter_table.has_dialog_open = False
-    filter_table.is_select_mode = False
+def test_empty_type_results_ignore_keyboard(preview_table):
+    table, preview = preview_table
 
     async def run_test():
-        await filter_table.handle_type_filter_change(SimpleNamespace(value="dir"))
-        await filter_table.handle_name_filter_change(SimpleNamespace(value="missing"))
-        await filter_table.handle_row_double_click(None, from_keyboard=True)
-        await filter_table.handle_keyboard_space_event()
-        await filter_table.handle_keyboard_arrow_event("up")
-        await filter_table.handle_keyboard_arrow_event("down")
+        await table.handle_type_filter_change(SimpleNamespace(value="dir"))
+        await table.handle_name_filter_change(SimpleNamespace(value="missing"))
+        for action in ("open", "preview", "toggle", "range"):
+            await command(table, action, "Report.TXT")
 
     asyncio.run(run_test())
     preview.assert_not_called()
-    assert filter_table.browser_table.selected == []
+    assert table.browser_table.selected == []
 
 
 def test_type_filter_resets_on_navigation(filter_table, monkeypatch):
@@ -594,14 +590,18 @@ def test_size_error_survives_real_control_refresh(monkeypatch, lower, upper):
         with ui.element() as container:
             monkeypatch.setattr(
                 "app.ui.components.table.app",
-                SimpleNamespace(storage=SimpleNamespace(client=ui.context.client)),
+                SimpleNamespace(
+                    storage=SimpleNamespace(
+                        client=ui.context.client, user={"user_id": manager.user_id}
+                    )
+                ),
             )
             table = FileBrowserTable(
                 manager,
                 Mock(),
                 footer_container=ui.row(),
             )
-            table.handle_row_click = AsyncMock()
+            table.run_action = AsyncMock()
             await table.refresh()
             assert not table.filter_panel.visible
             assert table.filter_button.props["aria-expanded"] == "false"
@@ -661,9 +661,9 @@ def test_size_error_survives_real_control_refresh(monkeypatch, lower, upper):
             assert not table.upload_button.visible
             assert not table.new_directory_button.visible
             table.browser_table.selected = [table.browser_table.rows[0]]
-            table.handle_row_click.reset_mock()
+            table.run_action.reset_mock()
             await table.refresh()
-            table.handle_row_click.assert_not_awaited()
+            table.run_action.assert_not_awaited()
             assert table.browser_table.selected == []
             table.handle_edit_button_click()
             assert table.upload_button.visible
@@ -785,6 +785,7 @@ def test_real_ancestor_menu_navigation_and_home_recovery(monkeypatch, failure):
             element
             for element in client.elements.values()
             if isinstance(element, ui.menu)
+            and not element.parent_slot.parent.props.get("aria-label") == "Search scope"
         ]
 
     async def run_test():
@@ -793,7 +794,11 @@ def test_real_ancestor_menu_navigation_and_home_recovery(monkeypatch, failure):
             try:
                 monkeypatch.setattr(
                     "app.ui.components.table.app",
-                    SimpleNamespace(storage=SimpleNamespace(client=client)),
+                    SimpleNamespace(
+                        storage=SimpleNamespace(
+                            client=client, user={"user_id": manager.user_id}
+                        )
+                    ),
                 )
                 tables = []
                 for _ in range(2):
@@ -803,11 +808,11 @@ def test_real_ancestor_menu_navigation_and_home_recovery(monkeypatch, failure):
                             Mock(),
                             footer_container=ui.row(),
                         )
-                        table.handle_row_click = AsyncMock()
+                        table.run_action = AsyncMock()
                         await table.refresh()
                         tables.append(table)
                 table, other = tables
-                assert not menus(client)  # Shallow paths retain the original controls.
+                assert not menus(client)  # No ancestor menu at the root.
                 await table.goto_func(deep)
                 expected = ["a/重复", "a/重复/重复", "a/重复/重复/d"]
                 menu = menus(client)[0]
@@ -966,24 +971,31 @@ def test_folder_button_uses_only_current_visible_directory(preview_table):
     asyncio.run(scenario())
 
 
-def test_batch_mode_preserves_selection_until_explicit_action(filter_table):
-    table = filter_table
-    table.handle_row_double_click = AsyncMock()
-    table.handle_keyboard_space_event = AsyncMock()
-    table.handle_keyboard_arrow_event = AsyncMock()
+def test_batch_mode_preserves_selection_until_explicit_action(preview_table):
+    table, preview = preview_table
+    table.is_select_mode = True
     table.back_func = AsyncMock()
-    table.handle_search_button_click = AsyncMock()
+    table.run_action = AsyncMock()
+    original = list(table.browser_table.selected)
 
     async def scenario():
-        for code in ("Enter", "Space", "Backspace", "ArrowDown", "Slash"):
-            await table.handle_keyboard_event(SimpleNamespace(args={"code": code}))
+        for action in ("open", "preview", "back", "rename", "delete"):
+            await command(table, action, "Report.TXT")
+        assert table.browser_table.selected == original
+        table.clear_selection()
+        await command(
+            table, "range", "Report.TXT", ["hidden", "Report.TXT", "中文资料"]
+        )
+        assert table.browser_table.selected == original[:2]
+        await command(table, "toggle", "中文资料")
+        assert table.browser_table.selected == original[:1]
+        await command(table, "all")
+        assert table.browser_table.selected == original
 
     asyncio.run(scenario())
-    table.handle_row_double_click.assert_not_awaited()
-    table.handle_keyboard_space_event.assert_not_awaited()
-    table.handle_keyboard_arrow_event.assert_not_awaited()
     table.back_func.assert_not_awaited()
-    table.handle_search_button_click.assert_not_awaited()
+    table.run_action.assert_not_awaited()
+    preview.assert_not_called()
 
 
 @pytest.mark.parametrize("field", ["size", "name", "updated_at", "extension"])

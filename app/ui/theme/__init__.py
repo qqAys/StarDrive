@@ -20,6 +20,7 @@ def set_theme(theme: type[Theme]):
 def apply_page_theme() -> None:
     active_theme = theme()
     ui.colors(**theme_colors(active_theme))
+    ui.dark_mode(None)
 
     assets = active_theme.brand_assets
     asset_prefix = assets or ""

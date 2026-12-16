@@ -32,6 +32,7 @@ def test_metadata_delete_dispatch_and_refresh(monkeypatch, is_dir, failed):
     if failed:
         operation.side_effect = RuntimeError("synthetic failure")
     target = SimpleNamespace(
+        authorize=AsyncMock(return_value=True),
         metadata=SimpleNamespace(path="sample", name="sample"),
         is_dir=is_dir,
         file_manager=manager,
@@ -147,6 +148,7 @@ def oss_browser(monkeypatch, tmp_path):
         ),
     )
     browser = table.FileBrowserTable.__new__(table.FileBrowserTable)
+    browser.authorize = AsyncMock(return_value=True)
     browser._current_path = Path(".")
     browser._refresh_lock = asyncio.Lock()
     browser.file_manager = manager
@@ -286,6 +288,7 @@ def test_metadata_move_and_rename_report_partial_completion(
     client, manager, browser, notifications = oss_browser
     metadata = manager.get_file_metadata("source")
     target = SimpleNamespace(
+        authorize=AsyncMock(return_value=True),
         metadata=metadata,
         current_path=browser.current_path,
         file_manager=manager,
