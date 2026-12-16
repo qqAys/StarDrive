@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 from types import SimpleNamespace as NS
 import gc
+import sys
 import psutil
 from app.services.file_service import StorageManager
 from app.storage.drivers.s3.backend import S3Storage
@@ -70,7 +71,34 @@ def measure(manager, client):
     return ms, delta, first_calls, round((perf_counter() - t) * 1000, 2), client.calls
 
 
+def verify_pages(manager, client, remote):
+    """Check every path independently of the timing and memory measurements."""
+    cursor = open_directory(manager, Path("."))
+    filters = ("", "all", (None, None), (None, None))
+    seen = bytearray(client.n)
+    try:
+        for page in range(1, client.n // 100 + 1):
+            rows, state = cursor.page(dict(page=page, rowsPerPage=100), filters, None)
+            assert len(rows) == 100 and state["page"] == page
+            for row in rows:
+                index = int(row["path"][5:-4])
+                assert 0 <= index < client.n
+                assert row["path"] == f"file-{index:06}.txt" and not seen[index]
+                seen[index] = 1
+        assert all(seen) and cursor.complete and state["rowsNumber"] == client.n
+        expected_calls = client.n // 1000 if remote else 0
+        assert client.calls == expected_calls
+        rows, _ = cursor.page(
+            dict(page=1, rowsPerPage=100, sortBy="name"), filters, None
+        )
+        assert rows[0]["path"] == "file-000000.txt" and client.calls == expected_calls
+        return sum(seen), client.calls
+    finally:
+        cursor.close()
+
+
 if __name__ == "__main__":
+    verify = "--verify-pages" in sys.argv
     for n in [1000, 10000, 100000]:
         with TemporaryDirectory() as root:
             for i in range(n):
@@ -90,11 +118,15 @@ if __name__ == "__main__":
                     manager.set_current_backend(
                         (driver.name if driver else "LocalStorage")
                     )
-                    return measure(manager, client)
+                    return (
+                        verify_pages(manager, client, driver is not None)
+                        if verify
+                        else measure(manager, client)
+                    )
 
                 print(
                     n,
                     driver.name if driver else "Local",
-                    [trial() for _ in range(3)],
+                    trial() if verify else [trial() for _ in range(3)],
                     flush=True,
                 )
