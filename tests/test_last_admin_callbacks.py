@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.ui.pages import console
+from app.ui.pages.admin import users as console
 from test_last_admin import accounts, seed, snapshot
 from test_s3_console_callbacks import render_harness
 

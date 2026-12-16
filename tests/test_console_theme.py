@@ -1,4 +1,4 @@
-from app.ui.pages.console import _readable_text_color
+from app.ui.pages.admin.rows import _readable_text_color
 
 
 def test_theme_color_picker_button_uses_readable_text_color():

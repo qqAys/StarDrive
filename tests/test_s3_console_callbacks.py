@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.security import guards
-from app.ui.pages import console
+from app.ui.pages.admin import storage as console, users
 
 
 class Dialog(MagicMock):
@@ -68,6 +68,9 @@ def render_harness(monkeypatch):
         }
     )
     monkeypatch.setattr(console, "ui", ui)
+    monkeypatch.setattr(users, "ui", ui)
+    monkeypatch.setattr(users, "notify", MagicMock())
+    monkeypatch.setattr(users, "_", lambda value: value)
     monkeypatch.setattr("app.ui.components.storage_form.ui", ui)
     monkeypatch.setattr(console, "_", lambda value: value)
     monkeypatch.setattr(console, "notify", MagicMock())

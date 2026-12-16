@@ -9,7 +9,7 @@ from app.services.storage_config_service import (
     StorageConfigService,
     StorageProfileDraft,
 )
-from app.ui.pages.console import (
+from app.ui.pages.admin.rows import (
     _build_storage_profile_table_row,
     _replacement_storage_profile_row,
 )

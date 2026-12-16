@@ -7,8 +7,8 @@ from types import SimpleNamespace
 from PIL import Image
 from nicegui import app, ui
 from fastapi.responses import Response
-from app.ui.components.dialog import MediaDialog
-import app.ui.components.dialog as dialogs
+from app.ui.components.media_preview import MediaDialog
+import app.ui.components.media_preview as dialogs
 
 ROOT = Path(os.environ["STARDIVE_APP_DATA_DIR"]) / "image-preview-fixture"
 ROOT.mkdir(parents=True, exist_ok=True)
