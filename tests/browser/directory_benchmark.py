@@ -57,9 +57,17 @@ def measure(manager, client):
     ms = round((perf_counter() - t) * 1000, 2)
     assert len(rows) == 15
     delta = round((proc.memory_info().rss - rss) / 1048576, 2)
+    first_calls = client.calls
     if not isinstance(listing, list):
+        ordered, state = listing.page(
+            {"sortBy": "name"}, ("", "all", (None, None), (None, None)), None
+        )
+        assert (
+            state["rowsNumber"] == client.n
+            and ordered[0]["raw_name"] == "file-000000.txt"
+        )
         listing.close()
-    return ms, delta, client.calls
+    return ms, delta, first_calls, round((perf_counter() - t) * 1000, 2), client.calls
 
 
 if __name__ == "__main__":

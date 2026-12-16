@@ -72,3 +72,57 @@ def test_local_refuses_changed_listing(tmp_path):
     with pytest.raises(StorageError):
         cursor.page(dict(sortBy="size"), FILTERS, None)
     cursor.close()
+
+
+def test_local_changed_between_cached_pages(tmp_path):
+    for i in range(120):
+        (tmp_path / str(i)).touch()
+    cursor = open_directory(LocalStorage(tmp_path), ".")
+    cursor.page({}, FILTERS, None)
+    (tmp_path / "new.txt").touch()
+    with pytest.raises(ValueError, match="Directory changed"):
+        cursor.page({"page": 2}, FILTERS, None)
+    cursor.close()
+
+
+def test_ambiguous_object_key_rejected():
+    class Ambiguous:
+        def iter_directory(self, path):
+            yield DirMetadata(name="data", path="data")
+            yield FileMetadata(name="data", path="data")
+
+    with pytest.raises(ValueError, match="Ambiguous"):
+        open_directory(Ambiguous(), ".")
+
+
+def test_remote_continuation_failure_invalidates_read():
+    class Interrupted(Listing):
+        def iter_directory(self, path):
+            yield from super().iter_directory(path)
+            raise TimeoutError()
+
+    cursor = open_directory(Interrupted(110), ".")
+    assert len(cursor.page({}, FILTERS, None)[0]) == 15
+    with pytest.raises(TimeoutError):
+        cursor.page(dict(sortBy="name"), FILTERS, None)
+    cursor.close()
+
+
+def test_batch_checks_replacement_after_confirmation(tmp_path, monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, Mock
+    from app.ui.components import table
+
+    (tmp_path / "a.txt").write_bytes(b"first")
+    backend = LocalStorage(tmp_path)
+    rows = open_directory(backend, ".")
+    controller = table.FileBrowserTable.__new__(table.FileBrowserTable)
+    controller.browser_table = SimpleNamespace(selected=rows)
+    controller.file_manager = backend
+    controller.authorize = AsyncMock(return_value=True)
+    monkeypatch.setattr(table, "notify", Mock())
+    assert asyncio.run(controller.confirm_batch(rows))
+    (tmp_path / "a.txt").write_bytes(b"second")
+    assert not asyncio.run(controller.confirm_batch(rows))
+    table.notify.warning.assert_called_once()

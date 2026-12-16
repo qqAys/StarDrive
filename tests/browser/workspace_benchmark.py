@@ -289,7 +289,7 @@ def run(check):
             login(p)
             try:
                 check(p)
-                assert not errors, f"{len(errors)} uncaught page errors"
+                assert not errors, f"{len(errors)} uncaught page errors {errors!r}"
             except Exception:
                 p.screenshot(path=out / "error.png")
                 raise
