@@ -18,6 +18,8 @@ from app.services.file_service import (
     validate_filename,
 )
 from app.services.storage_config_service import storage_config
+from app.services.thumbnail import thumbnail
+from app.utils.size import bytes_to_human_readable
 from app.services.user_service import get_user_timezone
 from app.storage.common.io import finish_io
 from app.ui.components.browser_filters import (
@@ -45,6 +47,7 @@ from app.ui.components.upload_queue import UploadQueue
 
 class FileBrowserTable:
     cursor = None
+    listing_error = ""
     profile = None
     controls = None
     count_label: Optional[ui.label] = None
@@ -100,7 +103,10 @@ class FileBrowserTable:
         ui.context.client.on_delete(self.dispose_listing)
         self._breadcrumb_generation = object()
 
-        self.browser_host = ui.element().classes("contents")
+        self.recent_paths = []
+        self.thumb_slots = asyncio.Semaphore(2)
+        self.thumb_requests = set()
+        self.browser_host = ui.element().classes("sd-stage")
         self.loading = ui.linear_progress().props("indeterminate").classes("w-full")
         self.displayed_path = None
         self.busy = False
@@ -174,7 +180,12 @@ class FileBrowserTable:
                 self.directory_rows = []
             else:
                 self.directory_rows = rows
+            self.listing_error = ""
             self.displayed_path = path
+            if path.parts:
+                self.recent_paths = [path] + [
+                    p for p in self.recent_paths if p != path
+                ][:5]
             if self.browser_table is None:
                 with self.browser_host:
                     mount(self, initial_path)
@@ -198,6 +209,104 @@ class FileBrowserTable:
             await self.load_page(requested)
 
         self.refresh_func = browser_content
+
+    def quota_label(self):
+        quota = self.current_user.quota_bytes
+        return (
+            bytes_to_human_readable(quota)
+            if isinstance(quota, int) and quota > 0
+            else _("Unlimited")
+        )
+
+    @require_user
+    async def navigate_sidebar(self, event):
+        if self.busy or event.sender is not self.controls or not await self.authorize():
+            return
+        target = event.args
+        if target == "root":
+            await self.goto_func(Path("."))
+        elif target == "search":
+            await self.search_all()
+        elif target == "usage":
+            if self.controls.props.get("measuring"):
+                return
+            event.sender.props["measuring"] = True
+            try:
+                used = await self.file_manager.get_directory_size(".")
+                if (
+                    event.sender is self.controls
+                    and not event.sender.is_deleted
+                    and await self.authorize()
+                ):
+                    event.sender.props["usage"] = bytes_to_human_readable(used)
+                    quota = self.current_user.quota_bytes
+                    event.sender.props["ratio"] = (
+                        min(1, used / quota) if quota > 0 else None
+                    )
+            except Exception:
+                notify.error(_("Could not calculate usage."))
+            finally:
+                if not event.sender.is_deleted:
+                    event.sender.props["measuring"] = False
+        else:
+            for path in self.recent_paths:
+                if target == "path:" + str(path):
+                    await self.goto_func(path)
+                    return
+
+    async def sort_by(self, field):
+        async with self._refresh_lock:
+            if self.browser_table and self.owner_matches():
+                request = self.browser_table.pagination
+                self.browser_table.selected = []
+                await self.load_page(
+                    {
+                        **request,
+                        "page": 1,
+                        "sortBy": field,
+                        "descending": request.get("sortBy") == field
+                        and not request.get("descending"),
+                    }
+                )
+
+    @require_user
+    async def load_thumbnail(self, event):
+        controls = event.sender
+        data = event.args
+        if (
+            controls is not self.controls
+            or self.busy
+            or not isinstance(data, dict)
+            or data.get("revision") != controls.props["revision"]
+            or not self.owner_matches()
+        ):
+            return
+        row = next(
+            (r for r in self.browser_table.rows if r["path"] == data.get("path")), None
+        )
+        if not row or row["icon"] != "image" or row["path"] in self.thumb_requests:
+            return
+        self.thumb_requests.add(row["path"])
+
+        def active():
+            return (
+                controls is self.controls
+                and not controls.is_deleted
+                and data["revision"] == controls.props["revision"]
+                and self.owner_matches()
+            )
+
+        async with self.thumb_slots:
+            if not active() or not await self.authorize():
+                return
+            try:
+                image = await finish_io(thumbnail, self.file_manager, row)
+            except Exception:
+                return
+            if image and active():
+                controls.run_method(
+                    "showThumbnail", data["revision"], row["path"], image
+                )
 
     def validate_selection(self, _event=None):
         # Quasar selection events include rows supplied by the browser.
@@ -235,6 +344,8 @@ class FileBrowserTable:
 
     async def load_page(self, requested):
         table = self.browser_table
+        if self.listing_error:
+            return
         if not self.cursor:
             table.props.pop(":pagination-label", None)
             self.show_page(requested)
@@ -279,9 +390,9 @@ class FileBrowserTable:
             self.close_cursor()
             table.rows = []
             self.directory_rows = []
-            self.count_label.text = _(
-                "Listing changed or unavailable. Refresh to retry."
-            )
+            self.listing_error = _("Listing changed or unavailable. Refresh to retry.")
+            self.count_label.text = self.listing_error
+            self.controls.props["revision"] += 1
             table.update()
         finally:
             self.busy = False
@@ -305,12 +416,23 @@ class FileBrowserTable:
         self.validate_selection()
         table.selected = [r for r in table.rows if r in table.selected]
         if self.controls:
+            self.update_scrolling()
+            self.thumb_requests = set()
+            self.controls.props["recent"] = [str(p) for p in self.recent_paths]
+            self.controls.props["current"] = str(self.current_path)
             self.controls.props["revision"] += 1
             if self.pending_display_metadata_path:
                 self.controls.run_method(
                     "focusPath", self.pending_display_metadata_path
                 )
         table.update()
+
+    def update_scrolling(self):
+        table = self.browser_table
+        virtual = len(table.rows) > 45 and not self.controls.props.get("grid")
+        table.props["virtual-scroll"] = virtual
+        table.props["virtual-scroll-item-size"] = 46
+        table.props["virtual-scroll-sticky-size-start"] = 40
 
     def toggle_filters(self):
         self.filters_open = not self.filters_open
@@ -387,10 +509,16 @@ class FileBrowserTable:
         ]
 
     async def handle_name_filter_change(self, e):
+        if getattr(self, "search_input", None) is not None and self.name_filter == (
+            e.value or ""
+        ):
+            return
         self.name_filter = e.value or ""
         await self.filter_page()
 
     async def filter_page(self):
+        if self.listing_error or not self.browser_table:
+            return
         if not self.cursor:
             self.apply_filters()
             return
@@ -471,7 +599,7 @@ class FileBrowserTable:
             control.error = error
         return bounds
 
-    async def reset_filters(self, *, navigating=False):
+    async def reset_filters(self, *, navigating=False, publish=True):
         self.name_filter = ""
         self.type_filter = "all"
         self.browser_table.selected = []
@@ -497,6 +625,9 @@ class FileBrowserTable:
             if control is not None:
                 control.set_value("")
                 control.error = None
+        if not publish:
+            self.update_filter_panel()
+            return
         if navigating:
             self.update_filter_panel()
             request = {**self.browser_table.pagination, "page": 1}
@@ -612,9 +743,17 @@ class FileBrowserTable:
             or not self.browser_table
             or not isinstance(event.args, dict)
             or not self.owner_matches()
+            or (
+                "revision" in event.args
+                and event.args["revision"] != self.controls.props["revision"]
+            )
         ):
             return
         action = event.args.get("action")
+        if action == "view":
+            self.controls.props["grid"] = not self.controls.props.get("grid")
+            self.update_scrolling()
+            return
         if action == "all":
             return self.select_page()
         if action == "done" and self.is_select_mode:
@@ -737,6 +876,9 @@ class FileBrowserTable:
         self.new_directory_button.set_visibility(not self.is_select_mode)
         self.upload_button.set_visibility(not self.is_select_mode)
         self.edit_button.set_text(
+            _("Done") if self.is_select_mode else _("Batch select")
+        )
+        self.edit_button.props["aria-label"] = (
             _("Done") if self.is_select_mode else _("Batch select")
         )
         self.edit_button.props["icon"] = "done" if self.is_select_mode else "checklist"
@@ -924,7 +1066,7 @@ class FileBrowserTable:
             self.pending_display_metadata_path = str(select_path)
 
         if self.current_path == previous:
-            await self.reset_filters()
+            await self.reset_filters(publish=False)
         await self.refresh()
         if not select_result.is_dir:
             self.pending_display_metadata_path = None

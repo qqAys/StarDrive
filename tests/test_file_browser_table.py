@@ -790,7 +790,8 @@ def test_real_ancestor_menu_navigation_and_home_recovery(monkeypatch, failure):
             element
             for element in client.elements.values()
             if isinstance(element, ui.menu)
-            and not element.parent_slot.parent.props.get("aria-label") == "Search scope"
+            and element.parent_slot.parent.props.get("aria-label")
+            not in ("Search scope", "Sort")
         ]
 
     async def run_test():

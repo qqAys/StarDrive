@@ -720,15 +720,15 @@ class MetadataDialog(Dialog):
             self.dispose()
 
     async def open(self):
-        with self.dialog, ui.card().classes("w-full"):
+        with self.dialog, ui.card().classes("sd-details w-full"):
             with ui.row().classes("w-full justify-between"):
                 ui.label(_("Metadata")).classes(self.title_class)
                 ui.button(
                     icon="close", on_click=lambda: self.dialog.submit(None)
                 ).props("flat round dense").props["aria-label"] = _("Close")
 
-            with ui.card().props("bordered flat").classes("w-full"):
-                with ui.list().props("dense separator").classes("w-full"):
+            with ui.element("section").classes("w-full"):
+                with ui.list().props("dense").classes("w-full"):
                     info = {
                         _("Name"): self.metadata.name,
                         _("Path"): self.metadata.path,
@@ -736,7 +736,7 @@ class MetadataDialog(Dialog):
                         _("Size"): bytes_to_human_readable(self.metadata.size),
                         **(
                             {_("Direct children"): self.metadata.num_children}
-                            if self.is_dir
+                            if self.is_dir and self.file_manager.local_path
                             else {}
                         ),
                         _("Extension"): self.metadata.extension or "-",
@@ -773,7 +773,10 @@ class MetadataDialog(Dialog):
                                         )
                                         .tooltip(_("Calculate directory size"))
                                     )
-                                    if self.metadata.num_children == 0:
+                                    if (
+                                        self.file_manager.local_path
+                                        and self.metadata.num_children == 0
+                                    ):
                                         self.calc_btn.disable()
                                         self.size_label.text = _("Directory is empty")
                                 else:
@@ -813,9 +816,20 @@ class MetadataDialog(Dialog):
         return await self.dialog
 
     async def calculate_dir_size(self):
+        if not await self.authorize() or self.size_label.is_deleted:
+            return
+        self.calc_btn.disable()
         self.size_label.text = _("Calculating...")
-        dir_size = await self.file_manager.get_directory_size(self.metadata.path)
-        self.size_label.text = bytes_to_human_readable(dir_size)
+        try:
+            dir_size = await self.file_manager.get_directory_size(self.metadata.path)
+            if not self.size_label.is_deleted and await self.authorize():
+                self.size_label.text = bytes_to_human_readable(dir_size)
+        except Exception:
+            if not self.size_label.is_deleted:
+                self.size_label.text = _("Could not calculate usage.")
+        finally:
+            if not self.calc_btn.is_deleted:
+                self.calc_btn.enable()
 
     async def on_delete_button_click(self):
         confirm = await ConfirmDialog(

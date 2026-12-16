@@ -1,4 +1,5 @@
 from pathlib import Path
+from functools import partial
 
 from nicegui import ui
 
@@ -97,12 +98,17 @@ def mount(controller, initial_path):
             ui.label().bind_text_from(
                 controller,
                 "directory_rows",
-                lambda value: no_matches if value else empty,
+                lambda value: controller.listing_error
+                or (no_matches if value or controller.cursor else empty),
             ).classes("font-bold")
 
             ui.button(_("Reset filters"), on_click=controller.reset_filters).props(
                 "flat no-caps"
-            ).bind_visibility_from(controller, "directory_rows", bool)
+            ).bind_visibility_from(
+                controller,
+                "directory_rows",
+                lambda value: bool(value or controller.cursor),
+            )
 
     controller.browser_table.props["rows-per-page-label"] = _("Rows per page")
     with controller.browser_table.add_slot("top"):
@@ -123,6 +129,7 @@ def mount(controller, initial_path):
         """
         <q-td :props="props" class="sd-name">
           <div class="sd-entry" :data-path="props.row.path" :data-name="props.row.raw_name" :data-type="props.row.type">
+            <img v-if="props.row.icon === 'image'" alt="" class="sd-thumb" :key="props.row.path" />
             <q-icon :name="props.row.icon" :color="props.row.icon_color" size="24px" />
             <div class="sd-entry-text">
               <button v-if="props.row.type === 'dir' && props.cols.some(c => c.name === 'action')"
@@ -139,6 +146,9 @@ def mount(controller, initial_path):
     controller.controls = FileControls(
         controller.browser_table, controller.handle_command
     )
+    controller.controls.on("thumbnail", controller.load_thumbnail)
+    controller.controls.on("navigate", controller.navigate_sidebar)
+    controller.controls.props["quota"] = controller.quota_label()
     controller.browser_table.on("row-dblclick", controller.handle_row_double_click)
 
     controller.browser_table.on("folder", controller.handle_folder_click)
@@ -220,19 +230,30 @@ def render_toolbar(controller, initial_path: Path):
     table = controller.browser_table
     with ui.column().classes("sd-toolbar w-full"):
         with ui.row().classes("sd-toolbar-line"):
+            nav = ui.button(icon="menu").props("flat round").classes("sd-nav-toggle")
+            nav.props["aria-label"] = _("Toggle sidebar")
+            nav.tooltip(_("Toggle sidebar"))
             with ui.row().classes("sd-path") as controller.path_bar:
                 render_path(controller, initial_path)
             with ui.row().classes("sd-actions"):
-                controller.new_directory_button = ui.button(
-                    _("New Directory"),
-                    icon="create_new_folder",
-                    on_click=controller.handle_new_directory_button_click,
-                ).props("outline no-caps")
-                controller.upload_button = ui.button(
-                    _("Upload"),
-                    icon="cloud_upload",
-                    on_click=controller.handle_upload_button_click,
-                ).props("unelevated no-caps")
+                controller.new_directory_button = (
+                    ui.button(
+                        _("New Directory"),
+                        icon="create_new_folder",
+                        on_click=controller.handle_new_directory_button_click,
+                    )
+                    .props("flat no-caps")
+                    .classes("sd-new")
+                )
+                controller.upload_button = (
+                    ui.button(
+                        _("Upload"),
+                        icon="cloud_upload",
+                        on_click=controller.handle_upload_button_click,
+                    )
+                    .props("unelevated no-caps")
+                    .classes("sd-upload-trigger")
+                )
                 with (
                     ui.row()
                     .classes("sd-batch")
@@ -314,6 +335,29 @@ def render_toolbar(controller, initial_path: Path):
             controller.count_label.props["aria-label"] = match_label
             controller.count_label.tooltip(match_label)
             with ui.row().classes("sd-tools"):
+                with (
+                    ui.button(icon="sort")
+                    .props("flat round")
+                    .classes("sd-sort") as sort
+                ):
+                    sort.props["aria-label"] = _("Sort")
+                    sort.tooltip(_("Sort"))
+                    with ui.menu():
+                        for key, title in [
+                            ("name", _("Name")),
+                            ("size", _("Size")),
+                            ("updated_at", _("Updated At")),
+                            ("extension", _("Extension")),
+                        ]:
+                            ui.menu_item(
+                                title, on_click=partial(controller.sort_by, key)
+                            )
+                view = (
+                    ui.button(icon="grid_view")
+                    .props("flat round")
+                    .classes("sd-view-toggle")
+                )
+                view.props["aria-label"] = _("Grid view")
                 refresh = ui.button(icon="refresh", on_click=controller.refresh).props(
                     "flat round"
                 )
