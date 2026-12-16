@@ -240,6 +240,9 @@ try:
                     path=str(ROOT / f"last-admin-{width}-{scenario}.png"),
                     full_page=True,
                 )
+                # Stop the old NiceGUI client before restarting the server. Its
+                # reconnect navigation can otherwise abort the fresh login.
+                page.goto("about:blank")
                 # Restart, clear the old session and prove the remaining admin can log in normally.
                 stop()
                 start()

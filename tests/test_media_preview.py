@@ -549,3 +549,47 @@ def test_text_find_controls_are_local_and_recreated(monkeypatch):
                 client.delete()
 
     asyncio.run(check())
+
+
+def test_close_during_preparation_does_not_reopen(monkeypatch):
+    import asyncio
+    from pathlib import Path
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from nicegui import Client, ui
+    from app.ui.components.dialog import MediaDialog
+
+    async def scenario():
+        monkeypatch.setattr("nicegui.core.loop", asyncio.get_running_loop())
+        with Client(ui.page("/preview-close-during-conversion")) as client:
+            try:
+                manager = SimpleNamespace(local_path=Path)
+                preview = MediaDialog(manager, Path("report.docx"))
+                preview.position = (0, 1)
+                preview.authorize = AsyncMock(return_value=True)
+                entered = asyncio.Event()
+                release = asyncio.Event()
+
+                async def conversion():
+                    entered.set()
+                    await release.wait()
+
+                preview.prepare = conversion
+                preview._render_office = AsyncMock()
+                task = asyncio.create_task(preview.open())
+                await asyncio.wait_for(entered.wait(), 2)
+                assert preview.dialog.value
+                preview.dialog.close()
+                release.set()
+                await asyncio.wait_for(task, 2)
+                assert not preview.dialog.value and not preview.keyboard.active
+                preview._render_office.assert_not_awaited()
+                preview.dispose()
+                assert (
+                    preview.lifecycle_container.is_deleted
+                    and preview.keyboard.is_deleted
+                )
+            finally:
+                client.delete()
+
+    asyncio.run(scenario())

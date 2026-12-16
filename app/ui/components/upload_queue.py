@@ -14,7 +14,14 @@ class UploadQueue(ui.element, component="upload_queue.js"):
         self.manager = manager
         self.profile = storage_config.current_profile
         self.destination = None
+        self.key = None
+        self.on("closed", self.release)
         self._props["labels"] = {
+            "minimize": _("Minimize"),
+            "transfers": _("Transfers"),
+            "stay": _("Keep this page open. Reloading or leaving stops the queue."),
+            "verifying": _("Verifying parts and quota…"),
+            "merging": _("Merging parts…"),
             "title": _("Upload files and folders"),
             "to": _("Upload to"),
             "home": _("My files"),
@@ -69,11 +76,26 @@ class UploadQueue(ui.element, component="upload_queue.js"):
             "done": _("Done"),
         }
 
+    def release(self, event):
+        if event.args == self.key:
+            self.destination = None
+            self.key = None
+
+    def merging(self, token):
+        if not self.is_deleted and self.client.has_socket_connection:
+            self.run_method("merging", token)
+
     def open(self, directory: Path):
-        self.destination = UploadDestination(self.manager, directory, self.profile)
+        if self.destination is not None:
+            self.run_method("restore")
+            return
+        self.destination = UploadDestination(
+            self.manager, directory, self.profile, on_merge=self.merging
+        )
+        self.key = self.destination.register()
         self.run_method(
             "open",
-            self.destination.register(),
+            self.key,
             directory.as_posix(),
             bool(self.manager.capabilities.direct_upload),
         )

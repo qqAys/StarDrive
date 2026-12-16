@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  0.1.0\n"
 "Report-Msgid-Bugs-To: me@qqays.xyz\n"
-"POT-Creation-Date: 2026-07-12 22:13+0800\n"
+"POT-Creation-Date: 2026-12-16 09:56+0800\n"
 "PO-Revision-Date: 2025-12-31 09:28+0000\n"
 "Last-Translator: Jinx <me@qqays.xyz>\n"
 "Language: zh_CN\n"
@@ -22,6 +22,11 @@ msgstr ""
 #: app/api/auth.py:28
 msgid "Invalid username or password"
 msgstr "无效的邮箱或密码"
+
+#: app/api/auth.py:36 app/middlewares/auth_logging_middleware.py:70
+#: app/ui/pages/login.py:59
+msgid "Change your temporary password in the browser before signing in."
+msgstr "请先在浏览器中修改临时密码，再登录。"
 
 #: app/schemas/file_schema.py:31
 msgid "File or directory name"
@@ -79,207 +84,245 @@ msgstr "您的账户已被禁用。"
 msgid "You don’t have access to this page."
 msgstr "您没有权限访问此页面。"
 
-#: app/security/password.py:26
+#: app/security/password.py:30
 msgid "New password must be at least 8 characters long."
 msgstr "新密码长度必须至少为8个字符。"
 
-#: app/security/password.py:28
+#: app/security/password.py:32
+msgid "New password must not exceed 72 UTF-8 bytes."
+msgstr "新密码不得超过 72 个 UTF-8 字节。"
+
+#: app/security/password.py:34
 msgid "New password must contain at least one digit."
 msgstr "新密码必须至少包含一个数字。"
 
-#: app/security/password.py:30
+#: app/security/password.py:36
 msgid "New password must contain at least one uppercase letter."
 msgstr "新密码必须至少包含一个大写字母。"
 
-#: app/security/password.py:32
+#: app/security/password.py:38
 msgid "New password must contain at least one lowercase letter."
 msgstr "新密码必须至少包含一个小写字母。"
 
-#: app/security/password.py:34
+#: app/security/password.py:40
 msgid "New password must contain at least one special character."
 msgstr "新密码必须至少包含一个特殊字符。"
 
-#: app/security/password.py:35
+#: app/security/password.py:41
 msgid "New password is valid."
 msgstr "新密码有效。"
 
-#: app/services/file_service.py:210
+#: app/security/password.py:61
+#, python-brace-format
+msgid "Initial administrator: {email}. Temporary password: {password}"
+msgstr "初始管理员：{email}。临时密码：{password}"
+
+#: app/services/file_service.py:253
 #, python-brace-format
 msgid "The object '{class_name}' does not implement the StorageBackend interface."
 msgstr "对象 {class_name} 未实现 StorageBackend 接口。"
 
-#: app/services/file_service.py:215
+#: app/services/file_service.py:258
 #, python-brace-format
 msgid "Storage backend '{name}' already exists."
 msgstr "存储后端 '{name}' 已存在。"
 
-#: app/services/file_service.py:219
+#: app/services/file_service.py:262
 #, python-brace-format
 msgid "Storage backend '{name}' has been registered."
 msgstr "存储后端 '{name}' 注册成功。"
 
-#: app/services/file_service.py:234
+#: app/services/file_service.py:277
 #, python-brace-format
 msgid "Current storage backend has been switched to '{name}'."
 msgstr "当前存储已切换至 '{name}'。"
 
-#: app/services/file_service.py:240
+#: app/services/file_service.py:283
 #, python-brace-format
 msgid "Storage backend '{name}' is not registered."
 msgstr "存储后端 '{name}' 尚未注册。"
 
-#: app/services/file_service.py:254
+#: app/services/file_service.py:297
 msgid ""
 "The current storage backend is not set or cannot be found. Please call "
 "set_current_backend() first."
 msgstr "当前存储后端未设置或找不到。请先调用 set_current_backend()。"
 
-#: app/services/file_service.py:469
+#: app/services/file_service.py:545
 msgid ""
 "Service URL is not configured. Please set it in the console before "
 "sharing files."
 msgstr "服务 URL 尚未设置。在分享文件前请先在控制台中配置。"
 
-#: app/services/file_service.py:631
+#: app/services/file_service.py:706
 msgid "Name cannot be empty or consist only of spaces."
 msgstr "名称不能为空或全空格。"
 
-#: app/services/file_service.py:636
+#: app/services/file_service.py:711
 #, python-brace-format
 msgid "Name is too long (maximum {max_length} characters)."
 msgstr "名称过长（最多 {max_length} 个字符）。"
 
-#: app/services/file_service.py:644
+#: app/services/file_service.py:719
 msgid "Name must be a relative path and cannot start with a path separator."
 msgstr "名称必须是相对路径，且不能以路径分隔符开头。"
 
-#: app/services/file_service.py:649
+#: app/services/file_service.py:724
 msgid "Invalid path format."
 msgstr "路径格式无效。"
 
-#: app/services/file_service.py:654
+#: app/services/file_service.py:729
 msgid "Name cannot contain '..' to navigate outside the base directory."
 msgstr "名称不能包含“..”以避免导航到基础目录之外。"
 
-#: app/services/file_service.py:660
+#: app/services/file_service.py:735
 msgid ""
 "Name must be a relative path and cannot start with a path separator or "
 "drive letter."
 msgstr "名称必须是相对路径，且不能以路径分隔符或驱动器盘符开头。"
 
-#: app/services/file_service.py:678
+#: app/services/file_service.py:753
 msgid "Name cannot contain '/' on Linux/Unix systems."
 msgstr "在 Linux/Unix 系统上，名称不能包含“/”字符。"
 
-#: app/services/file_service.py:684
+#: app/services/file_service.py:759
 #, python-brace-format
 msgid "Name cannot contain any of the following characters: {forbidden_chars}"
 msgstr "名称不能包含以下字符：{forbidden_chars}"
 
-#: app/services/file_service.py:690
+#: app/services/file_service.py:765
 #, python-brace-format
 msgid "The name segment '{segment}' is a reserved system name on Windows."
 msgstr "名称片段 '{segment}' 是系统保留名称。"
 
-#: app/services/file_service.py:696
+#: app/services/file_service.py:771
 msgid "Name segments cannot end with a space or a dot on Windows."
 msgstr "在 Windows 系统上文件名段不能以空格或句点结尾。"
 
-#: app/services/file_service.py:699
+#: app/services/file_service.py:774
 msgid "Name is valid."
 msgstr "名称有效。"
 
-#: app/services/file_service.py:801
+#: app/services/file_service.py:876
 msgid "File name"
 msgstr "文件名"
 
-#: app/services/file_service.py:802 app/ui/components/dialog.py:769
+#: app/services/file_service.py:877 app/ui/components/dialog.py:1023
 msgid "Path"
 msgstr "路径"
 
-#: app/services/file_service.py:803
+#: app/services/file_service.py:878
 msgid "File size"
 msgstr "文件大小"
 
-#: app/services/file_service.py:807 app/services/file_service.py:816
+#: app/services/file_service.py:882 app/services/file_service.py:891
 msgid "Format"
 msgstr "格式"
 
-#: app/services/file_service.py:808 app/ui/components/dialog.py:770
-#: app/ui/components/table.py:152 app/ui/pages/share.py:194
+#: app/services/file_service.py:883 app/ui/components/dialog.py:1024
+#: app/ui/components/table.py:199 app/ui/pages/share.py:195
 msgid "Type"
 msgstr "类型"
 
-#: app/services/file_service.py:817 app/ui/components/dialog.py:560
-#: app/ui/components/dialog.py:771 app/ui/components/dialog.py:795
-#: app/ui/components/table.py:168 app/ui/pages/share.py:195
+#: app/services/file_service.py:892 app/ui/components/dialog.py:758
+#: app/ui/components/dialog.py:1025 app/ui/components/dialog.py:1049
+#: app/ui/components/table.py:217 app/ui/pages/share.py:196
 msgid "Size"
 msgstr "大小"
 
-#: app/services/file_service.py:818
+#: app/services/file_service.py:893
 msgid "Color mode"
 msgstr "颜色模式"
 
-#: app/services/file_service.py:823
+#: app/services/file_service.py:898
 msgid "DPI"
 msgstr "DPI"
 
-#: app/services/file_service.py:837
+#: app/services/file_service.py:912
 msgid "Camera make"
 msgstr "相机制造商"
 
-#: app/services/file_service.py:838
+#: app/services/file_service.py:913
 msgid "Camera model"
 msgstr "相机型号"
 
-#: app/services/file_service.py:839
+#: app/services/file_service.py:914
 msgid "Lens model"
 msgstr "镜头型号"
 
-#: app/services/file_service.py:840
+#: app/services/file_service.py:915
 msgid "Software"
 msgstr "软件"
 
-#: app/services/file_service.py:841
+#: app/services/file_service.py:916
 msgid "Date taken"
 msgstr "拍摄日期"
 
-#: app/services/file_service.py:842
+#: app/services/file_service.py:917
 msgid "Date modified"
 msgstr "修改日期"
 
-#: app/services/file_service.py:851 app/ui/components/dialog.py:1453
-#: app/ui/components/dialog.py:1460 app/ui/components/dialog.py:1461
+#: app/services/file_service.py:926 app/ui/components/dialog.py:2232
+#: app/ui/components/dialog.py:2239 app/ui/components/dialog.py:2240
 msgid "GPS"
 msgstr "GPS"
 
-#: app/services/user_service.py:137
+#: app/services/user_service.py:89
+msgid "Setup is unavailable or the setup credential is invalid."
+msgstr "首装不可用或安装凭据无效。"
+
+#: app/services/user_service.py:94 app/services/user_service.py:96
+#: app/ui/pages/account.py:111 app/ui/pages/account.py:174
+#: app/ui/pages/login.py:165
+msgid "Invalid email address"
+msgstr "无效的邮箱地址"
+
+#: app/services/user_service.py:98 app/ui/pages/login.py:76
+#: app/ui/pages/profile.py:114
+msgid "Passwords do not match"
+msgstr "密码不匹配"
+
+#: app/services/user_service.py:109
+msgid "Initial setup is already complete."
+msgstr "首次安装已完成。"
+
+#: app/services/user_service.py:187
 msgid "Invalid email or password"
 msgstr "邮箱或密码错误"
 
-#: app/services/user_service.py:204
+#: app/services/user_service.py:262
 msgid "User already exists"
 msgstr "用户已存在"
 
-#: app/services/user_service.py:219 app/ui/pages/account.py:67
+#: app/services/user_service.py:277 app/ui/pages/account.py:63
 msgid "Registration is currently disabled."
 msgstr "当前已禁止注册。"
 
-#: app/services/user_service.py:280
+#: app/services/user_service.py:340 app/services/user_service.py:372
+#: app/services/user_service.py:392 app/services/user_service.py:397
 msgid "Invalid current password"
 msgstr "当前密码无效"
 
-#: app/services/user_service.py:303 app/services/user_service.py:323
-#: app/services/user_service.py:335 app/services/user_service.py:347
-#: app/services/user_service.py:355 app/services/user_service.py:374
+#: app/services/user_service.py:378
+msgid "Choose a password different from the temporary password."
+msgstr "请选择与临时密码不同的新密码。"
+
+#: app/services/user_service.py:412 app/services/user_service.py:474
+#: app/services/user_service.py:486 app/services/user_service.py:510
 msgid "User does not exist"
 msgstr "用户不存在"
 
-#: app/services/user_service.py:428
+#: app/services/user_service.py:421
+msgid ""
+"At least one active administrator must remain. First enable and grant "
+"admin access to another non-deleted account."
+msgstr "必须保留至少一名已启用的管理员。请先启用另一名未删除的账户并授予管理员权限。"
+
+#: app/services/user_service.py:564
 msgid "Reset your StarDrive password"
 msgstr "重置您的 StarDrive 密码"
 
-#: app/services/user_service.py:433
+#: app/services/user_service.py:569
 #, python-brace-format
 msgid ""
 "Use this link to reset your StarDrive password. The link expires soon:\n"
@@ -290,15 +333,59 @@ msgstr ""
 "\n"
 "{link}"
 
-#: app/services/user_service.py:468 app/services/user_service.py:472
-#: app/ui/pages/account.py:202
+#: app/services/user_service.py:604 app/services/user_service.py:608
+#: app/ui/pages/account.py:198
 msgid "Invalid or expired reset token."
 msgstr "重置令牌无效或已过期。"
 
-#: app/services/user_service.py:496
+#: app/services/user_service.py:632
 #, python-brace-format
 msgid "Error getting user timezone: {error}"
 msgstr "获取用户时区失败：{error}"
+
+#: app/storage/drivers/aliyun_oss/backend.py:290
+msgid ""
+"OSS deletion could not be fully confirmed. Check the remaining files "
+"before retrying."
+msgstr "OSS 删除未能全部确认。请核对剩余文件后重试。"
+
+#: app/storage/drivers/aliyun_oss/provider.py:13
+msgid "Aliyun OSS"
+msgstr "阿里云 OSS"
+
+#: app/storage/drivers/aliyun_oss/provider.py:14
+msgid "Testing reads bucket information. Use a trusted endpoint."
+msgstr "测试会读取存储桶信息。请使用可信的访问端点。"
+
+#: app/storage/drivers/aliyun_oss/provider.py:16
+#: app/storage/drivers/s3/provider.py:21
+msgid "Region"
+msgstr "区域"
+
+#: app/storage/drivers/aliyun_oss/provider.py:17
+#: app/storage/drivers/s3/provider.py:23
+msgid "Endpoint"
+msgstr "端点"
+
+#: app/storage/drivers/aliyun_oss/provider.py:18
+#: app/storage/drivers/s3/provider.py:25
+msgid "Bucket"
+msgstr "存储桶"
+
+#: app/storage/drivers/aliyun_oss/provider.py:19
+#: app/storage/drivers/s3/provider.py:27
+msgid "AccessKey ID"
+msgstr "AccessKey ID"
+
+#: app/storage/drivers/aliyun_oss/provider.py:22
+#: app/storage/drivers/s3/provider.py:31
+msgid "AccessKey Secret"
+msgstr "AccessKey Secret"
+
+#: app/storage/drivers/aliyun_oss/provider.py:26
+#: app/storage/drivers/s3/provider.py:35
+msgid "Object prefix"
+msgstr "对象前缀"
 
 #: app/storage/drivers/local/backend.py:104
 #, python-brace-format
@@ -423,484 +510,653 @@ msgstr "复制操作失败：{error}"
 msgid "File or directory not found: {path}"
 msgstr "文件或目录不存在：{path}"
 
-#: app/ui/components/base.py:123 app/ui/pages/profile.py:158
+#: app/storage/drivers/local/provider.py:33
+msgid "Local storage"
+msgstr "本地存储"
+
+#: app/storage/drivers/local/provider.py:34
+msgid "Local storage is server-managed and read-only here."
+msgstr "本地存储由服务器管理，此处只读。"
+
+#: app/storage/drivers/local/provider.py:38
+msgid "Local root path"
+msgstr "本地根路径"
+
+#: app/storage/drivers/s3/provider.py:16
+msgid "S3 compatible"
+msgstr "S3 兼容存储"
+
+#: app/storage/drivers/s3/provider.py:18
+msgid ""
+"S3 tests write and delete a unique object under .stardrive-probes. "
+"Private HTTP/HTTPS endpoints are allowed; use only trusted destinations."
+msgstr "S3 测试会在 .stardrive-probes 下写入并删除唯一对象。支持私有 HTTP/HTTPS 端点，请仅使用可信目的地。"
+
+#: app/ui/components/base.py:103 app/ui/pages/login.py:97
+#: app/ui/pages/profile.py:152
 msgid "Logout"
 msgstr "退出登录"
 
-#: app/ui/components/base.py:124
+#: app/ui/components/base.py:104
 msgid "Are you sure you want to logout?"
 msgstr "您确定要退出登录吗？"
 
-#: app/ui/components/base.py:132
+#: app/ui/components/base.py:112
 msgid "Logged out"
 msgstr "已退出登录"
 
-#: app/ui/components/base.py:139
+#: app/ui/components/base.py:119
 msgid "Logout failed"
 msgstr "退出登录失败"
 
-#: app/ui/components/clipboard.py:25
+#: app/ui/components/clipboard.py:28 app/ui/components/clipboard.py:33
 msgid "Failed to copy to clipboard"
 msgstr "复制到剪贴板失败"
 
-#: app/ui/components/dialog.py:83
+#: app/ui/components/dialog.py:195
 #, python-brace-format
 msgid "Search in {folder}"
 msgstr "在 {folder} 中搜索"
 
-#: app/ui/components/dialog.py:155
+#: app/ui/components/dialog.py:196 app/ui/components/dialog.py:216
+#: app/ui/components/header.py:43 app/ui/components/table.py:381
+#: app/ui/components/upload_queue.py:27
+msgid "My files"
+msgstr "我的文件"
+
+#: app/ui/components/dialog.py:208 app/ui/components/dialog.py:1017
+#: app/ui/components/dialog.py:1885 app/ui/components/dialog.py:1991
+#: app/ui/components/dialog.py:2547 app/ui/components/dialog.py:2563
+#: app/ui/components/preview_shell.py:51 app/ui/components/upload_queue.py:40
+#: app/ui/pages/console.py:862
+msgid "Close"
+msgstr "关闭"
+
+#: app/ui/components/dialog.py:211
+#, python-brace-format
+msgid "Name only · {path} and subfolders. List filters do not apply."
+msgstr "仅按名称搜索 {path} 及其子目录，不应用列表筛选条件。"
+
+#: app/ui/components/dialog.py:231
+msgid "Retry search"
+msgstr "重试搜索"
+
+#: app/ui/components/dialog.py:274
+msgid "Searching…"
+msgstr "正在搜索…"
+
+#: app/ui/components/dialog.py:315 app/ui/components/file_controls.py:17
+#: app/ui/components/table.py:293
+msgid "Preview file"
+msgstr "预览文件"
+
+#: app/ui/components/dialog.py:328
+msgid "No matching results"
+msgstr "没有匹配的结果"
+
+#: app/ui/components/dialog.py:330
 msgid "No more results"
 msgstr "没有更多结果"
 
-#: app/ui/components/dialog.py:157
-msgid "Try searching in a different folder."
-msgstr "请尝试在其他文件夹中搜索。"
+#: app/ui/components/dialog.py:337
+msgid "Search failed. Retry to continue."
+msgstr "搜索失败，请重试以继续。"
 
-#: app/ui/components/dialog.py:161
-#, python-brace-format
-msgid "Current folder: **{path}**"
-msgstr "当前目录：**{path}**"
-
-#: app/ui/components/dialog.py:194 app/ui/components/dialog.py:226
-#: app/ui/components/dialog.py:286 app/ui/components/dialog.py:530
-#: app/ui/components/dialog.py:728
-msgid "Confirm"
-msgstr "确定"
-
-#: app/ui/components/dialog.py:199 app/ui/components/dialog.py:231
-#: app/ui/components/dialog.py:287 app/ui/components/dialog.py:531
-#: app/ui/components/dialog.py:732 app/ui/pages/console.py:508
-#: app/ui/pages/console.py:810 app/ui/pages/console.py:937
+#: app/ui/components/dialog.py:379 app/ui/components/dialog.py:409
+#: app/ui/components/dialog.py:468 app/ui/components/dialog.py:727
+#: app/ui/components/dialog.py:960 app/ui/components/upload_queue.py:45
+#: app/ui/pages/console.py:480 app/ui/pages/console.py:824
+#: app/ui/pages/console.py:955
 msgid "Cancel"
 msgstr "取消"
 
-#: app/ui/components/dialog.py:240
+#: app/ui/components/dialog.py:383 app/ui/components/dialog.py:412
+#: app/ui/components/dialog.py:471 app/ui/components/dialog.py:730
+#: app/ui/components/dialog.py:964 app/ui/components/upload_queue.py:44
+msgid "Confirm"
+msgstr "确定"
+
+#: app/ui/components/dialog.py:422
 #, python-brace-format
 msgid "Rename {name}"
 msgstr "重命名 {name}"
 
-#: app/ui/components/dialog.py:241
+#: app/ui/components/dialog.py:423
 msgid "New name"
 msgstr "新名称"
 
-#: app/ui/components/dialog.py:249
+#: app/ui/components/dialog.py:431
 msgid "Current name"
 msgstr "当前名称"
 
-#: app/ui/components/dialog.py:261
+#: app/ui/components/dialog.py:443
 msgid "New name cannot be empty"
 msgstr "新名称不能为空"
 
-#: app/ui/components/dialog.py:264
+#: app/ui/components/dialog.py:446
 msgid "New name cannot be the same as the current name"
 msgstr "新名称不能与当前名称相同"
 
-#: app/ui/components/dialog.py:268
+#: app/ui/components/dialog.py:450
 #, python-brace-format
 msgid "File name cannot contain: {chars}"
 msgstr "文件名不能包含以下字符：{chars}"
 
-#: app/ui/components/dialog.py:274
+#: app/ui/components/dialog.py:456
 msgid "File name cannot end with a dot"
 msgstr "文件名不能以点结尾"
 
-#: app/ui/components/dialog.py:277
+#: app/ui/components/dialog.py:459
 msgid "Confirm Rename"
 msgstr "确认重命名"
 
-#: app/ui/components/dialog.py:279
+#: app/ui/components/dialog.py:461
 #, python-brace-format
 msgid "Are you sure you want to rename **{old}** to **{new}**?"
 msgstr "您确定要将 **{old}** 重命名为 **{new}** 吗？"
 
-#: app/ui/components/dialog.py:294
+#: app/ui/components/dialog.py:480
 #, python-brace-format
 msgid "Share {file}"
 msgstr "分享 {file}"
 
-#: app/ui/components/dialog.py:317
+#: app/ui/components/dialog.py:507
 #, python-brace-format
 msgid "{count} sharing links"
 msgstr "{count} 个分享链接"
 
-#: app/ui/components/dialog.py:326 app/ui/components/dialog.py:860
+#: app/ui/components/dialog.py:516 app/ui/components/dialog.py:1111
 msgid "Confirm Delete"
 msgstr "确认删除"
 
-#: app/ui/components/dialog.py:327
+#: app/ui/components/dialog.py:517
 msgid "Are you sure you want to delete this share link?"
 msgstr "您确定要删除这个分享链接吗？"
 
-#: app/ui/components/dialog.py:339
+#: app/ui/components/dialog.py:536
 msgid "Share link deleted"
 msgstr "分享链接已删除"
 
-#: app/ui/components/dialog.py:343
+#: app/ui/components/dialog.py:540
 #, python-brace-format
 msgid "Failed to delete share link: {error}"
 msgstr "删除分享链接失败：{error}"
 
-#: app/ui/components/dialog.py:357
+#: app/ui/components/dialog.py:554
 msgid "Share link"
 msgstr "分享链接"
 
-#: app/ui/components/dialog.py:366
+#: app/ui/components/dialog.py:563
 msgid "Public Access"
 msgstr "公共访问"
 
-#: app/ui/components/dialog.py:370
+#: app/ui/components/dialog.py:567
 msgid "Expired"
 msgstr "已过期"
 
-#: app/ui/components/dialog.py:372
+#: app/ui/components/dialog.py:569
 msgid "Valid"
 msgstr "有效"
 
-#: app/ui/components/dialog.py:379 app/ui/pages/share_access.py:69
+#: app/ui/components/dialog.py:576 app/ui/pages/share_access.py:67
 #, python-brace-format
 msgid "Expires at {time}"
 msgstr "有效期至 {time}"
 
-#: app/ui/components/dialog.py:383 app/ui/components/dialog.py:461
+#: app/ui/components/dialog.py:580 app/ui/components/dialog.py:658
 msgid "Copy"
 msgstr "复制"
 
-#: app/ui/components/dialog.py:386
+#: app/ui/components/dialog.py:583
 msgid "Share link copied to clipboard."
 msgstr "分享链接已复制到剪贴板。"
 
-#: app/ui/components/dialog.py:390
+#: app/ui/components/dialog.py:587 app/ui/components/file_controls.py:16
 msgid "Open"
 msgstr "打开"
 
-#: app/ui/components/dialog.py:397 app/ui/components/dialog.py:819
-#: app/ui/pages/console.py:640 app/ui/pages/console.py:720
-#: app/ui/pages/console.py:1012
+#: app/ui/components/dialog.py:594 app/ui/components/dialog.py:1085
+#: app/ui/components/file_controls.py:24 app/ui/components/table.py:486
+#: app/ui/pages/console.py:623 app/ui/pages/console.py:715
+#: app/ui/pages/console.py:1034
 msgid "Delete"
 msgstr "删除"
 
-#: app/ui/components/dialog.py:408
+#: app/ui/components/dialog.py:605
 msgid "Create new sharing link"
 msgstr "创建新分享链接"
 
-#: app/ui/components/dialog.py:412 app/ui/components/dialog.py:441
-#: app/ui/components/dialog.py:498
+#: app/ui/components/dialog.py:609 app/ui/components/dialog.py:638
+#: app/ui/components/dialog.py:695
 msgid "Expire after"
 msgstr "有效期"
 
-#: app/ui/components/dialog.py:412 app/ui/components/dialog.py:440
+#: app/ui/components/dialog.py:609 app/ui/components/dialog.py:637
 msgid "Expire after days"
 msgstr "有效期（天）"
 
-#: app/ui/components/dialog.py:417
+#: app/ui/components/dialog.py:614
 msgid "Expire date"
 msgstr "过期日期"
 
-#: app/ui/components/dialog.py:422
+#: app/ui/components/dialog.py:619
 msgid "Expire time"
 msgstr "过期时间"
 
-#: app/ui/components/dialog.py:429
+#: app/ui/components/dialog.py:626
 msgid "Expire days"
 msgstr "有效天数"
 
-#: app/ui/components/dialog.py:445 app/ui/components/dialog.py:450
-#: app/ui/pages/share_access.py:77
+#: app/ui/components/dialog.py:642 app/ui/components/dialog.py:647
+#: app/ui/pages/share_access.py:75
 msgid "Access code"
 msgstr "访问码"
 
-#: app/ui/components/dialog.py:447
+#: app/ui/components/dialog.py:644
 msgid "Generate"
 msgstr "生成"
 
-#: app/ui/components/dialog.py:451
+#: app/ui/components/dialog.py:648
 msgid "Will be generated automatically"
 msgstr "将会自动生成"
 
-#: app/ui/components/dialog.py:457
+#: app/ui/components/dialog.py:654
 msgid "Regenerate"
 msgstr "重新生成"
 
-#: app/ui/components/dialog.py:464
+#: app/ui/components/dialog.py:661
 msgid "Access code copied."
 msgstr "访问码已复制。"
 
-#: app/ui/components/dialog.py:494
+#: app/ui/components/dialog.py:691
 msgid ""
 "Maximum number of share links reached. Delete some before creating a new "
 "one."
 msgstr "已达到分享链接的最大数量。请删除一些链接后再创建新的链接。"
 
-#: app/ui/components/dialog.py:500
+#: app/ui/components/dialog.py:697
 msgid "Please select a valid expire time"
 msgstr "请选择有效的过期时间"
 
-#: app/ui/components/dialog.py:511
+#: app/ui/components/dialog.py:708
 msgid "Expire date cannot be before now"
 msgstr "过期日期不能早于当前时间"
 
-#: app/ui/components/dialog.py:557 app/ui/components/dialog.py:768
-#: app/ui/components/table.py:145 app/ui/pages/console.py:361
-#: app/ui/pages/console.py:587
+#: app/ui/components/dialog.py:755 app/ui/components/dialog.py:1022
+#: app/ui/components/table.py:192 app/ui/pages/console.py:367
+#: app/ui/pages/console.py:566
 msgid "Name"
 msgstr "名称"
 
-#: app/ui/components/dialog.py:583 app/ui/components/dialog.py:686
+#: app/ui/components/dialog.py:782 app/ui/components/dialog.py:903
+#: app/ui/components/table.py:386 app/ui/components/table.py:387
 msgid "Back to parent directory"
 msgstr "返回上级目录"
 
-#: app/ui/components/dialog.py:589
+#: app/ui/components/dialog.py:788
 msgid "No files or directories found."
 msgstr "没有找到文件或目录。"
 
-#: app/ui/components/dialog.py:602
+#: app/ui/components/dialog.py:801
 msgid "Already at the share root directory. Cannot go back further."
 msgstr "已位于根目录，无法继续返回。"
 
-#: app/ui/components/dialog.py:612
+#: app/ui/components/dialog.py:813 app/ui/components/dialog.py:922
+#: app/ui/components/table.py:145
+msgid "Failed to load directory."
+msgstr "目录加载失败。"
+
+#: app/ui/components/dialog.py:826
 #, python-brace-format
 msgid "Browsing {path}"
 msgstr "正在浏览 {path}"
 
-#: app/ui/components/dialog.py:636 app/ui/components/dialog.py:936
-#: app/ui/components/table.py:535
+#: app/ui/components/dialog.py:853 app/ui/components/dialog.py:1214
 msgid "Confirm Download"
 msgstr "确认下载"
 
-#: app/ui/components/dialog.py:637
+#: app/ui/components/dialog.py:854
 #, python-brace-format
 msgid "Are you sure you want to download **`{name}`**?"
 msgstr "您确定要下载 **`{name}`** 吗？"
 
-#: app/ui/components/dialog.py:672
+#: app/ui/components/dialog.py:888
 msgid "Directory"
 msgstr "目录"
 
-#: app/ui/components/dialog.py:692
+#: app/ui/components/dialog.py:909
 msgid "No directories found."
 msgstr "未找到目录。"
 
-#: app/ui/components/dialog.py:698
+#: app/ui/components/dialog.py:930
 #, python-brace-format
 msgid "Move {items} to {path}"
 msgstr "将 {items} 移动到 {path}"
 
-#: app/ui/components/dialog.py:760
+#: app/ui/components/dialog.py:1014
 msgid "Metadata"
 msgstr "元数据"
 
-#: app/ui/components/dialog.py:773 app/ui/pages/share.py:217
+#: app/ui/components/dialog.py:1024 app/ui/pages/share_access.py:15
+msgid "Folder"
+msgstr "目录"
+
+#: app/ui/components/dialog.py:1024 app/ui/pages/share_access.py:15
+msgid "File"
+msgstr "文件"
+
+#: app/ui/components/dialog.py:1027 app/ui/pages/share.py:218
 msgid "Direct children"
 msgstr "直接子项"
 
-#: app/ui/components/dialog.py:777 app/ui/components/table.py:159
-#: app/ui/pages/share.py:196
+#: app/ui/components/dialog.py:1031 app/ui/components/table.py:206
+#: app/ui/pages/share.py:197
 msgid "Extension"
 msgstr "扩展名"
 
-#: app/ui/components/dialog.py:778
+#: app/ui/components/dialog.py:1032
 msgid "Accessed"
 msgstr "访问时间"
 
-#: app/ui/components/dialog.py:781 app/ui/pages/share.py:202
+#: app/ui/components/dialog.py:1035 app/ui/pages/share.py:203
 msgid "Created"
 msgstr "创建时间"
 
-#: app/ui/components/dialog.py:784 app/ui/pages/share.py:203
+#: app/ui/components/dialog.py:1038 app/ui/pages/share.py:204
 msgid "Modified"
 msgstr "修改时间"
 
-#: app/ui/components/dialog.py:787
+#: app/ui/components/dialog.py:1041
 msgid "Status Changed"
 msgstr "状态更新时间"
 
-#: app/ui/components/dialog.py:797
+#: app/ui/components/dialog.py:1051
 msgid "Click to calculate"
 msgstr "点击计算"
 
-#: app/ui/components/dialog.py:809
+#: app/ui/components/dialog.py:1063
 msgid "Calculate directory size"
 msgstr "计算目录大小"
 
-#: app/ui/components/dialog.py:813
+#: app/ui/components/dialog.py:1067
 msgid "Directory is empty"
 msgstr "目录为空"
 
-#: app/ui/components/dialog.py:825
+#: app/ui/components/dialog.py:1075 app/ui/components/file_controls.py:21
+#: app/ui/components/table.py:480
 msgid "Move"
 msgstr "移动"
 
-#: app/ui/components/dialog.py:831
+#: app/ui/components/dialog.py:1080 app/ui/components/file_controls.py:20
+#: app/ui/components/table.py:328
 msgid "Rename"
 msgstr "重命名"
 
-#: app/ui/components/dialog.py:839 app/ui/pages/share.py:91
+#: app/ui/components/dialog.py:1092 app/ui/components/file_controls.py:19
+#: app/ui/components/preview_shell.py:35 app/ui/pages/share.py:92
 msgid "Share"
 msgstr "分享"
 
-#: app/ui/components/dialog.py:845 app/ui/pages/share.py:243
+#: app/ui/components/dialog.py:1097 app/ui/components/file_controls.py:18
+#: app/ui/components/preview_shell.py:34 app/ui/components/table.py:474
+#: app/ui/pages/share.py:244
 msgid "Download"
 msgstr "下载"
 
-#: app/ui/components/dialog.py:854
+#: app/ui/components/dialog.py:1105
 msgid "Calculating..."
 msgstr "正在计算..."
 
-#: app/ui/components/dialog.py:861
+#: app/ui/components/dialog.py:1112
 #, python-brace-format
 msgid "Are you sure you want to delete **`{name}`**"
 msgstr "您确定要删除 **`{name}`** 吗"
 
-#: app/ui/components/dialog.py:869
+#: app/ui/components/dialog.py:1125
 msgid "Deleted successfully"
 msgstr "删除成功"
 
-#: app/ui/components/dialog.py:881
+#: app/ui/components/dialog.py:1130 app/ui/components/dialog.py:1153
+#: app/ui/components/dialog.py:1181 app/ui/components/table.py:1061
+#: app/ui/components/table.py:1099
+msgid ""
+"Operation may be partially complete. Check remaining source items and "
+"destination copies before retrying."
+msgstr "操作可能已部分完成。重试前请核对源位置的剩余条目和目标位置的副本。"
+
+#: app/ui/components/dialog.py:1142
 msgid "A file or folder with this name already exists."
 msgstr "已存在同名的文件或文件夹。"
 
-#: app/ui/components/dialog.py:885
+#: app/ui/components/dialog.py:1148
 msgid "Renamed successfully"
 msgstr "重命名成功"
 
-#: app/ui/components/dialog.py:896
+#: app/ui/components/dialog.py:1164
 msgid "Cannot move to the same folder."
 msgstr "无法移动到同一文件夹。"
 
-#: app/ui/components/dialog.py:903
+#: app/ui/components/dialog.py:1173
 #, python-brace-format
 msgid "Moved successfully to {path}"
 msgstr "已成功移动到 {path}"
 
-#: app/ui/components/dialog.py:927
+#: app/ui/components/dialog.py:1205
 msgid "Share link copied."
 msgstr "分享链接已复制。"
 
-#: app/ui/components/dialog.py:932
+#: app/ui/components/dialog.py:1210
 #, python-brace-format
 msgid ""
 "You selected a folder. It will be compressed into a **single tar.gz "
 "file**. Download **`{name}.tar.gz`**?"
 msgstr "您选择了一个文件夹。它将被压缩成单个 tar.gz 文件。下载 **`{name}.tar.gz`** 吗？"
 
-#: app/ui/components/dialog.py:935
+#: app/ui/components/dialog.py:1213
 #, python-brace-format
 msgid "Download **`{name}`**?"
 msgstr "下载 **`{name}`** 吗？"
 
-#: app/ui/components/dialog.py:1428
+#: app/ui/components/dialog.py:1884
+msgid "Preparing preview…"
+msgstr "正在准备预览…"
+
+#: app/ui/components/dialog.py:1907 app/ui/components/dialog.py:2213
+msgid "Could not load preview."
+msgstr "无法加载预览。"
+
+#: app/ui/components/dialog.py:1908 app/ui/components/dialog.py:2215
+#: app/ui/components/dialog.py:2441 app/ui/components/preview_shell.py:33
+#: app/ui/components/table.py:147
+msgid "Retry"
+msgstr "重试"
+
+#: app/ui/components/dialog.py:2023
+msgid "Line numbers"
+msgstr "行号"
+
+#: app/ui/components/dialog.py:2025
 msgid "Wrap lines"
 msgstr "自动换行"
 
-#: app/ui/components/dialog.py:1449
+#: app/ui/components/dialog.py:2036 app/ui/components/dialog.py:2048
+msgid "Enter text to find."
+msgstr "输入要查找的文本。"
+
+#: app/ui/components/dialog.py:2037
+msgid "No matches."
+msgstr "无匹配。"
+
+#: app/ui/components/dialog.py:2038
+#, python-brace-format
+msgid "{current} of {total} matches"
+msgstr "第 {current} 项，共 {total} 项匹配"
+
+#: app/ui/components/dialog.py:2043
+msgid "Find in preview"
+msgstr "在预览中查找"
+
+#: app/ui/components/dialog.py:2072
+msgid "Previous match"
+msgstr "上一个匹配"
+
+#: app/ui/components/dialog.py:2073
+msgid "Next match"
+msgstr "下一个匹配"
+
+#: app/ui/components/dialog.py:2080
+msgid ""
+"Find searches only the loaded preview; matching is literal and case-"
+"sensitive (up to 1,000 characters)."
+msgstr "仅查找已加载的预览内容；区分大小写，按字面匹配（最多 1,000 个字符）。"
+
+#: app/ui/components/dialog.py:2099
+msgid "Exit fullscreen"
+msgstr "退出全屏"
+
+#: app/ui/components/dialog.py:2099 app/ui/components/dialog.py:2178
+msgid "Enter fullscreen"
+msgstr "进入全屏"
+
+#: app/ui/components/dialog.py:2161 app/ui/components/dialog.py:2163
+msgid "Zoom out"
+msgstr "缩小"
+
+#: app/ui/components/dialog.py:2171 app/ui/components/dialog.py:2173
+msgid "Zoom in"
+msgstr "放大"
+
+#: app/ui/components/dialog.py:2175
+msgid "Fit to window"
+msgstr "适应窗口"
+
+#: app/ui/components/dialog.py:2184 app/ui/components/preview_shell.py:42
+msgid "Fullscreen is unavailable or was denied"
+msgstr "无法使用全屏或全屏请求被拒绝"
+
+#: app/ui/components/dialog.py:2228
 msgid "Image Information"
 msgstr "图片信息"
 
-#: app/ui/components/dialog.py:1463
+#: app/ui/components/dialog.py:2242
 msgid "Location"
 msgstr "位置"
 
-#: app/ui/components/dialog.py:1524
+#: app/ui/components/dialog.py:2303
 #, python-brace-format
 msgid "Preview is limited to the first {size} MB."
 msgstr "预览仅限文件前 {size} MB 的内容。"
 
-#: app/ui/components/dialog.py:1573
+#: app/ui/components/dialog.py:2334
+msgid "Line numbers are unavailable for this large preview."
+msgstr "此大型预览无法显示行号。"
+
+#: app/ui/components/dialog.py:2398
 msgid "This file is empty."
 msgstr "此文件为空。"
 
-#: app/ui/components/dialog.py:1623
+#: app/ui/components/dialog.py:2449
 #, python-brace-format
 msgid ""
 "Preview is not available for {suffix} files because LibreOffice is not "
 "installed."
 msgstr "由于未安装 LibreOffice，无法预览 {suffix} 文件。"
 
-#: app/ui/components/dialog.py:1624
+#: app/ui/components/dialog.py:2450
 msgid "this file type"
 msgstr "此类文件"
 
-#: app/ui/components/dialog.py:1652
+#: app/ui/components/dialog.py:2478
 msgid "Preview conversion timed out."
 msgstr "预览转换超时。"
 
-#: app/ui/components/dialog.py:1656
-#, python-brace-format
-msgid "Failed to convert this file for preview: {error}"
-msgstr "无法转换此文件以供预览：{error}"
-
-#: app/ui/components/dialog.py:1657
-msgid "unknown error"
-msgstr "未知错误"
-
-#: app/ui/components/dialog.py:1663
+#: app/ui/components/dialog.py:2480 app/ui/components/dialog.py:2486
 msgid "Failed to convert this file for preview."
 msgstr "无法转换此文件以供预览。"
 
-#: app/ui/components/dialog.py:1674
+#: app/ui/components/dialog.py:2497
 msgid "Office preview needs LibreOffice"
 msgstr "Office 预览需要 LibreOffice"
 
-#: app/ui/components/dialog.py:1679
+#: app/ui/components/dialog.py:2502
 msgid ""
 "LibreOffice is required on the StarDrive server to preview Word, Excel, "
 "and PowerPoint files."
 msgstr "StarDrive 服务器需要安装 LibreOffice，才能预览 Word、Excel 和 PowerPoint 文件。"
 
-#: app/ui/components/dialog.py:1690
+#: app/ui/components/dialog.py:2513
 msgid ""
 "This is a server configuration step. Visitors do not need to install "
 "anything on their own computers."
 msgstr "这是服务器配置步骤。访问者无需在自己的电脑上安装任何内容。"
 
-#: app/ui/components/dialog.py:1696
+#: app/ui/components/dialog.py:2519
 msgid "Ask a server administrator to install LibreOffice:"
 msgstr "请服务器管理员安装 LibreOffice："
 
-#: app/ui/components/dialog.py:1717
+#: app/ui/components/dialog.py:2540
 msgid ""
 "For Docker deployments, rebuild and redeploy using this project's "
 "Dockerfile; it already includes LibreOffice."
 msgstr "对于 Docker 部署，请使用本项目的 Dockerfile 重新构建并部署；其中已包含 LibreOffice。"
 
-#: app/ui/components/dialog.py:1722
+#: app/ui/components/dialog.py:2545
 msgid "After installation, restart StarDrive and reopen this file."
 msgstr "安装后，请重启 StarDrive 并重新打开此文件。"
 
-#: app/ui/components/dialog.py:1724 app/ui/components/dialog.py:1740
-#: app/ui/pages/console.py:848
-msgid "Close"
-msgstr "关闭"
-
-#: app/ui/components/dialog.py:1729
+#: app/ui/components/dialog.py:2552
 msgid "unknown"
 msgstr "未知"
 
-#: app/ui/components/dialog.py:1733
+#: app/ui/components/dialog.py:2556
 msgid "Preview unavailable"
 msgstr "无法预览"
 
-#: app/ui/components/dialog.py:1736
+#: app/ui/components/dialog.py:2559
 #, python-brace-format
 msgid "Preview is not available for this file type: {suffix}"
 msgstr "此文件类型无法预览：{suffix}"
 
-#: app/ui/components/header.py:39 app/ui/pages/console.py:147
-#: app/ui/pages/console.py:155
+#: app/ui/components/file_controls.py:22
+msgid "Copy path"
+msgstr "复制路径"
+
+#: app/ui/components/file_controls.py:23
+msgid "Details"
+msgstr "详情"
+
+#: app/ui/components/header.py:50 app/ui/pages/console.py:147
+#: app/ui/pages/console.py:153
 msgid "Console"
 msgstr "控制台"
 
-#: app/ui/components/header.py:45 app/ui/pages/profile.py:31
-#: app/ui/pages/profile.py:148
+#: app/ui/components/header.py:56 app/ui/pages/profile.py:30
+#: app/ui/pages/profile.py:144
 msgid "Account"
 msgstr "账户"
 
-#: app/ui/components/header.py:52
+#: app/ui/components/header.py:63
 msgid "Login"
 msgstr "登录"
 
-#: app/ui/components/table.py:97 app/ui/pages/console.py:369
-#: app/ui/pages/console.py:743
+#: app/ui/components/preview_shell.py:24
+msgid "Previous file"
+msgstr "上一个文件"
+
+#: app/ui/components/preview_shell.py:28
+msgid "Next file"
+msgstr "下一个文件"
+
+#: app/ui/components/preview_shell.py:38
+msgid "Toggle fullscreen"
+msgstr "切换全屏"
+
+#: app/ui/components/storage_form.py:38
+msgid "Leave empty to keep the saved secret"
+msgstr "留空以保留已保存的密钥"
+
+#: app/ui/components/table.py:79 app/ui/pages/console.py:375
+#: app/ui/pages/console.py:738
 msgid "Action"
 msgstr "操作"
 
@@ -908,107 +1164,172 @@ msgstr "操作"
 msgid "Path does not exist. Navigating to home directory."
 msgstr "路径不存在。正在跳转到主目录。"
 
-#: app/ui/components/table.py:177 app/ui/pages/console.py:740
-#: app/ui/pages/console.py:867
-msgid "Created At"
-msgstr "创建时间"
-
-#: app/ui/components/table.py:185
-msgid "Updated At"
-msgstr "更新时间"
-
-#: app/ui/components/table.py:199
-msgid "File List"
-msgstr "文件列表"
-
-#: app/ui/components/table.py:217
-msgid "No files found."
-msgstr "未找到文件。"
-
-#: app/ui/components/table.py:225 app/ui/components/table.py:233
-msgid "Navigate to home directory"
-msgstr "导航到主目录"
-
-#: app/ui/components/table.py:231 app/ui/pages/browser.py:40
-#: app/ui/pages/error_page.py:70
+#: app/ui/components/table.py:151 app/ui/components/table.py:389
+#: app/ui/pages/browser.py:42 app/ui/pages/error_page.py:69
 msgid "Home"
 msgstr "首页"
 
-#: app/ui/components/table.py:294 app/ui/pages/browser.py:55
-msgid "Upload files"
-msgstr "上传文件"
+#: app/ui/components/table.py:153 app/ui/components/table.py:391
+msgid "Navigate to home directory"
+msgstr "导航到主目录"
 
-#: app/ui/components/table.py:302
-msgid "Create new directory"
-msgstr "创建新目录"
+#: app/ui/components/table.py:225 app/ui/pages/console.py:735
+#: app/ui/pages/console.py:881
+msgid "Created At"
+msgstr "创建时间"
 
-#: app/ui/components/table.py:310
-msgid "Delete selected items"
-msgstr "删除选定的项目"
+#: app/ui/components/table.py:235
+msgid "Updated At"
+msgstr "更新时间"
 
-#: app/ui/components/table.py:318
-msgid "Download selected items"
-msgstr "下载选定的项目"
+#: app/ui/components/table.py:269
+msgid "No items match the filters. Reset filters to show all items."
+msgstr "没有符合筛选条件的条目。重置筛选以显示全部条目。"
+
+#: app/ui/components/table.py:271
+msgid "No files found."
+msgstr "未找到文件。"
+
+#: app/ui/components/table.py:281 app/ui/components/table.py:574
+msgid "Reset filters"
+msgstr "重置筛选"
+
+#: app/ui/components/table.py:285 app/ui/pages/console.py:388
+#: app/ui/pages/console.py:751
+msgid "Rows per page"
+msgstr "每页行数"
+
+#: app/ui/components/table.py:294
+msgid "More actions"
+msgstr "更多操作"
 
 #: app/ui/components/table.py:326
-msgid "Move selected items"
-msgstr "移动选定的项目"
-
-#: app/ui/components/table.py:339
-msgid "Toggle batch actions"
-msgstr "切换批量操作"
-
-#: app/ui/components/table.py:347
-msgid "Search in current directory"
-msgstr "在当前目录中搜索"
-
-#: app/ui/components/table.py:364
-msgid "Show file information"
-msgstr "显示文件信息"
-
-#: app/ui/components/table.py:442
-msgid "Already at the root directory. Cannot go back further."
-msgstr "已位于根目录，无法继续返回。"
-
-#: app/ui/components/table.py:455
-msgid "Path copied to clipboard."
-msgstr "路径已复制到剪贴板。"
-
-#: app/ui/components/table.py:474 app/ui/pages/console.py:694
-msgid "Search"
-msgstr "搜索"
-
-#: app/ui/components/table.py:477
 msgid "Move Selection"
 msgstr "移动所选项"
 
-#: app/ui/components/table.py:480
+#: app/ui/components/table.py:327
 msgid "Quick Look"
 msgstr "快速查看"
 
-#: app/ui/components/table.py:483
-msgid "Enter Directory"
-msgstr "进入目录"
+#: app/ui/components/table.py:329 app/ui/pages/console.py:684
+msgid "Search"
+msgstr "搜索"
 
-#: app/ui/components/table.py:486
-msgid "Back to Parent Directory"
-msgstr "返回上级目录"
-
-#: app/ui/components/table.py:537
-#, python-brace-format
-msgid ""
-"Are you sure you want to download **`{file_name}`**? To **delete**, "
-"**move**, **rename** or **share** this file, please use the "
-"**Information** button(i) next to the file row."
-msgstr ""
-"您确定要下载文件**`{file_name}`**吗？要**删除**、**移动**、**重命名**或**共享**此文件，请使用文件行旁边的**信息**按钮"
-" (i)。"
-
-#: app/ui/components/table.py:556
+#: app/ui/components/table.py:446 app/ui/components/table.py:910
 msgid "New Directory"
 msgstr "新建目录"
 
-#: app/ui/components/table.py:558
+#: app/ui/components/table.py:451
+msgid "Upload"
+msgstr "上传"
+
+#: app/ui/components/table.py:460
+#, python-brace-format
+msgid "Selected: {count}"
+msgstr "已选 {count} 项"
+
+#: app/ui/components/table.py:466
+msgid "Select page"
+msgstr "全选本页"
+
+#: app/ui/components/table.py:470
+msgid "Clear selection"
+msgstr "取消选择"
+
+#: app/ui/components/table.py:500 app/ui/components/table.py:517
+msgid "This folder"
+msgstr "当前目录"
+
+#: app/ui/components/table.py:513 app/ui/components/table.py:514
+msgid "Search scope"
+msgstr "搜索范围"
+
+#: app/ui/components/table.py:521
+msgid "Include subfolders"
+msgstr "包含子目录"
+
+#: app/ui/components/table.py:524
+msgid "All my files"
+msgstr "我的全部文件"
+
+#: app/ui/components/table.py:527 app/ui/components/table.py:597
+msgid "Filters"
+msgstr "筛选"
+
+#: app/ui/components/table.py:529
+msgid "Matching items"
+msgstr "匹配"
+
+#: app/ui/components/table.py:537 app/ui/components/table.py:538
+#: app/ui/pages/console.py:362
+msgid "Refresh"
+msgstr "刷新"
+
+#: app/ui/components/table.py:545
+msgid "All items"
+msgstr "全部条目"
+
+#: app/ui/components/table.py:546
+msgid "Files only"
+msgstr "仅文件"
+
+#: app/ui/components/table.py:547
+msgid "Folders only"
+msgstr "仅文件夹"
+
+#: app/ui/components/table.py:550
+msgid "Entry type"
+msgstr "条目类型"
+
+#: app/ui/components/table.py:554
+msgid "Minimum size (MiB)"
+msgstr "最小值 (MiB)"
+
+#: app/ui/components/table.py:559
+msgid "Maximum size (MiB)"
+msgstr "最大值 (MiB)"
+
+#: app/ui/components/table.py:564
+msgid "Updated on or after (YYYY-MM-DD)"
+msgstr "更新时间起始日（YYYY-MM-DD）"
+
+#: app/ui/components/table.py:569
+msgid "Updated on or before (YYYY-MM-DD)"
+msgstr "更新时间结束日（YYYY-MM-DD）"
+
+#: app/ui/components/table.py:691
+msgid "Minimum size must not exceed maximum size."
+msgstr "下限不能高于上限。"
+
+#: app/ui/components/table.py:693
+msgid "Enter a finite, non-negative size in MiB."
+msgstr "请输入以 MiB 为单位的有限非负大小。"
+
+#: app/ui/components/table.py:718
+msgid "Start date must not exceed end date."
+msgstr "起始日期不能晚于结束日期。"
+
+#: app/ui/components/table.py:720
+msgid "Enter a valid date in YYYY-MM-DD format."
+msgstr "请输入 YYYY-MM-DD 格式的有效日期。"
+
+#: app/ui/components/table.py:762 app/ui/components/table.py:763
+msgid "Navigate to ancestor directory"
+msgstr "跳转到祖先目录"
+
+#: app/ui/components/table.py:793
+msgid "Already at the root directory. Cannot go back further."
+msgstr "已位于根目录，无法继续返回。"
+
+#: app/ui/components/table.py:806 app/ui/components/table.py:888
+msgid "Path copied to clipboard."
+msgstr "路径已复制到剪贴板。"
+
+#: app/ui/components/table.py:824 app/ui/components/upload_queue.py:65
+msgid "Account or storage changed. Reload this page."
+msgstr "账号或存储已变更，请刷新页面。"
+
+#: app/ui/components/table.py:912
 msgid ""
 "Please enter the name of the new directory.\n"
 "\n"
@@ -1018,186 +1339,324 @@ msgstr ""
 "\n"
 "可以使用 `/` 创建多级目录，例如 `parent/child`。"
 
-#: app/ui/components/table.py:561
+#: app/ui/components/table.py:915
 msgid "Directory Name"
 msgstr "目录名称"
 
-#: app/ui/components/table.py:576
+#: app/ui/components/table.py:930
 msgid "A directory with the same name already exists. Please choose another name."
 msgstr "同名目录已存在，请尝试其他名称。"
 
-#: app/ui/components/table.py:584
+#: app/ui/components/table.py:938
 #, python-brace-format
 msgid "Failed to create new directory: {error}"
 msgstr "创建新目录失败：{error}"
 
-#: app/ui/components/table.py:590
+#: app/ui/components/table.py:944
 #, python-brace-format
 msgid "New directory created successfully: {path}"
 msgstr "新目录创建成功：{path}"
 
-#: app/ui/components/table.py:606
-msgid "Upload in Progress"
-msgstr "上传中"
+#: app/ui/components/table.py:985 app/ui/components/upload_queue.py:76
+#: app/ui/pages/console.py:721
+msgid "Done"
+msgstr "完成"
 
-#: app/ui/components/table.py:608
-msgid "Are you sure you want to cancel? This will stop the ongoing upload."
-msgstr "确定要取消吗？这将中止当前的上传任务。"
+#: app/ui/components/table.py:985 app/ui/pages/console.py:693
+msgid "Batch select"
+msgstr "批量选择"
 
-#: app/ui/components/table.py:631
-#, python-brace-format
-msgid "Storage quota exceeded. Remaining: {remaining}"
-msgstr "已超出存储配额。剩余：{remaining}"
-
-#: app/ui/components/table.py:640
-#, python-brace-format
-msgid "Skipped invalid upload path '{path}': {message}"
-msgstr "已跳过无效的上传路径“{path}”：{message}"
-
-#: app/ui/components/table.py:649
-#, python-brace-format
-msgid "File Exists: {filename}"
-msgstr "文件已存在：{filename}"
-
-#: app/ui/components/table.py:650
-msgid "This file already exists. Do you want to overwrite it?"
-msgstr "该文件已存在，是否覆盖？"
-
-#: app/ui/components/table.py:655
-#, python-brace-format
-msgid "Cancelled overwrite: {filename}"
-msgstr "已取消覆盖：{filename}"
-
-#: app/ui/components/table.py:677 app/ui/pages/console.py:1131
-msgid "Multiple selection enabled"
-msgstr "已启用多选模式"
-
-#: app/ui/components/table.py:700 app/ui/components/table.py:728
-#: app/ui/components/table.py:764
+#: app/ui/components/table.py:997 app/ui/components/table.py:1027
+#: app/ui/components/table.py:1074
 msgid "Please select at least one file"
 msgstr "请至少选择一个文件"
 
-#: app/ui/components/table.py:704
+#: app/ui/components/table.py:1001
 msgid "Download Files"
 msgstr "下载文件"
 
-#: app/ui/components/table.py:706
+#: app/ui/components/table.py:1003
 msgid ""
 "You selected multiple items or a folder. They will be compressed into a "
 "**single tar.gz file** for download. Do you want to continue?"
 msgstr "您选择了多个项目或文件夹。它们将被打包为 **tar.gz 文件**供下载。是否继续？"
 
-#: app/ui/components/table.py:741
+#: app/ui/components/table.py:1040
 msgid ""
 "Cannot move items to the same folder. Please select a different "
 "destination."
 msgstr "无法将项目移动到原所在文件夹。请选择其他目标位置。"
 
-#: app/ui/components/table.py:755
+#: app/ui/components/table.py:1057
 #, python-brace-format
 msgid "Moved {count} items"
 msgstr "已移动 {count} 个项目"
 
-#: app/ui/components/table.py:768
+#: app/ui/components/table.py:1078
 #, python-brace-format
 msgid "Delete {count} items"
 msgstr "删除 {count} 个项目"
 
-#: app/ui/components/table.py:787
+#: app/ui/components/table.py:1094
 #, python-brace-format
 msgid "Deleted {count} items"
 msgstr "已删除 {count} 个项目"
 
-#: app/ui/components/table.py:819
-msgid "Missing path"
-msgstr "缺少路径"
-
-#: app/ui/components/table.py:837
+#: app/ui/components/table.py:1151
 msgid "Failed to get file metadata"
 msgstr "获取文件元数据失败"
 
-#: app/ui/components/table.py:881
+#: app/ui/components/table.py:1201
 #, python-brace-format
 msgid "Failed to open preview: {error}"
 msgstr "无法打开预览：{error}"
 
-#: app/ui/pages/account.py:77 app/ui/pages/account.py:205
+#: app/ui/components/upload_queue.py:20
+msgid "Minimize"
+msgstr "最小化"
+
+#: app/ui/components/upload_queue.py:21
+msgid "Transfers"
+msgstr "传输任务"
+
+#: app/ui/components/upload_queue.py:22
+msgid "Keep this page open. Reloading or leaving stops the queue."
+msgstr "请保持此页面打开，刷新或离开会中断队列。"
+
+#: app/ui/components/upload_queue.py:23
+msgid "Verifying parts and quota…"
+msgstr "正在校验分片和配额…"
+
+#: app/ui/components/upload_queue.py:24
+msgid "Merging parts…"
+msgstr "正在合并分片…"
+
+#: app/ui/components/upload_queue.py:25
+msgid "Upload files and folders"
+msgstr "上传文件和文件夹"
+
+#: app/ui/components/upload_queue.py:26
+msgid "Upload to"
+msgstr "保存到"
+
+#: app/ui/components/upload_queue.py:28
+msgid "Choose files"
+msgstr "选择文件"
+
+#: app/ui/components/upload_queue.py:29
+msgid "Choose folder"
+msgstr "选择文件夹"
+
+#: app/ui/components/upload_queue.py:30
+msgid "Drop files or folders here"
+msgstr "拖放文件或文件夹到这里"
+
+#: app/ui/components/upload_queue.py:32
+msgid "Folder selection keeps the folder name and skips empty folders."
+msgstr "选择文件夹时保留原目录结构，跳过空文件夹。"
+
+#: app/ui/components/upload_queue.py:34
+msgid "Folder selection is unavailable in this browser."
+msgstr "当前浏览器不支持选择文件夹。"
+
+#: app/ui/components/upload_queue.py:35
+msgid "Reading folder…"
+msgstr "正在读取文件夹…"
+
+#: app/ui/components/upload_queue.py:36
+msgid "Some items could not be read. Check the selection."
+msgstr "部分项目无法读取，请核对上传列表。"
+
+#: app/ui/components/upload_queue.py:37
+msgid "Hidden or duplicate items skipped"
+msgstr "已跳过隐藏或重复项"
+
+#: app/ui/components/upload_queue.py:38
+msgid "No files found in this folder."
+msgstr "文件夹中没有可上传的文件。"
+
+#: app/ui/components/upload_queue.py:39
+msgid "Items"
+msgstr "项目"
+
+#: app/ui/components/upload_queue.py:41
+msgid "Remove"
+msgstr "移除"
+
+#: app/ui/components/upload_queue.py:42
+msgid "Clear list"
+msgstr "清空列表"
+
+#: app/ui/components/upload_queue.py:43
+msgid "Start upload"
+msgstr "开始上传"
+
+#: app/ui/components/upload_queue.py:46
+msgid "Checking destination…"
+msgstr "正在检查目标位置…"
+
+#: app/ui/components/upload_queue.py:47
+msgid "Stop upload"
+msgstr "停止上传"
+
+#: app/ui/components/upload_queue.py:48
+msgid "Stop uploading? Saved items will be kept."
+msgstr "停止上传？已保存的项目会保留。"
+
+#: app/ui/components/upload_queue.py:49
+msgid "Retry unfinished"
+msgstr "重试未完成项"
+
+#: app/ui/components/upload_queue.py:50
+msgid "Waiting"
+msgstr "等待上传"
+
+#: app/ui/components/upload_queue.py:51
+msgid "Uploading"
+msgstr "上传中"
+
+#: app/ui/components/upload_queue.py:52
+msgid "Saving…"
+msgstr "正在保存…"
+
+#: app/ui/components/upload_queue.py:53
+msgid "Saved"
+msgstr "已保存"
+
+#: app/ui/components/upload_queue.py:54 app/ui/pages/console.py:98
+msgid "Failed"
+msgstr "失败"
+
+#: app/ui/components/upload_queue.py:55
+msgid "Cancelled"
+msgstr "已取消"
+
+#: app/ui/components/upload_queue.py:56
+msgid "Skipped existing file"
+msgstr "已跳过同名文件"
+
+#: app/ui/components/upload_queue.py:58
+msgid "Existing files are skipped. You can replace them after upload."
+msgstr "默认跳过同名文件，上传结束后可选择覆盖。"
+
+#: app/ui/components/upload_queue.py:60
+msgid "Replace skipped files"
+msgstr "覆盖同名文件"
+
+#: app/ui/components/upload_queue.py:62
+msgid "Overwrite all skipped files? Their current contents will be lost."
+msgstr "确认覆盖列表中所有已跳过的同名文件？原内容将丢失。"
+
+#: app/ui/components/upload_queue.py:64
+msgid "Sign in again, then reopen this page."
+msgstr "请重新登录后再打开此页面。"
+
+#: app/ui/components/upload_queue.py:66
+msgid "Invalid file or folder name."
+msgstr "文件名或文件夹名无效。"
+
+#: app/ui/components/upload_queue.py:67
+msgid "File size changed. Choose the file again."
+msgstr "文件大小有变化，请重新选择文件。"
+
+#: app/ui/components/upload_queue.py:68
+msgid "Not enough space. Remaining"
+msgstr "空间不足，剩余"
+
+#: app/ui/components/upload_queue.py:69
+msgid "Write permission denied."
+msgstr "没有写入权限。"
+
+#: app/ui/components/upload_queue.py:70
+msgid "A file and a folder cannot share this path."
+msgstr "文件与文件夹路径冲突。"
+
+#: app/ui/components/upload_queue.py:71
+msgid "Could not save. Check storage and retry."
+msgstr "保存失败，请检查存储后重试。"
+
+#: app/ui/components/upload_queue.py:73
+msgid "Upload interrupted. Check the destination before retrying."
+msgstr "上传中断，请核对目标目录后重试。"
+
+#: app/ui/components/upload_queue.py:75
+msgid "Request too large. Check the proxy limit."
+msgstr "请求过大，请检查代理限制。"
+
+#: app/ui/pages/account.py:73 app/ui/pages/account.py:201
 msgid "Passwords do not match."
 msgstr "两次输入的密码不一致。"
 
-#: app/ui/pages/account.py:99
+#: app/ui/pages/account.py:95
 msgid "Account created successfully"
 msgstr "账户创建成功"
 
-#: app/ui/pages/account.py:107 app/ui/pages/account.py:138
-#: app/ui/pages/login.py:141
+#: app/ui/pages/account.py:103 app/ui/pages/account.py:134
+#: app/ui/pages/login.py:193
 msgid "Create account"
 msgstr "创建账户"
 
-#: app/ui/pages/account.py:107
+#: app/ui/pages/account.py:103
 msgid "Register a new StarDrive account."
 msgstr "注册新的 StarDrive 账户。"
 
-#: app/ui/pages/account.py:111 app/ui/pages/account.py:176
-#: app/ui/pages/console.py:734 app/ui/pages/console.py:795
-#: app/ui/pages/console.py:862 app/ui/pages/login.py:109
+#: app/ui/pages/account.py:107 app/ui/pages/account.py:172
+#: app/ui/pages/console.py:729 app/ui/pages/console.py:809
+#: app/ui/pages/console.py:876 app/ui/pages/login.py:161
+#: app/ui/pages/setup.py:65
 msgid "Email"
 msgstr "电子邮箱"
 
-#: app/ui/pages/account.py:115 app/ui/pages/account.py:178
-#: app/ui/pages/login.py:113
-msgid "Invalid email address"
-msgstr "无效的邮箱地址"
-
-#: app/ui/pages/account.py:123 app/ui/pages/console.py:797
-#: app/ui/pages/login.py:124
+#: app/ui/pages/account.py:119 app/ui/pages/console.py:811
+#: app/ui/pages/login.py:176 app/ui/pages/setup.py:66
 msgid "Password"
 msgstr "密码"
 
-#: app/ui/pages/account.py:130 app/ui/pages/account.py:235
+#: app/ui/pages/account.py:126 app/ui/pages/account.py:231
+#: app/ui/pages/setup.py:67
 msgid "Confirm password"
 msgstr "确认密码"
 
-#: app/ui/pages/account.py:141 app/ui/pages/account.py:188
-#: app/ui/pages/account.py:246
+#: app/ui/pages/account.py:137 app/ui/pages/account.py:184
+#: app/ui/pages/account.py:242
 msgid "Back to sign in"
 msgstr "返回登录"
 
-#: app/ui/pages/account.py:163
+#: app/ui/pages/account.py:159
 msgid "Password reset email is not configured. Contact an administrator."
 msgstr "尚未配置密码重置邮件。请联系管理员。"
 
-#: app/ui/pages/account.py:167
+#: app/ui/pages/account.py:163
 msgid "If the account exists, a reset email has been sent."
 msgstr "如果该账户存在，重置邮件已发送。"
 
-#: app/ui/pages/account.py:171 app/ui/pages/account.py:243
-#: app/ui/pages/console.py:904 app/ui/pages/console.py:1001
+#: app/ui/pages/account.py:167 app/ui/pages/account.py:239
+#: app/ui/pages/console.py:922 app/ui/pages/console.py:1023
 msgid "Reset password"
 msgstr "重置密码"
 
-#: app/ui/pages/account.py:172
+#: app/ui/pages/account.py:168
 msgid "Enter your account email to receive a reset link."
 msgstr "输入您的账户邮箱以接收重置链接。"
 
-#: app/ui/pages/account.py:185
+#: app/ui/pages/account.py:181
 msgid "Send reset link"
 msgstr "发送重置链接"
 
-#: app/ui/pages/account.py:215
+#: app/ui/pages/account.py:211
 msgid "Password reset successfully"
 msgstr "密码重置成功"
 
-#: app/ui/pages/account.py:223
+#: app/ui/pages/account.py:219
 msgid "Set new password"
 msgstr "设置新密码"
 
-#: app/ui/pages/account.py:223
+#: app/ui/pages/account.py:219
 msgid "Choose a new password for your account."
 msgstr "为您的账户设置新密码。"
 
-#: app/ui/pages/account.py:227 app/ui/pages/console.py:845
-#: app/ui/pages/profile.py:106
+#: app/ui/pages/account.py:223 app/ui/pages/console.py:859
+#: app/ui/pages/login.py:66 app/ui/pages/profile.py:102
 msgid "New password"
 msgstr "新密码"
 
@@ -1215,81 +1674,69 @@ msgstr "否"
 msgid "Passed"
 msgstr "通过"
 
-#: app/ui/pages/console.py:98
-msgid "Failed"
-msgstr "失败"
-
 #: app/ui/pages/console.py:125
 msgid "Unlimited"
 msgstr "无限制"
 
-#: app/ui/pages/console.py:158 app/ui/pages/console.py:225
+#: app/ui/pages/console.py:156 app/ui/pages/console.py:221
 msgid "Overview"
 msgstr "概览"
 
-#: app/ui/pages/console.py:159 app/ui/pages/console.py:244
+#: app/ui/pages/console.py:157 app/ui/pages/console.py:242
 msgid "Appearance"
 msgstr "外观"
 
-#: app/ui/pages/console.py:160 app/ui/pages/console.py:348
+#: app/ui/pages/console.py:158 app/ui/pages/console.py:352
 msgid "Storage backend"
 msgstr "存储后端"
 
-#: app/ui/pages/console.py:161 app/ui/pages/console.py:662
+#: app/ui/pages/console.py:159 app/ui/pages/console.py:645
 msgid "User management"
 msgstr "用户管理"
 
-#: app/ui/pages/console.py:162 app/ui/pages/console.py:1141
+#: app/ui/pages/console.py:160 app/ui/pages/console.py:1177
 msgid "System status"
 msgstr "系统状态"
 
-#: app/ui/pages/console.py:163 app/ui/pages/console.py:1171
+#: app/ui/pages/console.py:161 app/ui/pages/console.py:1207
 msgid "Developer tools"
 msgstr "开发工具"
 
-#: app/ui/pages/console.py:228
+#: app/ui/pages/console.py:225
 msgid "Active storage"
 msgstr "当前存储"
 
-#: app/storage/drivers/aliyun_oss/provider.py:14
-msgid "Testing reads bucket information. Use a trusted endpoint."
-msgstr "测试会读取存储桶信息。请使用可信的访问端点。"
-
-#: app/ui/pages/console.py:413 app/ui/pages/console.py:582
-msgid "Storage driver unavailable. Check the installed dependencies."
-msgstr "存储驱动不可用，请检查已安装的依赖。"
-
-#: app/ui/pages/console.py:229 app/ui/pages/console.py:418
+#: app/ui/pages/console.py:227 app/ui/pages/console.py:432
 msgid "Backend type"
 msgstr "后端类型"
 
-#: app/ui/pages/console.py:230
+#: app/ui/pages/console.py:228
 msgid "Local root"
 msgstr "本地根目录"
 
-#: app/ui/pages/console.py:232
+#: app/ui/pages/console.py:230
 msgid "Service settings"
 msgstr "服务设置"
 
-#: app/ui/pages/console.py:233
+#: app/ui/pages/console.py:231
 msgid "Service URL"
 msgstr "服务 URL"
 
-#: app/ui/pages/console.py:238
+#: app/ui/pages/console.py:236
 msgid ""
 "Storage switching changes which backend is displayed and used. It does "
 "not migrate or merge files."
 msgstr "切换存储会改变文件浏览器显示和使用的后端，不会迁移或合并文件。"
 
-#: app/ui/pages/console.py:245
+#: app/ui/pages/console.py:243
 msgid "Choose the appearance theme for this StarDrive instance."
 msgstr "选择此 StarDrive 实例使用的外观主题。"
 
-#: app/ui/pages/console.py:252
+#: app/ui/pages/console.py:250
 msgid "Custom"
 msgstr "自定义"
 
-#: app/ui/pages/console.py:258
+#: app/ui/pages/console.py:256
 msgid "Theme"
 msgstr "主题"
 
@@ -1345,432 +1792,400 @@ msgstr "主题已保存。刷新页面后所有界面元素都会更新。"
 msgid "Save theme"
 msgstr "保存主题"
 
-#: app/ui/pages/console.py:351
+#: app/ui/pages/console.py:355
 msgid ""
 "Manage backend profiles. Activating a profile switches the whole file "
 "browser view to that backend."
 msgstr "管理后端配置。启用某个配置后，整个文件浏览器视图都会切换到该后端。"
 
-#: app/ui/pages/console.py:356
+#: app/ui/pages/console.py:360
 msgid "New profile"
 msgstr "新建配置"
 
-#: app/ui/pages/console.py:357
-msgid "Refresh"
-msgstr "刷新"
-
-#: app/ui/pages/console.py:362 app/ui/pages/console.py:588
+#: app/ui/pages/console.py:368 app/ui/pages/console.py:567
 msgid "Backend"
 msgstr "后端"
 
-#: app/ui/pages/console.py:363 app/ui/pages/console.py:589
-#: app/ui/pages/console.py:735 app/ui/pages/console.py:807
-#: app/ui/pages/console.py:863
+#: app/ui/pages/console.py:369 app/ui/pages/console.py:568
+#: app/ui/pages/console.py:730 app/ui/pages/console.py:821
+#: app/ui/pages/console.py:877
 msgid "Active"
 msgstr "启用"
 
-#: app/ui/pages/console.py:364 app/ui/pages/console.py:590
+#: app/ui/pages/console.py:370 app/ui/pages/console.py:569
 msgid "Secret"
 msgstr "密钥"
 
-#: app/ui/pages/console.py:365 app/ui/pages/console.py:591
+#: app/ui/pages/console.py:371 app/ui/pages/console.py:570
 msgid "Last Tested"
 msgstr "上次测试"
 
-#: app/ui/pages/console.py:366 app/ui/pages/console.py:592
+#: app/ui/pages/console.py:372 app/ui/pages/console.py:571
 msgid "Test Result"
 msgstr "测试结果"
 
-#: app/ui/pages/console.py:387
+#: app/ui/pages/console.py:393 app/ui/pages/console.py:394
 msgid "Show storage profile information"
 msgstr "显示存储配置信息"
 
-#: app/ui/pages/console.py:406
+#: app/ui/pages/console.py:413 app/ui/pages/console.py:582
+msgid "Storage driver unavailable. Check the installed dependencies."
+msgstr "存储驱动不可用，请检查已安装的依赖。"
+
+#: app/ui/pages/console.py:420
 msgid "Edit storage profile"
 msgstr "编辑存储配置"
 
-#: app/ui/pages/console.py:406
+#: app/ui/pages/console.py:420
 msgid "New storage profile"
 msgstr "新建存储配置"
 
-#: app/ui/pages/console.py:410
+#: app/ui/pages/console.py:424
 msgid "Profile name"
 msgstr "配置名称"
 
-#: app/storage/drivers/local/provider.py:33
-msgid "Local storage"
-msgstr "本地存储"
-
-#: app/storage/drivers/aliyun_oss/provider.py:13
-msgid "Aliyun OSS"
-msgstr "阿里云 OSS"
-
-#: app/storage/drivers/local/provider.py:34
-msgid "Local storage is server-managed and read-only here."
-msgstr "本地存储由服务器管理，此处只读。"
-
-#: app/storage/drivers/local/provider.py:38
-msgid "Local root path"
-msgstr "本地根路径"
-
-#: app/ui/pages/console.py:437
-msgid "OSS region"
-msgstr "OSS 区域"
-
-#: app/ui/pages/console.py:440
-msgid "OSS endpoint"
-msgstr "OSS 终端节点"
-
-#: app/ui/pages/console.py:443
-msgid "OSS bucket"
-msgstr "OSS 存储桶"
-
-#: app/storage/drivers/aliyun_oss/provider.py:19
-#: app/storage/drivers/s3/provider.py:27
-msgid "AccessKey ID"
-msgstr "AccessKey ID"
-
-#: app/storage/drivers/aliyun_oss/provider.py:22
-#: app/storage/drivers/s3/provider.py:31
-msgid "AccessKey Secret"
-msgstr "AccessKey Secret"
-
-#: app/ui/components/storage_form.py:38
-msgid "Leave empty to keep the saved secret"
-msgstr "留空以保留已保存的密钥"
-
-#: app/storage/drivers/aliyun_oss/provider.py:26
-#: app/storage/drivers/s3/provider.py:35
-msgid "Object prefix"
-msgstr "对象前缀"
-
-#: app/ui/pages/console.py:501
+#: app/ui/pages/console.py:473
 msgid "Storage profile saved."
 msgstr "存储配置已保存。"
 
-#: app/ui/pages/console.py:509
+#: app/ui/pages/console.py:481
 msgid "Test draft"
 msgstr "测试草稿"
 
-#: app/ui/pages/console.py:510
+#: app/ui/pages/console.py:482
 msgid "Save profile"
 msgstr "保存配置"
 
-#: app/ui/pages/console.py:526
+#: app/ui/pages/console.py:503
 msgid "This profile is already active."
 msgstr "该配置已启用。"
 
-#: app/ui/pages/console.py:529
+#: app/ui/pages/console.py:506
 msgid "Activate storage profile"
 msgstr "启用存储配置"
 
-#: app/ui/pages/console.py:531
+#: app/ui/pages/console.py:508
 msgid ""
 "Switching storage changes the whole file browser view. Existing files are"
 " not migrated or merged. Continue?"
 msgstr "切换存储会改变整个文件浏览器视图。现有文件不会被迁移或合并。是否继续？"
 
-#: app/ui/pages/console.py:542
+#: app/ui/pages/console.py:519
 msgid "Storage profile activated."
 msgstr "存储配置已启用。"
 
-#: app/ui/pages/console.py:550
+#: app/ui/pages/console.py:528
 #, python-brace-format
 msgid ""
 "Delete active storage profile **`{name}`**? Files are preserved, but the "
 "active backend will switch before deletion."
 msgstr "删除当前启用的存储配置 **`{name}`**？文件会保留，但删除前会先切换当前后端。"
 
-#: app/ui/pages/console.py:555
+#: app/ui/pages/console.py:533
 #, python-brace-format
 msgid "Replacement profile: {name}"
 msgstr "替代配置：{name}"
 
-#: app/ui/pages/console.py:559
+#: app/ui/pages/console.py:537
 #, python-brace-format
 msgid "Delete storage profile **`{name}`**? Files are preserved."
 msgstr "删除存储配置 **`{name}`**？文件会保留。"
 
-#: app/ui/pages/console.py:562
+#: app/ui/pages/console.py:540
 msgid "Delete storage profile"
 msgstr "删除存储配置"
 
-#: app/ui/pages/console.py:573
+#: app/ui/pages/console.py:551
 msgid "Storage profile deleted."
 msgstr "存储配置已删除。"
 
-#: app/ui/pages/console.py:579
+#: app/ui/pages/console.py:558
 msgid "Storage profile information"
 msgstr "存储配置信息"
 
-#: app/ui/pages/console.py:593
+#: app/ui/pages/console.py:572
 msgid "Test Message"
 msgstr "测试消息"
 
-#: app/ui/pages/console.py:603
+#: app/ui/pages/console.py:586
 msgid "Public configuration"
 msgstr "公开配置"
 
-#: app/ui/pages/console.py:632
+#: app/ui/pages/console.py:615
 msgid "Edit"
 msgstr "编辑"
 
-#: app/ui/pages/console.py:633
+#: app/ui/pages/console.py:616
 msgid "Test"
 msgstr "测试"
 
-#: app/ui/pages/console.py:635
+#: app/ui/pages/console.py:618
 msgid "Activate"
 msgstr "启用"
 
-#: app/ui/pages/console.py:665
+#: app/ui/pages/console.py:649
+msgid ""
+"Before removing an administrator, enable and grant admin access to "
+"another non-deleted account."
+msgstr "移除管理员前，请先启用另一名未删除的账户并授予管理员权限。"
+
+#: app/ui/pages/console.py:654
 msgid "Allow registration"
 msgstr "允许注册"
 
-#: app/ui/pages/console.py:671
+#: app/ui/pages/console.py:660
 msgid "Registration setting saved."
 msgstr "注册设置已保存。"
 
-#: app/ui/pages/console.py:677
+#: app/ui/pages/console.py:666
 msgid "Search users"
 msgstr "搜索用户"
 
-#: app/ui/pages/console.py:681
+#: app/ui/pages/console.py:670
 msgid "Show deleted users"
 msgstr "显示已删除用户"
 
-#: app/ui/pages/console.py:690 app/ui/pages/console.py:793
-#: app/ui/pages/console.py:812
+#: app/ui/pages/console.py:679 app/ui/pages/console.py:807
+#: app/ui/pages/console.py:826
 msgid "Create user"
 msgstr "创建用户"
 
-#: app/ui/pages/console.py:695
+#: app/ui/pages/console.py:687
 msgid "Previous"
 msgstr "上一页"
 
-#: app/ui/pages/console.py:696
+#: app/ui/pages/console.py:689
 msgid "Next"
 msgstr "下一页"
 
-#: app/ui/pages/console.py:698
-msgid "Batch select"
-msgstr "批量选择"
-
-#: app/ui/pages/console.py:705
+#: app/ui/pages/console.py:700
 msgid "Enable selected"
 msgstr "启用所选"
 
-#: app/ui/pages/console.py:710
+#: app/ui/pages/console.py:705
 msgid "Disable selected"
 msgstr "禁用所选"
 
-#: app/ui/pages/console.py:715 app/ui/pages/console.py:1007
-#: app/ui/pages/console.py:1071
+#: app/ui/pages/console.py:710 app/ui/pages/console.py:1029
+#: app/ui/pages/console.py:1100
 msgid "Revoke sessions"
 msgstr "撤销会话"
 
-#: app/ui/pages/console.py:726
-msgid "Done"
-msgstr "完成"
-
-#: app/ui/pages/console.py:736 app/ui/pages/console.py:808
-#: app/ui/pages/console.py:864
+#: app/ui/pages/console.py:731 app/ui/pages/console.py:822
+#: app/ui/pages/console.py:878
 msgid "Admin"
 msgstr "管理员"
 
-#: app/ui/pages/console.py:737 app/ui/pages/console.py:865
+#: app/ui/pages/console.py:732 app/ui/pages/console.py:879
 msgid "Quota"
 msgstr "配额"
 
-#: app/ui/pages/console.py:738 app/ui/pages/console.py:866
+#: app/ui/pages/console.py:733 app/ui/pages/console.py:880
 msgid "Used"
 msgstr "已使用"
 
-#: app/ui/pages/console.py:739 app/ui/pages/console.py:868
+#: app/ui/pages/console.py:734 app/ui/pages/console.py:882
 msgid "Deleted"
 msgstr "已删除"
 
-#: app/ui/pages/console.py:761
+#: app/ui/pages/console.py:756 app/ui/pages/console.py:757
 msgid "Show user information"
 msgstr "显示用户信息"
 
-#: app/ui/pages/console.py:784
+#: app/ui/pages/console.py:780
 #, python-brace-format
 msgid "Users {start}-{end} of {total}"
 msgstr "用户 {start}-{end} / 共 {total}"
 
-#: app/ui/pages/console.py:802 app/ui/pages/console.py:927
+#: app/ui/pages/console.py:800
+msgid ""
+"Could not refresh users. Click Done if needed, then Search to reload "
+"current account states."
+msgstr "无法刷新用户列表。请按需点击“完成”，再点击“搜索”重新加载账户当前状态。"
+
+#: app/ui/pages/console.py:816 app/ui/pages/console.py:945
 msgid "Quota GiB"
 msgstr "配额（GiB）"
 
-#: app/ui/pages/console.py:840
+#: app/ui/pages/console.py:854
 msgid "User created successfully."
 msgstr "用户创建成功。"
 
-#: app/ui/pages/console.py:854
+#: app/ui/pages/console.py:868
 msgid "User information"
 msgstr "用户信息"
 
-#: app/ui/pages/console.py:885
+#: app/ui/pages/console.py:901
 msgid "User status updated."
 msgstr "用户状态已更新。"
 
-#: app/ui/pages/console.py:898
+#: app/ui/pages/console.py:916
 msgid "User role updated."
 msgstr "用户角色已更新。"
 
-#: app/ui/pages/console.py:905
+#: app/ui/pages/console.py:923
 #, python-brace-format
 msgid "Generate a new random password for {email}?"
 msgstr "要为 {email} 生成新的随机密码吗？"
 
-#: app/ui/pages/console.py:923 app/ui/pages/console.py:1005
+#: app/ui/pages/console.py:941 app/ui/pages/console.py:1027
 msgid "Set quota"
 msgstr "设置配额"
 
-#: app/ui/pages/console.py:940
+#: app/ui/pages/console.py:958
 msgid "Save"
 msgstr "保存"
 
-#: app/ui/pages/console.py:955
+#: app/ui/pages/console.py:973
 msgid "Quota updated."
 msgstr "配额已更新。"
 
-#: app/ui/pages/console.py:965
+#: app/ui/pages/console.py:983
 msgid "User sessions revoked."
 msgstr "用户会话已撤销。"
 
-#: app/ui/pages/console.py:971
+#: app/ui/pages/console.py:989
 msgid "Delete user"
 msgstr "删除用户"
 
-#: app/ui/pages/console.py:972
+#: app/ui/pages/console.py:990
 #, python-brace-format
 msgid "Soft delete {email}? Files are preserved."
 msgstr "要软删除 {email} 吗？文件会保留。"
 
-#: app/ui/pages/console.py:984
+#: app/ui/pages/console.py:1004
 msgid "User deleted."
 msgstr "用户已删除。"
 
-#: app/ui/pages/console.py:991
+#: app/ui/pages/console.py:1013
 msgid "Enable/Disable"
 msgstr "启用/禁用"
 
-#: app/ui/pages/console.py:996
+#: app/ui/pages/console.py:1018
 msgid "Toggle admin"
 msgstr "切换管理员权限"
 
-#: app/ui/pages/console.py:1042 app/ui/pages/console.py:1068
-#: app/ui/pages/console.py:1096
+#: app/ui/pages/console.py:1064 app/ui/pages/console.py:1097
+#: app/ui/pages/console.py:1125
 msgid "Please select at least one active user."
 msgstr "请至少选择一个未删除用户。"
 
-#: app/ui/pages/console.py:1045
+#: app/ui/pages/console.py:1067
 msgid "Update user status"
 msgstr "更新用户状态"
 
-#: app/ui/pages/console.py:1047
+#: app/ui/pages/console.py:1069
 #, python-brace-format
 msgid "Update {count} selected users?"
 msgstr "更新选中的 {count} 个用户？"
 
-#: app/ui/pages/console.py:1062
+#: app/ui/pages/console.py:1086
 #, python-brace-format
 msgid "Updated {count} users."
 msgstr "已更新 {count} 个用户。"
 
-#: app/ui/pages/console.py:1073
+#: app/ui/pages/console.py:1090 app/ui/pages/console.py:1153
+#, python-brace-format
+msgid ""
+"Succeeded: {success}; failed: {failed}. The list shows current account "
+"states."
+msgstr "成功：{success}；失败：{failed}。列表已显示账户当前状态。"
+
+#: app/ui/pages/console.py:1102
 #, python-brace-format
 msgid "Revoke sessions for {count} selected users?"
 msgstr "撤销选中的 {count} 个用户的会话？"
 
-#: app/ui/pages/console.py:1090
+#: app/ui/pages/console.py:1119
 #, python-brace-format
 msgid "Revoked sessions for {count} users."
 msgstr "已撤销 {count} 个用户的会话。"
 
-#: app/ui/pages/console.py:1099
+#: app/ui/pages/console.py:1128
 msgid "Delete users"
 msgstr "删除用户"
 
-#: app/ui/pages/console.py:1101
+#: app/ui/pages/console.py:1130
 #, python-brace-format
 msgid "Soft delete {count} selected users? Files are preserved."
 msgstr "软删除选中的 {count} 个用户？文件会保留。"
 
-#: app/ui/pages/console.py:1118
+#: app/ui/pages/console.py:1149
 #, python-brace-format
 msgid "Deleted {count} users."
 msgstr "已删除 {count} 个用户。"
 
-#: app/ui/pages/console.py:1143
+#: app/ui/pages/console.py:1167
+msgid "Multiple selection enabled"
+msgstr "已启用多选模式"
+
+#: app/ui/pages/console.py:1179
 msgid "CPU usage"
 msgstr "CPU 使用率"
 
-#: app/ui/pages/console.py:1144
+#: app/ui/pages/console.py:1180
 msgid "Memory usage"
 msgstr "内存使用率"
 
-#: app/ui/pages/console.py:1145
+#: app/ui/pages/console.py:1181
 msgid "Disk usage"
 msgstr "磁盘使用率"
 
-#: app/ui/pages/console.py:1146
+#: app/ui/pages/console.py:1182
 msgid "Application memory"
 msgstr "应用内存"
 
-#: app/ui/pages/console.py:1147
+#: app/ui/pages/console.py:1183
 msgid "Load average"
 msgstr "负载平均值"
 
-#: app/ui/pages/console.py:1172
+#: app/ui/pages/console.py:1208
 msgid "These tools are intended for maintenance and debugging."
 msgstr "这些工具用于维护和调试。"
 
-#: app/ui/pages/console.py:1177
+#: app/ui/pages/console.py:1213
 msgid "Run garbage collection"
 msgstr "运行垃圾回收"
 
-#: app/ui/pages/console.py:1179
+#: app/ui/pages/console.py:1215
 msgid "Show object count"
 msgstr "显示对象引用计数"
 
-#: app/ui/pages/console.py:1181
+#: app/ui/pages/console.py:1217
 #, python-brace-format
 msgid "Object count: {count}"
 msgstr "对象引用计数：{count}"
 
-#: app/ui/pages/console.py:1184 app/ui/pages/console.py:1189
+#: app/ui/pages/console.py:1220 app/ui/pages/console.py:1225
 msgid "Reload app"
 msgstr "重启"
 
-#: app/ui/pages/console.py:1190
+#: app/ui/pages/console.py:1226
 msgid "This will restart the application. Continue?"
 msgstr "这将重启应用程序。是否继续？"
 
-#: app/ui/pages/console.py:1195
+#: app/ui/pages/console.py:1231
 #, python-brace-format
 msgid "Restarting {app_name}…"
 msgstr "正在重启 {app_name}…"
 
-#: app/ui/pages/console.py:1225
+#: app/ui/pages/console.py:1261
 msgid "NiceGUI storage editors"
 msgstr "NiceGUI 存储编辑器"
 
-#: app/ui/pages/console.py:1228
+#: app/ui/pages/console.py:1264
 msgid "Global storage"
 msgstr "全局存储"
 
-#: app/ui/pages/console.py:1234
+#: app/ui/pages/console.py:1270
 msgid "User storage"
 msgstr "用户存储"
 
-#: app/ui/pages/console.py:1240
+#: app/ui/pages/console.py:1276
 msgid "Client storage"
 msgstr "客户端存储"
 
-#: app/ui/pages/console.py:1246
+#: app/ui/pages/console.py:1282
 msgid "Browser storage"
 msgstr "浏览器存储"
 
@@ -1778,202 +2193,224 @@ msgstr "浏览器存储"
 msgid "Page not found"
 msgstr "页面未找到"
 
-#: app/ui/pages/error_page.py:56
+#: app/ui/pages/error_page.py:55
 #, python-brace-format
 msgid "Nothing to see here, but you are still in {app_name}."
 msgstr "这里没什么可看的，但您仍然在 {app_name}。"
 
-#: app/ui/pages/error_page.py:63 app/ui/pages/error_page.py:123
+#: app/ui/pages/error_page.py:62 app/ui/pages/error_page.py:121
 #, python-brace-format
 msgid "Request ID: `{request_id}`"
 msgstr "请求ID：`{request_id}`"
 
-#: app/ui/pages/error_page.py:68 app/ui/pages/error_page.py:136
+#: app/ui/pages/error_page.py:67 app/ui/pages/error_page.py:134
 msgid "Back"
 msgstr "返回"
 
-#: app/ui/pages/error_page.py:108
+#: app/ui/pages/error_page.py:106
 msgid "# 500 · Internal server error"
 msgstr "# 500 - 服务器内部错误"
 
-#: app/ui/pages/error_page.py:112
+#: app/ui/pages/error_page.py:110
 #, python-brace-format
 msgid "Something went wrong while {app_name} was processing your request."
 msgstr "{app_name} 在处理您的请求时出现了一些问题。"
 
-#: app/ui/pages/error_page.py:127
+#: app/ui/pages/error_page.py:125
 msgid "Please help us improve by reporting this issue on GitHub."
 msgstr "请在 GitHub 上报告此问题，帮助我们改进。"
 
-#: app/ui/pages/error_page.py:138
+#: app/ui/pages/error_page.py:136
 msgid "Report issue"
 msgstr "报告问题"
 
-#: app/ui/pages/login.py:52
-msgid "You are already signed in"
-msgstr "您已登录"
-
-#: app/ui/pages/login.py:68
-msgid "Sign in to your account"
-msgstr "登录您的帐户"
-
-#: app/ui/pages/login.py:85
-msgid "Account not found"
-msgstr "未找到帐户"
-
-#: app/ui/pages/login.py:88
-msgid "Signed in successfully"
-msgstr "登录成功"
-
-#: app/ui/pages/login.py:135
-msgid "Sign in"
-msgstr "登录"
-
-#: app/ui/pages/login.py:142
-msgid "Forgot password?"
-msgstr "忘记密码？"
-
-#: app/ui/pages/profile.py:42
-msgid "Account Information"
-msgstr "账户信息"
-
-#: app/ui/pages/profile.py:46
-msgid "ID"
-msgstr "ID"
-
-#: app/ui/pages/profile.py:51
-msgid "Username"
-msgstr "用户名"
-
-#: app/ui/pages/profile.py:58
-msgid "Preferences"
-msgstr "偏好设置"
-
-#: app/ui/pages/profile.py:64
-msgid "Language"
-msgstr "语言"
-
-#: app/ui/pages/profile.py:74
-msgid "Language unchanged"
-msgstr "语言保持不变"
-
-#: app/ui/pages/profile.py:78
-msgid "Language changed"
-msgstr "语言已更改"
-
-#: app/ui/pages/profile.py:87
-msgid "Save language"
-msgstr "保存语言"
-
-#: app/ui/pages/profile.py:96
-msgid "Security"
-msgstr "安全"
-
-#: app/ui/pages/profile.py:101
+#: app/ui/pages/login.py:63 app/ui/pages/profile.py:97
 msgid "Current password"
 msgstr "当前密码"
 
-#: app/ui/pages/profile.py:111
+#: app/ui/pages/login.py:69 app/ui/pages/profile.py:107
 msgid "Confirm new password"
 msgstr "重复新密码"
 
-#: app/ui/pages/profile.py:118
-msgid "Passwords do not match"
-msgstr "密码不匹配"
-
-#: app/ui/pages/profile.py:129
+#: app/ui/pages/login.py:87 app/ui/pages/profile.py:125
 msgid "Password changed successfully"
 msgstr "密码修改成功"
 
-#: app/ui/pages/profile.py:142
+#: app/ui/pages/login.py:91 app/ui/pages/profile.py:138
 msgid "Change password"
 msgstr "修改密码"
 
-#: app/ui/pages/profile.py:156
+#: app/ui/pages/login.py:104
+msgid "You are already signed in"
+msgstr "您已登录"
+
+#: app/ui/pages/login.py:116
+msgid "Sign in to your account"
+msgstr "登录您的帐户"
+
+#: app/ui/pages/login.py:133
+msgid "Account not found"
+msgstr "未找到帐户"
+
+#: app/ui/pages/login.py:140
+msgid "Signed in successfully"
+msgstr "登录成功"
+
+#: app/ui/pages/login.py:187
+msgid "Sign in"
+msgstr "登录"
+
+#: app/ui/pages/login.py:194
+msgid "Forgot password?"
+msgstr "忘记密码？"
+
+#: app/ui/pages/profile.py:41
+msgid "Account Information"
+msgstr "账户信息"
+
+#: app/ui/pages/profile.py:45
+msgid "ID"
+msgstr "ID"
+
+#: app/ui/pages/profile.py:50
+msgid "Username"
+msgstr "用户名"
+
+#: app/ui/pages/profile.py:57
+msgid "Preferences"
+msgstr "偏好设置"
+
+#: app/ui/pages/profile.py:65
+msgid "Language"
+msgstr "语言"
+
+#: app/ui/pages/profile.py:72
+msgid "Language unchanged"
+msgstr "语言保持不变"
+
+#: app/ui/pages/profile.py:76
+msgid "Language changed"
+msgstr "语言已更改"
+
+#: app/ui/pages/profile.py:85
+msgid "Save language"
+msgstr "保存语言"
+
+#: app/ui/pages/profile.py:94
+msgid "Security"
+msgstr "安全"
+
+#: app/ui/pages/profile.py:150
 msgid "Log out from this account"
 msgstr "退出此帐户"
 
-#: app/ui/pages/share.py:53 app/ui/pages/share.py:61
+#: app/ui/pages/setup.py:57
+msgid "Create the first administrator"
+msgstr "创建首任管理员"
+
+#: app/ui/pages/setup.py:64
+msgid "Setup credential"
+msgstr "安装凭据"
+
+#: app/ui/pages/setup.py:72
+msgid "Create administrator"
+msgstr "创建管理员"
+
+#: app/ui/pages/setup.py:74
+msgid ""
+"Use at least 8 characters with uppercase, lowercase, a digit and a "
+"special character; at most 72 UTF-8 bytes."
+msgstr "密码至少 8 个字符，须含大写字母、小写字母、数字及特殊字符，最多 72 个 UTF-8 字节。"
+
+#: app/ui/pages/setup.py:76
+msgid ""
+"Set STARDRIVE_APP_SETUP_TOKEN to a random credential of at least 32 "
+"characters in the deployment environment, then restart. Setup remains "
+"closed until configured."
+msgstr "请在部署环境中将 STARDRIVE_APP_SETUP_TOKEN 设置为至少 32 字符的随机凭据，然后重启。配置前首装保持关闭。"
+
+#: app/ui/pages/setup.py:125 app/ui/pages/setup.py:130
+#: app/ui/pages/setup.py:152
+msgid "Setup request rejected. Reload and try again."
+msgstr "安装请求被拒绝，请重新载入页面后重试。"
+
+#: app/ui/pages/setup.py:158
+msgid "Setup could not be saved. Reload and try again."
+msgstr "无法保存安装结果，请重新载入页面后重试。"
+
+#: app/ui/pages/share.py:54 app/ui/pages/share.py:62
 msgid "This share link is no longer available"
 msgstr "此分享链接已失效"
 
-#: app/ui/pages/share.py:54 app/ui/pages/share.py:62
+#: app/ui/pages/share.py:55 app/ui/pages/share.py:63
 msgid "It may have expired or the item was removed."
 msgstr "链接可能已过期，或者项目已被所有者移除。"
 
-#: app/ui/pages/share.py:76
+#: app/ui/pages/share.py:77
 msgid "Unknown"
 msgstr "未知"
 
-#: app/ui/pages/share.py:124
+#: app/ui/pages/share.py:125
 msgid "Calculate size"
 msgstr "计算大小"
 
-#: app/ui/pages/share.py:129
+#: app/ui/pages/share.py:130
 msgid "Empty folder"
 msgstr "空空如也"
 
-#: app/ui/pages/share.py:138
+#: app/ui/pages/share.py:139
 msgid "Calculating…"
 msgstr "正在计算…"
 
-#: app/ui/pages/share.py:154
+#: app/ui/pages/share.py:155
 msgid "Download folder"
 msgstr "下载目录"
 
-#: app/ui/pages/share.py:156
+#: app/ui/pages/share.py:157
 msgid "The folder will be compressed into a single archive before download."
 msgstr "该目录将在下载前被压缩成一个单独的压缩文件。"
 
-#: app/ui/pages/share.py:158
+#: app/ui/pages/share.py:159
 #, python-brace-format
 msgid " Continue downloading **{name}**?"
 msgstr " 继续下载 **{name}** 吗？"
 
-#: app/ui/pages/share.py:164
+#: app/ui/pages/share.py:165
 msgid "Download file"
 msgstr "下载文件"
 
-#: app/ui/pages/share.py:165
+#: app/ui/pages/share.py:166
 #, python-brace-format
 msgid "Continue downloading **{name}**?"
 msgstr "继续下载 **{name}** 吗？"
 
-#: app/ui/pages/share.py:205
+#: app/ui/pages/share.py:206
 msgid "Last accessed"
 msgstr "最后访问时间"
 
-#: app/ui/pages/share.py:209
+#: app/ui/pages/share.py:210
 msgid "Status updated"
 msgstr "状态更新时间"
 
-#: app/ui/pages/share.py:223
+#: app/ui/pages/share.py:224
 msgid "Shared by"
 msgstr "分享来自"
 
-#: app/ui/pages/share.py:224
+#: app/ui/pages/share.py:225
 msgid "Share ID"
 msgstr "分享ID"
 
-#: app/ui/pages/share.py:226
+#: app/ui/pages/share.py:227
 msgid "Shared on"
 msgstr "分享于"
 
-#: app/ui/pages/share.py:230
+#: app/ui/pages/share.py:231
 msgid "Expires on"
 msgstr "有效期至"
 
-#: app/ui/pages/share.py:240
+#: app/ui/pages/share.py:241
 msgid "Browse"
 msgstr "浏览"
-
-#: app/ui/pages/share_access.py:15
-msgid "Folder"
-msgstr "目录"
-
-#: app/ui/pages/share_access.py:15
-msgid "File"
-msgstr "文件"
 
 #: app/ui/pages/share_access.py:26
 msgid "Access code is required"
@@ -1987,184 +2424,28 @@ msgstr "无效的访问码"
 msgid "Access granted"
 msgstr "访问权限已授予"
 
-#: app/ui/pages/share_access.py:53
+#: app/ui/pages/share_access.py:49
 #, python-brace-format
 msgid "Access shared {item_type}"
 msgstr "允许访问共享{item_type}"
 
-#: app/ui/pages/share_access.py:57
+#: app/ui/pages/share_access.py:53
 msgid "Enter the access code to continue"
 msgstr "请输入访问码以继续"
 
-#: app/ui/pages/share_access.py:63
+#: app/ui/pages/share_access.py:61
 #, python-brace-format
 msgid "Name: {name}"
 msgstr "名称：{name}"
 
-#: app/ui/pages/share_access.py:66
+#: app/ui/pages/share_access.py:64
 #, python-brace-format
 msgid "Shared by {user}"
 msgstr "由 {user} 分享"
 
-#: app/ui/pages/share_access.py:86
+#: app/ui/pages/share_access.py:84
 msgid "Continue"
 msgstr "继续"
-
-#: app/ui/components/table.py:442
-msgid "Upload"
-msgstr "上传"
-
-#: app/ui/components/upload_queue.py:18
-msgid "Upload files and folders"
-msgstr "上传文件和文件夹"
-
-#: app/ui/components/upload_queue.py:19
-msgid "Upload to"
-msgstr "保存到"
-
-#: app/ui/components/upload_queue.py:21
-msgid "Choose files"
-msgstr "选择文件"
-
-#: app/ui/components/upload_queue.py:22
-msgid "Choose folder"
-msgstr "选择文件夹"
-
-#: app/ui/components/upload_queue.py:23
-msgid "Drop files or folders here"
-msgstr "拖放文件或文件夹到这里"
-
-#: app/ui/components/upload_queue.py:25
-msgid "Folder selection keeps the folder name and skips empty folders."
-msgstr "选择文件夹时保留原目录结构，跳过空文件夹。"
-
-#: app/ui/components/upload_queue.py:27
-msgid "Folder selection is unavailable in this browser."
-msgstr "当前浏览器不支持选择文件夹。"
-
-#: app/ui/components/upload_queue.py:28
-msgid "Reading folder…"
-msgstr "正在读取文件夹…"
-
-#: app/ui/components/upload_queue.py:29
-msgid "Some items could not be read. Check the selection."
-msgstr "部分项目无法读取，请核对上传列表。"
-
-#: app/ui/components/upload_queue.py:30
-msgid "Hidden or duplicate items skipped"
-msgstr "已跳过隐藏或重复项"
-
-#: app/ui/components/upload_queue.py:31
-msgid "No files found in this folder."
-msgstr "文件夹中没有可上传的文件。"
-
-#: app/ui/components/upload_queue.py:32
-msgid "Items"
-msgstr "项目"
-
-#: app/ui/components/upload_queue.py:34
-msgid "Remove"
-msgstr "移除"
-
-#: app/ui/components/upload_queue.py:35
-msgid "Clear list"
-msgstr "清空列表"
-
-#: app/ui/components/upload_queue.py:36
-msgid "Start upload"
-msgstr "开始上传"
-
-#: app/ui/components/upload_queue.py:39
-msgid "Checking destination…"
-msgstr "正在检查目标位置…"
-
-#: app/ui/components/upload_queue.py:40
-msgid "Stop upload"
-msgstr "停止上传"
-
-#: app/ui/components/upload_queue.py:41
-msgid "Stop uploading? Saved items will be kept."
-msgstr "停止上传？已保存的项目会保留。"
-
-#: app/ui/components/upload_queue.py:42
-msgid "Retry unfinished"
-msgstr "重试未完成项"
-
-#: app/ui/components/upload_queue.py:43
-msgid "Waiting"
-msgstr "等待上传"
-
-#: app/ui/components/upload_queue.py:44
-msgid "Uploading"
-msgstr "上传中"
-
-#: app/ui/components/upload_queue.py:45
-msgid "Saving…"
-msgstr "正在保存…"
-
-#: app/ui/components/upload_queue.py:46
-msgid "Saved"
-msgstr "已保存"
-
-#: app/ui/components/upload_queue.py:48
-msgid "Cancelled"
-msgstr "已取消"
-
-#: app/ui/components/upload_queue.py:49
-msgid "Skipped existing file"
-msgstr "已跳过同名文件"
-
-#: app/ui/components/upload_queue.py:51
-msgid "Existing files are skipped. You can replace them after upload."
-msgstr "默认跳过同名文件，上传结束后可选择覆盖。"
-
-#: app/ui/components/upload_queue.py:53
-msgid "Replace skipped files"
-msgstr "覆盖同名文件"
-
-#: app/ui/components/upload_queue.py:55
-msgid "Overwrite all skipped files? Their current contents will be lost."
-msgstr "确认覆盖列表中所有已跳过的同名文件？原内容将丢失。"
-
-#: app/ui/components/upload_queue.py:57
-msgid "Sign in again, then reopen this page."
-msgstr "请重新登录后再打开此页面。"
-
-#: app/ui/components/upload_queue.py:58
-msgid "Account or storage changed. Reload this page."
-msgstr "账号或存储已变更，请刷新页面。"
-
-#: app/ui/components/upload_queue.py:59
-msgid "Invalid file or folder name."
-msgstr "文件名或文件夹名无效。"
-
-#: app/ui/components/upload_queue.py:60
-msgid "File size changed. Choose the file again."
-msgstr "文件大小有变化，请重新选择文件。"
-
-#: app/ui/components/upload_queue.py:61
-msgid "Not enough space. Remaining"
-msgstr "空间不足，剩余"
-
-#: app/ui/components/upload_queue.py:62
-msgid "Write permission denied."
-msgstr "没有写入权限。"
-
-#: app/ui/components/upload_queue.py:63
-msgid "A file and a folder cannot share this path."
-msgstr "文件与文件夹路径冲突。"
-
-#: app/ui/components/upload_queue.py:64
-msgid "Could not save. Check storage and retry."
-msgstr "保存失败，请检查存储后重试。"
-
-#: app/ui/components/upload_queue.py:66
-msgid "Upload interrupted. Check the destination before retrying."
-msgstr "上传中断，请核对目标目录后重试。"
-
-#: app/ui/components/upload_queue.py:68
-msgid "Request too large. Check the proxy limit."
-msgstr "请求过大，请检查代理限制。"
 
 #~ msgid "EXP: {}"
 #~ msgstr "过期时间：{}"
@@ -2358,266 +2639,114 @@ msgstr "请求过大，请检查代理限制。"
 #~ msgid "Deleted users cannot be modified."
 #~ msgstr "已删除用户不能修改。"
 
-msgid "Search by file and folder name, including subdirectories of the current directory. To search elsewhere, navigate there first."
-msgstr "按文件和文件夹名称搜索，包含当前目录下的子目录；查找其他目录请先切换位置。"
+#~ msgid "Try searching in a different folder."
+#~ msgstr "请尝试在其他文件夹中搜索。"
 
-msgid "Filter names in this directory"
-msgstr "按名称筛选当前目录"
+#~ msgid "Current folder: **{path}**"
+#~ msgstr "当前目录：**{path}**"
 
-msgid "No matching names. Clear the filter to show all items."
-msgstr "没有匹配的名称。清空筛选可显示全部条目。"
+#~ msgid "Failed to convert this file for preview: {error}"
+#~ msgstr "无法转换此文件以供预览：{error}"
 
-msgid "Initial administrator: {email}. Temporary password: {password}"
-msgstr "初始管理员：{email}。临时密码：{password}"
+#~ msgid "unknown error"
+#~ msgstr "未知错误"
 
-msgid "Change your temporary password in the browser before signing in."
-msgstr "请先在浏览器中修改临时密码，再登录。"
+#~ msgid "File List"
+#~ msgstr "文件列表"
 
-msgid "Choose a password different from the temporary password."
-msgstr "请选择与临时密码不同的新密码。"
+#~ msgid "Upload files"
+#~ msgstr "上传文件"
 
-msgid "New password must not exceed 72 UTF-8 bytes."
-msgstr "新密码不得超过 72 个 UTF-8 字节。"
+#~ msgid "Create new directory"
+#~ msgstr "创建新目录"
 
-msgid "No startup terminal for the initial password. Use local administrator recovery."
-msgstr "启动时没有可用的交互终端，无法交付初始密码。请使用本机管理员恢复命令。"
+#~ msgid "Delete selected items"
+#~ msgstr "删除选定的项目"
 
-msgid "Preview file"
-msgstr "预览文件"
+#~ msgid "Download selected items"
+#~ msgstr "下载选定的项目"
 
-msgid "All items"
-msgstr "全部条目"
+#~ msgid "Move selected items"
+#~ msgstr "移动选定的项目"
 
-msgid "Files only"
-msgstr "仅文件"
+#~ msgid "Toggle batch actions"
+#~ msgstr "切换批量操作"
 
-msgid "Folders only"
-msgstr "仅文件夹"
+#~ msgid "Search in current directory"
+#~ msgstr "在当前目录中搜索"
 
-msgid "Entry type"
-msgstr "条目类型"
+#~ msgid "Show file information"
+#~ msgstr "显示文件信息"
 
-msgid "Reset filters"
-msgstr "重置筛选"
+#~ msgid "Enter Directory"
+#~ msgstr "进入目录"
 
-msgid "Matching items"
-msgstr "匹配"
+#~ msgid "Back to Parent Directory"
+#~ msgstr "返回上级目录"
 
-msgid "No items match the filters. Reset filters to show all items."
-msgstr "没有符合筛选条件的条目。重置筛选以显示全部条目。"
+#~ msgid ""
+#~ "Are you sure you want to download"
+#~ " **`{file_name}`**? To **delete**, **move**, "
+#~ "**rename** or **share** this file, "
+#~ "please use the **Information** button(i) "
+#~ "next to the file row."
+#~ msgstr ""
+#~ "您确定要下载文件**`{file_name}`**吗？要**删除**、**移动**、**重命名**或**共享**此文件，请使用文件行旁边的**信息**按钮"
+#~ " (i)。"
 
-msgid "Minimum size (MiB)"
-msgstr "最小值 (MiB)"
+#~ msgid "Upload in Progress"
+#~ msgstr "上传中"
 
-msgid "Maximum size (MiB)"
-msgstr "最大值 (MiB)"
+#~ msgid "Are you sure you want to cancel? This will stop the ongoing upload."
+#~ msgstr "确定要取消吗？这将中止当前的上传任务。"
 
-msgid "Minimum size must not exceed maximum size."
-msgstr "下限不能高于上限。"
+#~ msgid "Storage quota exceeded. Remaining: {remaining}"
+#~ msgstr "已超出存储配额。剩余：{remaining}"
 
-msgid "Enter a finite, non-negative size in MiB."
-msgstr "请输入以 MiB 为单位的有限非负大小。"
+#~ msgid "Skipped invalid upload path '{path}': {message}"
+#~ msgstr "已跳过无效的上传路径“{path}”：{message}"
 
-#: app/storage/drivers/aliyun_oss/backend.py:290
-msgid ""
-"OSS deletion could not be fully confirmed. Check the remaining files "
-"before retrying."
-msgstr "OSS 删除未能全部确认。请核对剩余文件后重试。"
+#~ msgid "File Exists: {filename}"
+#~ msgstr "文件已存在：{filename}"
 
-msgid "Operation may be partially complete. Check remaining source items and destination copies before retrying."
-msgstr "操作可能已部分完成。重试前请核对源位置的剩余条目和目标位置的副本。"
+#~ msgid "This file already exists. Do you want to overwrite it?"
+#~ msgstr "该文件已存在，是否覆盖？"
 
-#: app/ui/pages/setup.py app/services/user_service.py
-msgid "Create the first administrator"
-msgstr "创建首任管理员"
+#~ msgid "Cancelled overwrite: {filename}"
+#~ msgstr "已取消覆盖：{filename}"
 
-#: app/ui/pages/setup.py app/services/user_service.py
-msgid "Setup credential"
-msgstr "安装凭据"
+#~ msgid "Missing path"
+#~ msgstr "缺少路径"
 
-#: app/ui/pages/setup.py app/services/user_service.py
-msgid "Create administrator"
-msgstr "创建管理员"
+#~ msgid "OSS region"
+#~ msgstr "OSS 区域"
 
-#: app/ui/pages/setup.py app/services/user_service.py
-msgid "Use at least 8 characters with uppercase, lowercase, a digit and a special character; at most 72 UTF-8 bytes."
-msgstr "密码至少 8 个字符，须含大写字母、小写字母、数字及特殊字符，最多 72 个 UTF-8 字节。"
+#~ msgid "OSS endpoint"
+#~ msgstr "OSS 终端节点"
 
-#: app/ui/pages/setup.py app/services/user_service.py
-msgid "Set STARDRIVE_APP_SETUP_TOKEN to a random credential of at least 32 characters in the deployment environment, then restart. Setup remains closed until configured."
-msgstr "请在部署环境中将 STARDRIVE_APP_SETUP_TOKEN 设置为至少 32 字符的随机凭据，然后重启。配置前首装保持关闭。"
+#~ msgid "OSS bucket"
+#~ msgstr "OSS 存储桶"
 
-#: app/ui/pages/setup.py app/services/user_service.py
-msgid "Setup request rejected. Reload and try again."
-msgstr "安装请求被拒绝，请重新载入页面后重试。"
+#~ msgid ""
+#~ "Search by file and folder name, "
+#~ "including subdirectories of the current "
+#~ "directory. To search elsewhere, navigate "
+#~ "there first."
+#~ msgstr "按文件和文件夹名称搜索，包含当前目录下的子目录；查找其他目录请先切换位置。"
 
-#: app/ui/pages/setup.py app/services/user_service.py
-msgid "Setup could not be saved. Reload and try again."
-msgstr "无法保存安装结果，请重新载入页面后重试。"
+#~ msgid "Filter names in this directory"
+#~ msgstr "按名称筛选当前目录"
 
-#: app/ui/pages/setup.py app/services/user_service.py
-msgid "Setup is unavailable or the setup credential is invalid."
-msgstr "首装不可用或安装凭据无效。"
+#~ msgid "No matching names. Clear the filter to show all items."
+#~ msgstr "没有匹配的名称。清空筛选可显示全部条目。"
 
-#: app/ui/pages/setup.py app/services/user_service.py
-msgid "Initial setup is already complete."
-msgstr "首次安装已完成。"
-
-#: app/ui/components/dialog.py
-msgid "Retry search"
-msgstr "重试搜索"
+#~ msgid ""
+#~ "No startup terminal for the initial "
+#~ "password. Use local administrator recovery."
+#~ msgstr "启动时没有可用的交互终端，无法交付初始密码。请使用本机管理员恢复命令。"
 
-#: app/ui/components/dialog.py
-msgid "Searching…"
-msgstr "正在搜索…"
+#~ msgid "At least one active administrator must remain."
+#~ msgstr "必须保留至少一名已启用的管理员。"
 
-#: app/ui/components/dialog.py
-msgid "No matching results"
-msgstr "没有匹配的结果"
-
-#: app/ui/components/dialog.py
-msgid "Search failed. Retry to continue."
-msgstr "搜索失败，请重试以继续。"
-
-#: app/storage/drivers/aliyun_oss/provider.py:18
-#: app/storage/drivers/s3/provider.py:25
-msgid "Bucket"
-msgstr "存储桶"
-
-#: app/storage/drivers/aliyun_oss/provider.py:17
-#: app/storage/drivers/s3/provider.py:23
-msgid "Endpoint"
-msgstr "端点"
-
-#: app/storage/drivers/aliyun_oss/provider.py:16
-#: app/storage/drivers/s3/provider.py:21
-msgid "Region"
-msgstr "区域"
-
-#: app/storage/drivers/s3/provider.py:16
-msgid "S3 compatible"
-msgstr "S3 兼容存储"
-
-#: app/storage/drivers/s3/provider.py:18
-msgid ""
-"S3 tests write and delete a unique object under .stardrive-probes. "
-"Private HTTP/HTTPS endpoints are allowed; use only trusted destinations."
-msgstr "S3 测试会在 .stardrive-probes 下写入并删除唯一对象。支持私有 HTTP/HTTPS 端点，请仅使用可信目的地。"
-
-#: app/ui/components/table.py
-msgid "Navigate to ancestor directory"
-msgstr "跳转到祖先目录"
-
-#: app/ui/components/table.py
-msgid "Failed to load directory."
-msgstr "目录加载失败。"
-
-#: app/ui/components/table.py
-msgid "Updated on or after (YYYY-MM-DD)"
-msgstr "更新时间起始日（YYYY-MM-DD）"
-
-#: app/ui/components/table.py
-msgid "Updated on or before (YYYY-MM-DD)"
-msgstr "更新时间结束日（YYYY-MM-DD）"
-
-#: app/ui/components/table.py
-msgid "Start date must not exceed end date."
-msgstr "起始日期不能晚于结束日期。"
-
-#: app/ui/components/table.py
-msgid "Enter a valid date in YYYY-MM-DD format."
-msgstr "请输入 YYYY-MM-DD 格式的有效日期。"
-
-#: app/ui/components/dialog.py
-msgid "Zoom in"
-msgstr "放大"
-
-#: app/ui/components/dialog.py
-msgid "Zoom out"
-msgstr "缩小"
-
-#: app/ui/components/dialog.py
-msgid "Fit to window"
-msgstr "适应窗口"
-
-#: app/ui/components/dialog.py
-msgid "Enter fullscreen"
-msgstr "进入全屏"
-
-#: app/ui/components/dialog.py
-msgid "Exit fullscreen"
-msgstr "退出全屏"
-
-#: app/ui/components/dialog.py
-msgid "Fullscreen is unavailable or was denied"
-msgstr "无法使用全屏或全屏请求被拒绝"
-
-#: app/ui/components/dialog.py
-msgid "Line numbers"
-msgstr "行号"
-
-msgid "Line numbers are unavailable for this large preview."
-msgstr "此大型预览无法显示行号。"
-
-#: app/services/user_service.py
-msgid "At least one active administrator must remain."
-msgstr "必须保留至少一名已启用的管理员。"
-
-
-msgid "At least one active administrator must remain. First enable and grant admin access to another non-deleted account."
-msgstr "必须保留至少一名已启用的管理员。请先启用另一名未删除的账户并授予管理员权限。"
-
-
-msgid "Before removing an administrator, enable and grant admin access to another non-deleted account."
-msgstr "移除管理员前，请先启用另一名未删除的账户并授予管理员权限。"
-
-
-msgid "Succeeded: {success}; failed: {failed}. The list shows current account states."
-msgstr "成功：{success}；失败：{failed}。列表已显示账户当前状态。"
-
-#: app/ui/pages/console.py
-msgid "Could not refresh users. Click Done if needed, then Search to reload current account states."
-msgstr "无法刷新用户列表。请按需点击“完成”，再点击“搜索”重新加载账户当前状态。"
-
-#: app/ui/components/dialog.py
-msgid "Find in preview"
-msgstr "在预览中查找"
-
-#: app/ui/components/dialog.py
-msgid "Enter text to find."
-msgstr "输入要查找的文本。"
-
-#: app/ui/components/dialog.py
-msgid "No matches."
-msgstr "无匹配。"
-
-#: app/ui/components/dialog.py
-msgid "{current} of {total} matches"
-msgstr "第 {current} 项，共 {total} 项匹配"
-
-#: app/ui/components/dialog.py
-msgid "Previous match"
-msgstr "上一个匹配"
-
-#: app/ui/components/dialog.py
-msgid "Next match"
-msgstr "下一个匹配"
-
-#: app/ui/components/dialog.py
-msgid "Find searches only the loaded preview; matching is literal and case-sensitive (up to 1,000 characters)."
-msgstr "仅查找已加载的预览内容；区分大小写，按字面匹配（最多 1,000 个字符）。"
-
-msgid "My files"
-msgstr "我的文件"
-
-msgid "Filters"
-msgstr "筛选"
-
-msgid "Selected: {count}"
-msgstr "已选 {count} 项"
-
-msgid "Search subfolders"
-msgstr "含子目录搜索"
-
-msgid "Rows per page"
-msgstr "每页行数"
+#~ msgid "Search subfolders"
+#~ msgstr "含子目录搜索"

@@ -1,3 +1,4 @@
+import asyncio
 from pathlib import Path
 from typing import Annotated, Callable
 
@@ -92,8 +93,8 @@ async def index(
     ):
         size_ui = {"label": None, "btn": None}
 
-        file_info: FileMetadata | DirMetadata = file_manager.get_file_metadata(
-            validated_data.path
+        file_info: FileMetadata | DirMetadata = await asyncio.to_thread(
+            file_manager.get_file_metadata, validated_data.path
         )
         file_path = Path(file_info.path)
 

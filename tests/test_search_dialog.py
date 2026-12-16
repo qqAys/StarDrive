@@ -390,6 +390,8 @@ def test_file_browser_search_entry_releases_each_dialog(monkeypatch):
             client = container.client
             browser = SimpleNamespace(
                 file_manager=SimpleNamespace(search=AsyncMock(return_value=[])),
+                authorize=AsyncMock(return_value=True),
+                search_input=SimpleNamespace(value=""),
                 current_path=Path("/"),
                 refresh=AsyncMock(),
             )
@@ -468,9 +470,21 @@ def test_search_entry_disposes_before_result_navigation(monkeypatch, is_dir):
     from app.ui.components import table
 
     result = SimpleNamespace(path="/nested/match", is_dir=is_dir)
-    search = SimpleNamespace(open=AsyncMock(return_value=result), dispose=MagicMock())
+    search = SimpleNamespace(
+        open=AsyncMock(return_value=result),
+        preview_requested=False,
+        dispose=MagicMock(),
+    )
     monkeypatch.setattr(table, "SearchDialog", lambda *_: search)
-    browser = SimpleNamespace(file_manager=object(), current_path=Path("/"))
+    browser = SimpleNamespace(
+        browser_table=object(),
+        _open_metadata_by_path=AsyncMock(),
+        file_manager=object(),
+        authorize=AsyncMock(return_value=True),
+        search_input=SimpleNamespace(value=""),
+        reset_filters=AsyncMock(),
+        current_path=Path("/"),
+    )
 
     async def refresh():
         search.dispose.assert_called_once_with()
@@ -492,7 +506,12 @@ def test_search_entry_releases_dialog_when_open_fails(monkeypatch):
     )
     monkeypatch.setattr(table, "SearchDialog", lambda *_: search)
     browser = SimpleNamespace(
-        file_manager=object(), current_path=Path("/"), refresh=AsyncMock()
+        file_manager=object(),
+        authorize=AsyncMock(return_value=True),
+        search_input=SimpleNamespace(value=""),
+        reset_filters=AsyncMock(),
+        current_path=Path("/"),
+        refresh=AsyncMock(),
     )
     with pytest.raises(RuntimeError, match="synthetic open failure"):
         asyncio.run(

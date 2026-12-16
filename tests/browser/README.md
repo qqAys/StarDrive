@@ -10,7 +10,7 @@
 | --- | --- |
 | 首装与账号 | 创建管理员、登录后上传和下载，重启仍能登录。测试普通账号无法访问控制台。旧版数据库兼容与恢复另用副本。 |
 | 文件与搜索 | 准备超过一页的条目，包含 Unicode、零字节文件和重复命名的祖先目录。组合名称、类型、MiB 和日期区间，验证空结果、无效输入恢复、选择与分页、切换目录重置及深层导航。递归搜索验证换词、取消、失联与重试。 |
-| 预览与下载 | 操作眼睛按钮、键盘预览和双击下载。用长行、Unicode 和末尾换行验证行号与复制；在支持的浏览器检查全屏退出。多选下载后核对归档内容、空目录和摘要。 |
+| 预览与下载 | 操作眼睛按钮、键盘预览、双击预览和菜单下载。用长行、Unicode 和末尾换行验证行号与复制；在支持的浏览器检查全屏退出。多选下载后核对归档内容、空目录和摘要。 |
 | 分享与会话 | 用另一个浏览器会话验证分享访问码、范围、到期和撤销。账号切换后检查原页面与链接的访问边界，未披露的安全问题走[私下报告](../../SECURITY.md)。 |
 | 文件故障回退 | 用隔离样本中断覆盖上传，核对旧文件摘要和暂存清理；断开归档下载，验证可重试。用测试后端核对部分移动或删除失败后的源和目标。 |
 
@@ -24,10 +24,29 @@
 
 ### 文件页布局与触摸复验
 
-1. 用中英文界面分别登录，检查默认主题和 liqi。在 1440、390 和 320 像素宽度检查长文件名、零字节文件、含特殊字符的名称和空目录。确认预览和详情按钮在屏内，页脚不会遮挡快捷键，页面和文件列表没有横向溢出。
+1. 用中英文界面分别登录，检查默认主题和 liqi。在 1440、390 和 320 像素宽度检查长文件名、零字节文件、含特殊字符的名称和空目录。确认预览和更多操作按钮在屏内，页脚不会遮挡快捷键，页面和文件列表没有横向溢出。
 2. 展开筛选，输入反向大小区间，修正为 0 到 0 并收起，核对按钮计数和匹配项。输入无匹配名称，在空结果处重置。输入框中使用退格和空格，确认目录不变。打开含子目录搜索，验证首条结果可见。
 3. 轻触目录名进入，经过重复命名的多层目录后返回。进入批量选择，确认未选择时操作禁用，轻触目录时只更新选择，取消删除后文件仍在。退出多选后验证键盘预览、搜索和新建目录。
 4. 控制台切换栏目，窄屏检查高亮、表格宽度和详情入口。账户页检查语言与密码控件，短窗口下检查登录表单可以滚动到提交按钮。
+
+## 工作区专项
+
+先按下方步骤建立工具环境，另装采样用的 psutil。下列脚本从仓库根目录执行，每次传入不存在的新目录。脚本启动回环地址的应用和独立 SQLite，创建合成数据，输出截图与测量结果。输出目录含临时凭据、数据库和日志，分享时只取已检查的截图和统计 JSON。
+
+```sh
+tools="$STARDRIVE_BROWSER_TOOLS_PYTHON"
+uv pip install --python "$tools" psutil
+"$tools" -m playwright install webkit
+uv run --locked pybabel compile -d app/locales
+"$tools" tests/browser/workspace_acceptance.py "$browser_run/workspace"
+"$tools" tests/browser/workspace_operations.py "$browser_run/operations"
+"$tools" tests/browser/workspace_appearance.py "$browser_run/default"
+SD_THEME=custom "$tools" tests/browser/workspace_appearance.py "$browser_run/custom"
+SD_THEME=liqi SD_BROWSER=webkit "$tools" tests/browser/workspace_appearance.py "$browser_run/liqi"
+SD_LOOPS=100 "$tools" tests/browser/workspace_benchmark.py "$browser_run/measure"
+```
+
+对比历史版本时将基准脚本的绝对路径保留，在历史源码根目录准备同版本依赖、.venv 和翻译，执行同一脚本并使用新的输出位置。详见[工作区验收](../../docs/WORKSPACE.md)。WebKit 与触摸模拟不替代真机。
 
 ## Chromium 专项
 

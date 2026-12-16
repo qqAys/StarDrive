@@ -110,7 +110,9 @@ def create_storage_preview_url(
 
 
 @router.get("/" + preview_file_url_prefix + "/{jwt_token}")
-async def preview_file(jwt_token: str, request: Request):
+def preview_file(jwt_token: str, request: Request):
+    # FastAPI runs sync handlers in the thread pool. Metadata, streaming a remote
+    # source to disk and waiting for LibreOffice must not block the UI loop.
     payload = decode_token(jwt_token)
     if not payload:
         raise HTTPException(status_code=401, detail="Invalid preview token.")
@@ -155,7 +157,7 @@ async def preview_file(jwt_token: str, request: Request):
             except Exception as exc:
                 shutil.rmtree(temp_dir, ignore_errors=True)
                 raise HTTPException(
-                    status_code=422, detail=f"Office preview failed: {exc}"
+                    status_code=422, detail="Office preview failed."
                 ) from exc
             return FileResponse(
                 output,

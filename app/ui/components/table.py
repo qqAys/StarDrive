@@ -1,8 +1,6 @@
 import asyncio
-import time
-from functools import wraps
 from pathlib import Path
-from typing import Optional, Literal
+from typing import Optional
 
 from nicegui import ui, events, app
 from nicegui.events import GenericEventArguments
@@ -13,7 +11,6 @@ from app.schemas.file_schema import DirMetadata, FileMetadata, FileType, FileSou
 from app.security.guards import require_user
 from app.services.file_service import (
     StorageManager,
-    get_file_icon,
     generate_download_url,
     set_user_last_path,
     validate_filename,
@@ -28,7 +25,9 @@ from app.ui.components.browser_filters import (
 )
 from app.ui.components.button import custom_button
 from app.ui.components.clipboard import copy_to_clipboard
-from app.ui.components.download import download_file
+from app.ui.components.file_controls import FileControls
+from app.services.storage_config_service import storage_config
+from app import globals
 from app.ui.components.dialog import (
     ConfirmDialog,
     MoveDialog,
@@ -40,54 +39,17 @@ from app.ui.components.dialog import (
 from app.ui.components.notify import notify
 from app.ui.components.separator import breadcrumb_separator
 from app.ui.components.upload_queue import UploadQueue
-from app.ui.theme import theme
-from app.utils.platform import normalize_key
-from app.utils.size import bytes_to_human_readable
-from app.utils.time import timestamp_to_human_readable
-
-size_sort_js = """(a, b, rowA, rowB) => {
-    const isDirA = rowA.type === 'dir';
-    const isDirB = rowB.type === 'dir';
-
-    // Directories first
-    if (isDirA && !isDirB) return -1;
-    if (!isDirA && isDirB) return 1;
-
-    // Sort by raw_size
-    return rowA.raw_size - rowB.raw_size;
-}"""
-
-
-FILE_ICON_COLORS = {
-    "folder": "amber-8",
-    "picture_as_pdf": "red-6",
-    "image": "teal-6",
-    "table_chart": "green-7",
-    "folder_zip": "orange-7",
-    "audiotrack": "purple-5",
-    "movie": "pink-5",
-}
-
-
-def key_event_debounce(wait_time: float):
-    def decorator(func):
-        last_called = 0
-
-        @wraps(func)
-        async def wrapper(*args, **kwargs):
-            nonlocal last_called
-            now = time.time()
-            if now - last_called >= wait_time:
-                last_called = now
-                return await func(*args, **kwargs)
-            return None
-
-        return wrapper
-
-    return decorator
+from app.ui.components.directory_page import directory_page, list_directory, PAGE_SIZES
+from app.storage.common.io import finish_io
 
 
 class FileBrowserTable:
+    profile = None
+    controls = None
+    count_label: Optional[ui.label] = None
+    pending_display_metadata_path: Optional[str] = None
+    busy = False
+    action_pending = False
     filter_panel: ui.grid | None = None
     type_filter = "all"
     date_bounds = (None, None)
@@ -120,7 +82,6 @@ class FileBrowserTable:
         }
 
         self.is_select_mode = False
-        self.pending_display_metadata_path: Optional[str] = None
         self.filters_open = False
         self.search_input: Optional[ui.input] = None
         self.edit_button: Optional[ui.button] = None
@@ -131,13 +92,16 @@ class FileBrowserTable:
         self.upload_queue.on("finished", self.handle_upload_finished)
 
         self.has_dialog_open = False
-        self.keyboard_event_registered = False
+        self.profile = storage_config.current_profile
 
         self.footer_container = footer_container
         self._refresh_lock = asyncio.Lock()
         self._breadcrumb_generation = object()
 
-        self.file_list = []
+        self.browser_host = ui.element().classes("contents")
+        self.loading = ui.linear_progress().props("indeterminate").classes("w-full")
+        self.displayed_path = None
+        self.busy = False
         self.name_filter = ""
         self.directory_rows = []
 
@@ -145,30 +109,83 @@ class FileBrowserTable:
         if not get_user_last_path():
             set_user_last_path(self._current_path)
 
-        if not self.file_manager.exists(str(self.current_path)):
-            notify.error(_("Path does not exist. Navigating to home directory."))
-            self._current_path: Path = Path(initial_path)
-
         @ui.refreshable
         @require_user
         async def browser_content():
+            # Only the recovery controls belong to this refreshable. Keep the table mounted.
+            if not self.owner_matches():
+                return
+            path = self.current_path
+            token = self._breadcrumb_generation
+            changed = path != self.displayed_path
+            self.loading.set_visibility(True)
+            self.busy = True
+            if self.browser_table:
+                self.browser_table.props("loading inert")
             try:
-                self.file_list = self.file_manager.list_files(str(self.current_path))
+                if (
+                    self.displayed_path is None
+                    and path.parts
+                    and not await finish_io(self.file_manager.exists, str(path))
+                ):
+                    if token is not self._breadcrumb_generation:
+                        return
+                    notify.error(
+                        _("Path does not exist. Navigating to home directory.")
+                    )
+                    self.current_path = path = Path(initial_path)
+                rows = await finish_io(list_directory, self.file_manager, path)
             except Exception:
-                # refreshable has already deleted the previous navigation controls.
-                # Keep a recovery entry without presenting stale rows as current data.
-                self.file_list = []
+                if token is not self._breadcrumb_generation:
+                    return
                 self.directory_rows = []
+                self.browser_host.clear()
                 self.browser_table = None
                 self.footer_container.clear()
-                ui.label(_("Failed to load directory."))
-                custom_button(
-                    text=_("Home"),
-                    on_click=lambda: self.goto_func(Path(initial_path)),
-                    tooltip=_("Navigate to home directory"),
-                )
+                ui.label(_("Failed to load directory.")).props("role=alert")
+                with ui.row():
+                    ui.button(_("Retry"), icon="refresh", on_click=self.refresh).props(
+                        "flat no-caps"
+                    )
+                    custom_button(
+                        text=_("Home"),
+                        on_click=lambda: self.goto_func(Path(initial_path)),
+                        tooltip=_("Navigate to home directory"),
+                    )
                 return
+            finally:
+                self.busy = False
+                self.loading.set_visibility(False)
+                if self.browser_table:
+                    self.browser_table.props(remove="loading inert")
+            if token is not self._breadcrumb_generation or self.browser_host.is_deleted:
+                return
+            if not self.owner_matches():
+                return
+            self.directory_rows = rows
+            self.displayed_path = path
+            if self.browser_table is None:
+                with self.browser_host:
+                    mount()
+            else:
+                if changed or len(path.parts) > 3:
+                    self.path_bar.clear()
+                    with self.path_bar:
+                        self.render_path(Path(initial_path))
+                if changed:
+                    ui.run_javascript("window.scrollTo(0,0)")
+                    if self.is_select_mode:
+                        self.is_select_mode = False
+                        self.update_selection_mode()
+                    # reset_filters already sorts, paginates and publishes this snapshot.
+                    await self.reset_filters()
+                    return
+            self.browser_table.selected = []
+            self.show_page(
+                {**self.browser_table.pagination, **({"page": 1} if changed else {})}
+            )
 
+        def mount():
             columns = [
                 {
                     "name": "name",
@@ -200,7 +217,6 @@ class FileBrowserTable:
                     "label": _("Size"),
                     "field": "size",
                     "required": True,
-                    ":sort": size_sort_js,
                     "align": "right",
                     "style": "width: 0px",
                 },
@@ -226,9 +242,6 @@ class FileBrowserTable:
             if self.is_select_mode:
                 columns.remove(self.action_column)
 
-            if self.browser_table:
-                self.browser_table.clear()
-
             self.browser_table = (
                 ui.table(
                     columns=columns,
@@ -244,12 +257,13 @@ class FileBrowserTable:
                 .props("flat")
             )
 
-            self.browser_table.pagination = {
-                "sortBy": "type",
-                "descending": False,
-                "page": 1,
-                "rowsPerPage": 0 if len(self.file_list) < 50 else 15,
-            }
+            self.browser_table.props["rows-per-page-options"] = list(PAGE_SIZES)
+            self.browser_table.on(
+                "request",
+                self.request_page,
+                js_handler="event => emit(event.pagination)",
+            )
+            self.browser_table.on_select(self.validate_selection)
 
             no_matches = _(
                 "No items match the filters. Reset filters to show all items."
@@ -277,7 +291,7 @@ class FileBrowserTable:
                 f"""
                 <q-td :props="props">
                     <q-btn v-if="props.row.type === 'file'" icon="visibility" aria-label="{_("Preview file")}" @click.stop="$parent.$emit('preview', {{path: props.row.path}})" @dblclick.stop @keydown.stop @keyup.stop class="text-primary" flat dense><q-tooltip>{_("Preview file")}</q-tooltip></q-btn>
-                    <q-btn icon="info" aria-label="{_("Show file information")}" @keydown.stop @keyup.stop @dblclick.stop @click.stop="$parent.$emit('info', props.row)" class="text-primary" flat dense><q-tooltip>{_("Show file information")}</q-tooltip></q-btn>
+                    <q-btn class="sd-more" icon="more_horiz" aria-label="{_("More actions")}" aria-haspopup="true" @dblclick.stop flat dense><q-tooltip>{_("More actions")}</q-tooltip></q-btn>
                 </q-td>
             """,
             )
@@ -286,13 +300,13 @@ class FileBrowserTable:
                 "body-cell-name",
                 """
                 <q-td :props="props" class="sd-name">
-                  <div class="sd-entry">
+                  <div class="sd-entry" :data-path="props.row.path" :data-name="props.row.raw_name" :data-type="props.row.type">
                     <q-icon :name="props.row.icon" :color="props.row.icon_color" size="24px" />
                     <div class="sd-entry-text">
                       <button v-if="props.row.type === 'dir' && props.cols.some(c => c.name === 'action')"
                               type="button" @click.stop="$parent.$emit('folder', {name: props.row.raw_name})"
                               @dblclick.stop @keydown.stop @keyup.stop><b>{{ props.row.raw_name }}</b></button>
-                      <b v-else>{{ props.row.raw_name }}</b>
+                      <b v-else :title="props.row.raw_name" dir="auto">{{ props.row.raw_name }}</b>
                       <small><span v-if="props.row.type === 'file'">{{ props.row.size }} · </span>{{ props.row.updated_at }}</small>
                     </div>
                   </div>
@@ -300,73 +314,67 @@ class FileBrowserTable:
                 """,
             )
 
-            self.directory_rows = [
-                {
-                    "name": p.name,
-                    "icon": (icon := get_file_icon(p.type, p.extension)),
-                    "icon_color": FILE_ICON_COLORS.get(icon, "primary"),
-                    "raw_name": p.name,
-                    "type": p.type,
-                    "extension": p.extension if p.extension else "-",
-                    "path": p.path,
-                    "size": bytes_to_human_readable(p.size) if not p.is_dir else "—",
-                    "raw_size": p.size if not p.is_dir else -1,
-                    "metadata_size": p.size,
-                    "metadata_updated_at": p.custom_updated_at,
-                    "created_at": (
-                        timestamp_to_human_readable(p.created_at, self.user_timezone)
-                    ),
-                    "updated_at": (
-                        timestamp_to_human_readable(
-                            p.custom_updated_at, self.user_timezone
-                        )
-                    ),
-                }
-                for p in self.file_list
-            ]
-
-            self.browser_table.rows = self.filtered_rows()
-
-            self.footer_container.clear()
-            if self.browser_table.rows and not self.is_select_mode:
-                click_event = GenericEventArguments(
-                    sender=self.browser_table,
-                    args=[None, self.browser_table.rows[0], 0],
-                    client=app.storage.client,
-                )
-                await self.handle_row_click(click_event)
-
-            self.browser_table.on("row-click", self.handle_row_click)
+            self.controls = FileControls(self.browser_table, self.handle_command)
             self.browser_table.on("row-dblclick", self.handle_row_double_click)
 
             self.browser_table.on("folder", self.handle_folder_click)
-            self.browser_table.on("info", self.handle_info_button_click)
             self.browser_table.on("preview", self.handle_preview_button_click)
 
-            if not self.keyboard_event_registered:
-                ui.context.client.layout.on(
-                    "keydown",
-                    self.handle_keyboard_event,
-                    js_handler="""e => {
-                        if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey ||
-                            e.target.closest('input, textarea, button, a, select, [contenteditable], [role="button"], [role="checkbox"]') ||
-                            document.querySelector('.q-dialog, .q-menu') ||
-                            !['ArrowUp','ArrowDown','Enter','Backspace','Slash','Space'].includes(e.code)) return;
-                        e.preventDefault();
-                        emit({code: e.code});
-                    }""",
-                )
-                self.keyboard_event_registered = True
-
-            self.browser_table.update()
-
-            if self.pending_display_metadata_path is not None:
-                await self._open_metadata_by_path(self.pending_display_metadata_path)
-                self.pending_display_metadata_path = None
-
-            return self.browser_table
+            with self.footer_container:
+                with ui.row().classes("items-center gap-2"):
+                    for key, label in (
+                        ("↑ ↓", _("Move Selection")),
+                        ("Space", _("Quick Look")),
+                        ("F2", _("Rename")),
+                        ("/", _("Search")),
+                    ):
+                        ui.element("kbd").add_slot("default", key)
+                        ui.label(label)
 
         self.refresh_func = browser_content
+
+    def validate_selection(self, _event=None):
+        # Quasar selection events include rows supplied by the browser.
+        # Resolve to server rows before exposing them to any action.
+        table = self.browser_table
+        paths = dict.fromkeys(
+            r["path"]
+            for r in table.selected
+            if isinstance(r, dict) and isinstance(r.get("path"), str)
+        )
+        visible = {r["path"]: r for r in table.rows}
+        table.selected = [visible[path] for path in paths if path in visible]
+
+    def request_page(self, event):
+        if (
+            event.sender is not self.browser_table
+            or self.busy
+            or not isinstance(event.args, dict)
+        ):
+            return
+        self.browser_table.selected = []
+        self.show_page(event.args)
+
+    def show_page(self, requested):
+        table = self.browser_table
+        matches = self.filtered_rows()
+        if self.count_label is not None:
+            self.count_label.text = f"{len(matches)} / {len(self.directory_rows)}"
+        table.rows, table.pagination = directory_page(
+            matches,
+            requested,
+            self.user_timezone,
+            locate=self.pending_display_metadata_path,
+        )
+        self.validate_selection()
+        table.selected = [r for r in table.rows if r in table.selected]
+        if self.controls:
+            self.controls.props["revision"] += 1
+            if self.pending_display_metadata_path:
+                self.controls.run_method(
+                    "focusPath", self.pending_display_metadata_path
+                )
+        table.update()
 
     def render_path(self, initial_path: Path):
         if not self.current_path.parts:
@@ -431,7 +439,7 @@ class FileBrowserTable:
         table = self.browser_table
         with ui.column().classes("sd-toolbar w-full"):
             with ui.row().classes("sd-toolbar-line"):
-                with ui.row().classes("sd-path"):
+                with ui.row().classes("sd-path") as self.path_bar:
                     self.render_path(initial_path)
                 with ui.row().classes("sd-actions"):
                     self.new_directory_button = ui.button(
@@ -455,6 +463,12 @@ class FileBrowserTable:
                             "selected",
                             lambda rows: selected.format(count=len(rows)),
                         ).props('role="status"')
+                        ui.button(_("Select page"), on_click=self.select_page).props(
+                            "flat no-caps"
+                        )
+                        ui.button(
+                            _("Clear selection"), on_click=self.clear_selection
+                        ).props("flat no-caps")
                         for text, icon, callback, color in [
                             (
                                 _("Download"),
@@ -483,30 +497,45 @@ class FileBrowserTable:
             with ui.row().classes("sd-toolbar-line"):
                 self.search_input = (
                     ui.input(
-                        _("Filter names in this directory"),
+                        _("This folder"),
                         value=self.name_filter,
                         on_change=self.handle_name_filter_change,
                     )
-                    .props("outlined clearable dense")
+                    .props("outlined clearable dense debounce=180")
                     .classes("sd-name-filter")
                 )
                 with self.search_input.add_slot("prepend"):
-                    ui.icon("filter_list")
+                    ui.icon("search")
+                with self.search_input.add_slot("append"):
+                    with ui.button(icon="expand_more").props(
+                        "flat dense round"
+                    ) as scope:
+                        scope.props["aria-label"] = _("Search scope")
+                        scope.tooltip(_("Search scope"))
+                        with ui.menu():
+                            ui.menu_item(
+                                _("This folder"),
+                                on_click=lambda: self.search_input.run_method("focus"),
+                            )
+                            ui.menu_item(
+                                _("Include subfolders"),
+                                on_click=self.handle_search_button_click,
+                            )
+                            ui.menu_item(_("All my files"), on_click=self.search_all)
+
                 self.filter_button = ui.button(
                     _("Filters"), icon="tune", on_click=self.toggle_filters
                 ).props("flat no-caps")
                 match_label = _("Matching items")
-                ui.label().bind_text_from(
-                    table,
-                    "rows",
-                    lambda rows: f"{match_label}: {len(rows)} / {len(self.directory_rows)}",
-                ).classes("sd-count").props('role="status"')
+                self.count_label = ui.label().classes("sd-count").props('role="status"')
+                self.count_label.props["aria-label"] = match_label
+                self.count_label.tooltip(match_label)
                 with ui.row().classes("sd-tools"):
-                    self.search_button = ui.button(
-                        _("Search subfolders"),
-                        icon="search",
-                        on_click=self.handle_search_button_click,
-                    ).props("flat no-caps")
+                    refresh = ui.button(icon="refresh", on_click=self.refresh).props(
+                        "flat round"
+                    )
+                    refresh.props["aria-label"] = _("Refresh")
+                    refresh.tooltip(_("Refresh"))
                     self.edit_button = ui.button(
                         on_click=self.handle_edit_button_click
                     ).props("flat no-caps")
@@ -571,6 +600,8 @@ class FileBrowserTable:
     async def handle_folder_click(self, e: GenericEventArguments):
         if (
             self.is_select_mode
+            or self.busy
+            or not self.owner_matches()
             or not self.browser_table
             or e.sender is not self.browser_table
             or app.storage.user.get("user_id") != self.file_manager.user_id
@@ -628,19 +659,7 @@ class FileBrowserTable:
     def apply_filters(self):
         if self.filter_panel is not None:
             self.update_filter_panel()
-        self.browser_table.rows = self.filtered_rows()
-        visible_names = {row["raw_name"] for row in self.browser_table.rows}
-        self.browser_table.selected = [
-            row
-            for row in self.browser_table.selected
-            if row["raw_name"] in visible_names
-        ]
-        self.browser_table.pagination = {
-            **self.browser_table.pagination,
-            "page": 1,
-        }
-        self.footer_container.clear()
-        self.browser_table.update()
+        self.show_page({**self.browser_table.pagination, "page": 1})
 
     async def handle_type_filter_change(self, e):
         self.type_filter = e.value if e.value in ("all", "file", "dir") else "all"
@@ -783,102 +802,107 @@ class FileBrowserTable:
 
     @require_user
     async def copy_path_clipboard(self):
-        copy_to_clipboard(
+        await copy_to_clipboard(
             str(self.current_path), message=_("Path copied to clipboard.")
         )
 
-    async def handle_row_click(self, e: events.GenericEventArguments):
-        click_event_params, click_row, click_index = e.args
+    def owner_matches(self):
+        return (
+            app.storage.user.get("user_id") == self.file_manager.user_id
+            and self.profile is storage_config.current_profile
+        )
 
-        if click_row not in self.browser_table.rows:
-            return
+    async def authorize(self):
+        user = await globals.get_user_manager().current_user()
+        if (
+            user
+            and user.is_active
+            and user.id == self.file_manager.user_id
+            and self.owner_matches()
+        ):
+            return True
+        notify.error(_("Account or storage changed. Reload this page."))
+        return False
 
-        self.footer_container.clear()
+    def select_page(self):
+        if not self.is_select_mode:
+            self.handle_edit_button_click()
+        self.browser_table.selected = list(self.browser_table.rows)
 
-        # In select mode
-        if self.is_select_mode:
-            if click_row in self.browser_table.selected:
-                self.browser_table.selected.remove(click_row)
+    def clear_selection(self):
+        self.browser_table.selected = []
+
+    def select_paths(self, action, row, paths):
+        if not self.is_select_mode:
+            self.handle_edit_button_click()
+        selected = dict.fromkeys(item["path"] for item in self.browser_table.selected)
+        if isinstance(paths, list):
+            selected.update(dict.fromkeys(p for p in paths if isinstance(p, str)))
+        if action == "toggle":
+            if row["path"] in selected:
+                del selected[row["path"]]
             else:
-                self.browser_table.selected.append(click_row)
-        # In view mode
-        else:
-            self.browser_table.selected = [click_row]
+                selected[row["path"]] = None
+        visible = {item["path"]: item for item in self.browser_table.rows}
+        self.browser_table.selected = [
+            visible[path] for path in selected if path in visible
+        ]
 
-            shortcuts = [
-                ("/", _("Search"), True),
-                (
-                    (normalize_key("Up"), normalize_key("Down")),
-                    _("Move Selection"),
-                    True,
-                ),
-                (normalize_key("Space"), _("Quick Look"), click_row["type"] != "dir"),
-                (
-                    normalize_key("Enter"),
-                    _("Enter Directory"),
-                    click_row["type"] == "dir",
-                ),
-                (normalize_key("Backspace"), _("Back to Parent Directory"), True),
-            ]
-
-            if not app.storage.user["is_mobile"]:
-                with self.footer_container:
-                    with ui.row().classes("gap-2 text-sm items-center"):
-                        first_shown = True
-                        for key, label, show in shortcuts:
-                            if not show:
-                                continue
-                            if not first_shown:
-                                ui.label("|").classes(f"text-[{theme().text_muted}]")
-
-                            def render_kbd(_key) -> str:
-                                def k(_k: str) -> str:
-                                    return f"<kbd>{_k}</kbd>"
-
-                                if isinstance(key, list):
-                                    return " + ".join(k(x) for x in key)
-
-                                if isinstance(key, tuple):
-                                    return " / ".join(k(x) for x in key)
-
-                                return k(key)
-
-                            ui.html(render_kbd(key), sanitize=False).classes(
-                                f"text-[{theme().text_muted}]"
-                            )
-                            ui.label(label).classes(f"text-[{theme().text_muted}]")
-                            first_shown = False
-
-    async def handle_row_double_click(
-        self, e: events.GenericEventArguments, from_keyboard: bool = False
-    ):
+    @require_user
+    async def handle_command(self, event):
+        if (
+            self.busy
+            or self.action_pending
+            or event.sender is not self.controls
+            or not self.browser_table
+            or not isinstance(event.args, dict)
+            or not self.owner_matches()
+        ):
+            return
+        action = event.args.get("action")
+        if action == "all":
+            return self.select_page()
+        if action == "done" and self.is_select_mode:
+            return self.handle_edit_button_click()
+        if action == "back" and not self.is_select_mode:
+            return await self.back_func()
+        row = next(
+            (r for r in self.browser_table.rows if r["path"] == event.args.get("path")),
+            None,
+        )
+        if not row:
+            return
+        if action in ("toggle", "range"):
+            return self.select_paths(action, row, event.args.get("paths"))
         if self.is_select_mode:
             return
+        await self.run_action(row, action)
 
-        if from_keyboard:
-            if not self.browser_table.selected:
-                return
-            click_row = self.browser_table.selected[0]
-        else:
-            click_event_params, click_row, click_index = e.args
-        if click_row not in self.browser_table.rows:
+    async def run_action(self, row, action):
+        path = row["path"]
+        if action == "open" and row["type"] == "dir":
+            return await self.goto_func(Path(path))
+        if action in ("preview", "open"):
+            return await self._open_preview_by_path(path)
+        if action == "copy":
+            return await copy_to_clipboard(path, message=_("Path copied to clipboard."))
+        if action not in ("info", "share", "rename", "move", "delete", "download"):
             return
-        target_path = click_row["path"]
-        file_name = click_row["raw_name"]
+        if self.action_pending:
+            return
+        self.action_pending = True
+        try:
+            await self._open_metadata_by_path(path, action)
+        finally:
+            self.action_pending = False
 
-        if click_row["type"] == "dir":
-            await self.goto_func(Path(target_path))
+    @require_user
+    async def handle_row_double_click(self, e):
+        if self.is_select_mode or self.busy or not self.owner_matches():
             return
-        else:
-            confirm = await ConfirmDialog(
-                _("Confirm Download"),
-                _(
-                    "Are you sure you want to download **`{file_name}`**? To **delete**, **move**, **rename** or **share** this file, please use the **Information** button(i) next to the file row."
-                ).format(file_name=file_name),
-            ).open()
-            if confirm:
-                await download_file(self.file_manager, target_path, file_name)
-        return
+        row = e.args[1]
+        if row in self.browser_table.rows:
+            await self.run_action(row, "open")
 
     @require_user
     async def handle_new_directory_button_click(self):
@@ -891,7 +915,7 @@ class FileBrowserTable:
             input_label=_("Directory Name"),
         ).open()
 
-        if new_directory_name:
+        if new_directory_name and await self.authorize():
             check, error_message = validate_filename(
                 new_directory_name, allow_subdirs=True
             )
@@ -900,7 +924,7 @@ class FileBrowserTable:
                 return
 
             new_directory = self.current_path / new_directory_name
-            if self.file_manager.exists(new_directory):
+            if await finish_io(self.file_manager.exists, new_directory):
                 notify.warning(
                     _(
                         "A directory with the same name already exists. Please choose another name."
@@ -908,7 +932,7 @@ class FileBrowserTable:
                 )
             else:
                 try:
-                    self.file_manager.create_directory(new_directory)
+                    await finish_io(self.file_manager.create_directory, new_directory)
                 except Exception as e:
                     notify.error(
                         _("Failed to create new directory: {error}").format(
@@ -926,18 +950,21 @@ class FileBrowserTable:
 
     @require_user
     async def handle_upload_button_click(self):
-        if app.storage.user.get("user_id") == self.file_manager.user_id:
+        if self.owner_matches():
             self.upload_queue.open(self.current_path)
 
     @require_user
     async def handle_upload_finished(self):
-        if app.storage.user.get("user_id") == self.file_manager.user_id:
+        if (
+            self.owner_matches()
+            and self.upload_queue.destination
+            and self.current_path == self.upload_queue.destination.directory
+        ):
             await self.refresh()
 
     def handle_edit_button_click(self):
         self.is_select_mode = not self.is_select_mode
 
-        self.footer_container.clear()
         self.browser_table.selected = []
         if self.is_select_mode:
             self.browser_table.columns.remove(self.action_column)
@@ -946,6 +973,11 @@ class FileBrowserTable:
         self.update_selection_mode()
 
     def update_selection_mode(self):
+        if self.controls:
+            self.controls.props["batch"] = self.is_select_mode
+        columns = self.browser_table.columns
+        if not self.is_select_mode and self.action_column not in columns:
+            columns.append(self.action_column)
         self.browser_table.set_selection("multiple" if self.is_select_mode else None)
         self.new_directory_button.set_visibility(not self.is_select_mode)
         self.upload_button.set_visibility(not self.is_select_mode)
@@ -959,7 +991,9 @@ class FileBrowserTable:
 
     @require_user
     async def handle_download_button_click(self):
-        if not self.browser_table.selected:
+        self.validate_selection()
+        items = list(self.browser_table.selected)
+        if not items:
             notify.warning(_("Please select at least one file"))
             return
 
@@ -972,11 +1006,11 @@ class FileBrowserTable:
             ),
         ).open()
 
-        if confirm:
+        if confirm and await self.authorize():
             download_url = await generate_download_url(
                 current_user=self.current_user,
-                target_path=[s["path"] for s in self.browser_table.selected],
-                name=[s["raw_name"] for s in self.browser_table.selected],
+                target_path=[s["path"] for s in items],
+                name=[s["raw_name"] for s in items],
                 type_=FileType.MIXED,
                 source=FileSource.DOWNLOAD,
             )
@@ -987,16 +1021,18 @@ class FileBrowserTable:
 
     @require_user
     async def handle_move_button_click(self):
-        if not self.browser_table.selected:
+        self.validate_selection()
+        items = list(self.browser_table.selected)
+        if not items:
             notify.warning(_("Please select at least one file"))
             return
 
         confirm = await MoveDialog(
             self.file_manager,
-            [f["raw_name"] for f in self.browser_table.selected],
+            [f["raw_name"] for f in items],
             self.current_path,
         ).open()
-        if confirm:
+        if confirm and await self.authorize():
             # Checks if the target move directory is the same as the current directory.
             if confirm == self.current_path:
                 notify.error(
@@ -1007,15 +1043,17 @@ class FileBrowserTable:
                 return
 
             result = []
-            for item in self.browser_table.selected:
+            for item in items:
                 try:
-                    self.file_manager.move_file(
-                        item["path"], confirm / item["raw_name"]
+                    await finish_io(
+                        self.file_manager.move_file,
+                        item["path"],
+                        confirm / item["raw_name"],
                     )
                     result.append({"action": "delete", "raw": item, "result": True})
                 except Exception as e:
                     notify.error(str(e))
-            if len(result) == len(self.browser_table.selected):
+            if len(result) == len(items):
                 notify.success(_("Moved {count} items").format(count=len(result)))
             else:
                 notify.warning(
@@ -1030,26 +1068,28 @@ class FileBrowserTable:
 
     @require_user
     async def handle_delete_button_click(self):
-        if not self.browser_table.selected:
+        self.validate_selection()
+        items = list(self.browser_table.selected)
+        if not items:
             notify.warning(_("Please select at least one file"))
             return
 
         confirm = await ConfirmDialog(
-            title=_("Delete {count} items").format(
-                count=len(self.browser_table.selected)
-            ),
-            message=[item["raw_name"] for item in self.browser_table.selected],
+            title=_("Delete {count} items").format(count=len(items)),
+            message=[item["raw_name"] for item in items],
             warning=True,
         ).open()
 
-        if confirm:
+        if confirm and await self.authorize():
             result = []
             try:
-                for item in self.browser_table.selected:
+                for item in items:
                     if item["type"] == "dir":
-                        self.file_manager.delete_directory(item["path"])
+                        await finish_io(
+                            self.file_manager.delete_directory, item["path"]
+                        )
                     else:
-                        self.file_manager.delete_file(item["path"])
+                        await finish_io(self.file_manager.delete_file, item["path"])
                     result.append({"action": "delete", "raw": item, "result": True})
                 notify.success(_("Deleted {count} items").format(count=len(result)))
             except Exception as e:
@@ -1064,81 +1104,66 @@ class FileBrowserTable:
 
         await self.refresh()
 
+    async def search_all(self):
+        await self.handle_search_button_click(root=True)
+
     @require_user
-    async def handle_search_button_click(self):
-        search_dialog = SearchDialog(self.file_manager, self.current_path)
+    async def handle_search_button_click(self, *, root=False):
+        if not await self.authorize():
+            return
+        search_dialog = SearchDialog(
+            self.file_manager, Path(".") if root else self.current_path
+        )
+        search_dialog.initial_query = self.search_input.value or ""
+        search_dialog.authorize = self.authorize
         try:
             select_result = await search_dialog.open()
         finally:
             search_dialog.dispose()
 
-        if not select_result:
+        if not select_result or not await self.authorize():
             return
         else:
             select_path = Path(select_result.path)
 
+        if search_dialog.preview_requested:
+            await self.show_preview([str(select_path)], 0)
+            return
         if select_result.is_dir:
             self.current_path = select_path
         else:
             self.current_path = select_path.parent
             self.pending_display_metadata_path = str(select_path)
 
+        await self.reset_filters()
         await self.refresh()
+        if not select_result.is_dir:
+            self.pending_display_metadata_path = None
+            if self.current_path == select_path.parent and self.browser_table:
+                await self._open_metadata_by_path(str(select_path))
 
-    @require_user
-    async def handle_info_button_click(
-        self,
-        e: events.GenericEventArguments,
-    ):
-        path = e.args.get("path")
-        if not path:
-            notify.error(_("Missing path"))
+    async def _open_metadata_by_path(self, path, action="info"):
+        if not await self.authorize():
             return
-
-        await self._open_metadata_by_path(path)
-
-    async def _open_metadata_by_path(self, path: str):
-        item_metadata = self.file_manager.get_file_metadata(path)
-
-        if isinstance(item_metadata, (DirMetadata, FileMetadata)):
-            await MetadataDialog(
-                self.current_user,
-                self.file_manager,
-                item_metadata,
-                self.current_path,
-                self.refresh,
-            ).open()
-            return
-        else:
+        try:
+            metadata = await finish_io(self.file_manager.get_file_metadata, path)
+        except Exception:
             notify.error(_("Failed to get file metadata"))
-
-    async def handle_keyboard_event(self, e: GenericEventArguments):
-        if self.browser_table is None or self.is_select_mode:
             return
-
-        pressed_key = e.args.get("code")
-        match pressed_key:
-            # navigation
-            case "ArrowUp":
-                await self.handle_keyboard_arrow_event("up")
-            case "ArrowDown":
-                await self.handle_keyboard_arrow_event("down")
-            case "Enter":
-                await self.handle_row_double_click(e, from_keyboard=True)
-            case "Backspace":
-                await self.back_func()
-
-            # search
-            case "Slash":
-                await self.handle_search_button_click()
-
-            # quick look
-            case "Space":
-                await self.handle_keyboard_space_event()
-
-            # other
-            case _:
-                pass
+        if (
+            not isinstance(metadata, (DirMetadata, FileMetadata))
+            or not await self.authorize()
+        ):
+            return
+        details = MetadataDialog(
+            self.current_user,
+            self.file_manager,
+            metadata,
+            Path(path).parent,
+            self.refresh,
+            self.authorize,
+        )
+        await details.dispatch(action)
 
     async def handle_preview_button_click(self, e: events.GenericEventArguments):
         if self.is_select_mode:
@@ -1146,15 +1171,12 @@ class FileBrowserTable:
         path = e.args.get("path") if isinstance(e.args, dict) else None
         await self._open_preview_by_path(path)
 
-    async def handle_keyboard_space_event(self):
-        selected = self.browser_table.selected
-        if selected:
-            await self._open_preview_by_path(selected[0].get("path"))
-
     @require_user
     async def _open_preview_by_path(self, path):
         if (
-            self.has_dialog_open
+            self.busy
+            or self.has_dialog_open
+            or self.profile is not storage_config.current_profile
             or app.storage.user.get("user_id") != self.file_manager.user_id
             or not isinstance(path, str)
             or not path
@@ -1173,100 +1195,36 @@ class FileBrowserTable:
 
         self.has_dialog_open = True
         try:
-            await MediaDialog(self.file_manager, Path(row["path"])).open()
+            paths = [r["path"] for r in self.browser_table.rows if r["type"] == "file"]
+            await self.show_preview(paths, paths.index(path))
         except Exception as e:
             notify.error(_("Failed to open preview: {error}").format(error=str(e)))
         finally:
             self.has_dialog_open = False
+
+    async def show_preview(self, paths, index):
+        while 0 <= index < len(paths):
+            path = paths[index]
+            preview = MediaDialog(self.file_manager, Path(path))
+            preview.position = (index, len(paths))
+            preview.authorize = self.authorize
+            try:
+                result = await preview.open()
+            finally:
+                preview.dispose()
+            if result not in ("previous", "next", "retry", "download", "share"):
+                return
+            if not await self.authorize():
+                return
+            if result in ("download", "share"):
+                return await self._open_metadata_by_path(path, result)
+            if result == "previous":
+                index = max(0, index - 1)
+            elif result == "next":
+                index = min(len(paths) - 1, index + 1)
 
     def _row_by_name(self, name: str) -> dict | None:
         for row in self.browser_table.rows:
             if row["raw_name"] == name:
                 return row
         return None
-
-    @key_event_debounce(0.3)
-    async def _scroll_dom_row_into_view(self, index: int):
-        await ui.run_javascript(
-            f"""
-            (function() {{
-                const rows = document.querySelectorAll('.sd-files tbody tr');
-                const row = rows[{index}];
-                if (!row) return;
-
-                const rowRect = row.getBoundingClientRect();
-                const viewportHeight = window.innerHeight;
-                const margin = 10;
-
-                // 获取 Header 和 Footer 的高度
-                const header = document.querySelector('header') || document.querySelector('.q-header');
-                const footer = document.querySelector('footer') || document.querySelector('.q-footer');
-
-                const headerHeight = header ? header.offsetHeight : 0;
-                const footerHeight = footer ? footer.offsetHeight : 0;
-
-                // 定义安全视口区域
-                const safeTop = headerHeight + margin;
-                const safeBottom = viewportHeight - footerHeight - margin;
-
-                // 如果 row 的底部超出了安全区域的底部
-                if (rowRect.bottom > safeBottom) {{
-                    const scrollBy = rowRect.bottom - safeBottom;
-                    window.scrollBy({{ top: scrollBy, behavior: 'smooth' }});
-                }}
-                // 如果 row 的顶部超出了安全区域的顶部
-                else if (rowRect.top < safeTop) {{
-                    const scrollBy = rowRect.top - safeTop;
-                    window.scrollBy({{ top: scrollBy, behavior: 'smooth' }});
-                }}
-            }})();
-        """
-        )
-
-    async def handle_keyboard_arrow_event(self, action: Literal["up", "down"]):
-        names_in_order = await ui.run_javascript(
-            """
-            return Array.from(document.querySelectorAll('.sd-files tbody tr'))
-                .map(tr => {
-                    const b = tr.querySelector('b');
-                    return b ? b.textContent : null;
-                });
-        """
-        )
-
-        visible_names = {row["raw_name"] for row in self.browser_table.rows}
-        names_in_order = [
-            name for name in (names_in_order or []) if name in visible_names
-        ]
-        if not names_in_order:
-            return
-
-        selected = self.browser_table.selected
-        current_name = selected[0]["raw_name"] if selected else None
-
-        try:
-            idx = names_in_order.index(current_name)
-        except ValueError:
-            idx = -1
-
-        if idx == -1 and action == "up":
-            return
-        elif idx == len(names_in_order) - 1 and action == "down":
-            return
-
-        if action == "down":
-            new_idx = 0 if idx == -1 else min(idx + 1, len(names_in_order) - 1)
-        else:
-            new_idx = len(names_in_order) - 1 if idx == -1 else max(idx - 1, 0)
-
-        target_name = names_in_order[new_idx]
-        target_row = self._row_by_name(target_name)
-
-        if target_row:
-            click_event = GenericEventArguments(
-                sender=self.browser_table,
-                args=[None, target_row, 0],
-                client=app.storage.client,
-            )
-            await self.handle_row_click(click_event)
-            await self._scroll_dom_row_into_view(new_idx)

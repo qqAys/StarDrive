@@ -32,6 +32,7 @@ def test_metadata_delete_dispatch_and_refresh(monkeypatch, is_dir, failed):
     if failed:
         operation.side_effect = RuntimeError("synthetic failure")
     target = SimpleNamespace(
+        authorize=AsyncMock(return_value=True),
         metadata=SimpleNamespace(path="sample", name="sample"),
         is_dir=is_dir,
         file_manager=manager,
@@ -147,6 +148,7 @@ def oss_browser(monkeypatch, tmp_path):
         ),
     )
     browser = table.FileBrowserTable.__new__(table.FileBrowserTable)
+    browser.authorize = AsyncMock(return_value=True)
     browser._current_path = Path(".")
     browser._refresh_lock = asyncio.Lock()
     browser.file_manager = manager
@@ -286,6 +288,7 @@ def test_metadata_move_and_rename_report_partial_completion(
     client, manager, browser, notifications = oss_browser
     metadata = manager.get_file_metadata("source")
     target = SimpleNamespace(
+        authorize=AsyncMock(return_value=True),
         metadata=metadata,
         current_path=browser.current_path,
         file_manager=manager,
@@ -332,3 +335,30 @@ def test_metadata_move_and_rename_report_partial_completion(
     assert manager.download_file(f"{destination}/sub/data.txt") == b"data"
     if action == "rename":
         assert manager.download_file("remaining/sub/data.txt") == b"data"
+
+
+@pytest.mark.parametrize("action", ["delete", "move", "rename"])
+def test_metadata_rechecks_authority_after_confirmation(monkeypatch, action):
+    # A second tab may log out or change the storage profile while the user decides.
+    for name, result in (
+        ("ConfirmDialog", True),
+        ("MoveDialog", Path("other")),
+        ("RenameDialog", "renamed"),
+    ):
+        monkeypatch.setattr(
+            dialog,
+            name,
+            Mock(return_value=SimpleNamespace(open=AsyncMock(return_value=result))),
+        )
+    target = SimpleNamespace(
+        authorize=AsyncMock(return_value=False),
+        current_path=Path("."),
+        metadata=SimpleNamespace(path="sample", name="sample"),
+        is_dir=False,
+        file_manager=Mock(),
+        refresh_browser=AsyncMock(),
+    )
+    asyncio.run(getattr(dialog.MetadataDialog, f"on_{action}_button_click")(target))
+    target.authorize.assert_awaited_once()
+    assert not target.file_manager.mock_calls
+    target.refresh_browser.assert_not_awaited()
