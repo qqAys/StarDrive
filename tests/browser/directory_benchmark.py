@@ -1,0 +1,92 @@
+"""Run with PYTHONPATH=. in a locked app environment, including on the #47 base."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import perf_counter
+from types import SimpleNamespace as NS
+import gc
+import psutil
+from app.services.file_service import StorageManager
+from app.storage.drivers.s3.backend import S3Storage
+from app.storage.drivers.aliyun_oss.backend import AliyunOSSStorage
+from app.ui.components.directory_page import directory_page
+
+if hasattr(StorageManager, "iter_directory"):
+    from app.ui.components.directory_cursor import open_directory
+else:
+    from app.ui.components.directory_page import list_directory as open_directory
+
+
+class Pages:
+    calls = 0
+
+    def __init__(self, n):
+        self.n = n
+
+    def list_objects_v2(self, req=None, **kwargs):
+        self.calls += 1
+        start = int(
+            (req.continuation_token if req else kwargs.get("ContinuationToken")) or 0
+        )
+        end = min(self.n, start + (req.max_keys if req else kwargs["MaxKeys"]))
+        keys = [f"root/file-{i:06}.txt" for i in range(start, end)]
+        if req:
+            return NS(
+                contents=[NS(key=k, size=1, last_modified=None) for k in keys],
+                common_prefixes=[],
+                is_truncated=end < self.n,
+                next_continuation_token=str(end),
+            )
+        return dict(
+            Contents=[dict(Key=k, Size=1) for k in keys],
+            IsTruncated=end < self.n,
+            NextContinuationToken=str(end),
+        )
+
+
+def measure(manager, client):
+    gc.collect()
+    proc = psutil.Process()
+    rss = proc.memory_info().rss
+    t = perf_counter()
+    listing = open_directory(manager, Path("."))
+    if isinstance(listing, list):
+        rows, _ = directory_page(listing, {}, None)
+    else:
+        rows, _ = listing.page({}, ("", "all", (None, None), (None, None)), None)
+    ms = round((perf_counter() - t) * 1000, 2)
+    assert len(rows) == 15
+    delta = round((proc.memory_info().rss - rss) / 1048576, 2)
+    if not isinstance(listing, list):
+        listing.close()
+    return ms, delta, client.calls
+
+
+if __name__ == "__main__":
+    for n in [1000, 10000, 100000]:
+        with TemporaryDirectory() as root:
+            for i in range(n):
+                (Path(root) / f"file-{i:06}.txt").touch()
+            for driver in [None, S3Storage, AliyunOSSStorage]:
+
+                def trial():
+                    client = Pages(n)
+                    if driver:
+                        backend = driver.__new__(driver)
+                        backend.config = NS(bucket="sample")
+                        backend.root_prefix = "root"
+                        backend.client = client
+                        manager = StorageManager(backend=backend)
+                    else:
+                        manager = StorageManager(root_path=root)
+                    manager.set_current_backend(
+                        (driver.name if driver else "LocalStorage")
+                    )
+                    return measure(manager, client)
+
+                print(
+                    n,
+                    driver.name if driver else "Local",
+                    [trial() for _ in range(3)],
+                    flush=True,
+                )

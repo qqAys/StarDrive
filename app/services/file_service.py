@@ -434,6 +434,12 @@ class StorageManager:
         backend.delete_file(remote_path)
         return True
 
+    def iter_directory(self, remote_path):
+        """An owned, single-pass iterator. Older drivers retain snapshot semantics."""
+        backend = self._get_current_backend()
+        stream = getattr(backend, "iter_directory", None)
+        return stream(remote_path) if stream else iter(self.list_files(remote_path))
+
     def list_files(self, remote_path: str) -> list[FileMetadata | DirMetadata]:
         """List metadata of files and directories under the given remote path."""
         backend = self._get_current_backend()

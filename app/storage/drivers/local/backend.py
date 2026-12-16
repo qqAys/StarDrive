@@ -285,6 +285,9 @@ class LocalStorage(StorageBackend):
 
         Returns metadata for each entry, excluding those starting with a dot.
         """
+        return list(self.iter_directory(remote_path, count_children=True))
+
+    def iter_directory(self, remote_path, *, count_children=False):
         full_path = self._get_full_path(remote_path)
 
         if not full_path.exists():
@@ -296,40 +299,57 @@ class LocalStorage(StorageBackend):
                 _("Path is not a directory: {path}").format(path=full_path)
             )
 
-        metadata_list = []
-        try:
-            for entry_path in full_path.iterdir():
-                if entry_path.name.startswith("."):
-                    continue
-                entry_remote_path = entry_path.relative_to(self.root_path).as_posix()
-                stat_info = parse_path_stat(entry_path.stat())
-                is_dir = entry_path.is_dir()
+        stamp = full_path.stat().st_mtime_ns
 
-                if is_dir:
-                    metadata = DirMetadata(
-                        name=entry_path.name,
-                        path=entry_remote_path,
-                        size=0,
-                        accessed_at=stat_info.accessed_at,
-                        modified_at=stat_info.modified_at,
-                        created_at=stat_info.created_at,
-                        status_changed_at=stat_info.status_changed_at,
-                        custom_updated_at=stat_info.custom_updated_at,
-                        num_children=len(list(entry_path.iterdir())),
-                    )
-                else:
-                    metadata = FileMetadata(
-                        name=entry_path.name,
-                        path=entry_remote_path,
-                        extension=entry_path.suffix or None,
-                        size=stat_info.size,
-                        accessed_at=stat_info.accessed_at,
-                        modified_at=stat_info.modified_at,
-                        created_at=stat_info.created_at,
-                        status_changed_at=stat_info.status_changed_at,
-                        custom_updated_at=stat_info.custom_updated_at,
-                    )
-                metadata_list.append(metadata)
+        def check():
+            if full_path.stat().st_mtime_ns != stamp:
+                raise StorageError("Directory changed during listing")
+
+        try:
+            with os.scandir(full_path) as entries:
+                for entry in entries:
+                    if entry.is_symlink():
+                        continue
+                    entry_path = Path(entry.path)
+                    if entry_path.name.startswith("."):
+                        continue
+                    entry_remote_path = entry_path.relative_to(
+                        self.root_path
+                    ).as_posix()
+                    stat_info = parse_path_stat(entry.stat(follow_symlinks=False))
+                    is_dir = entry.is_dir(follow_symlinks=False)
+
+                    if is_dir:
+                        metadata = DirMetadata(
+                            name=entry_path.name,
+                            path=entry_remote_path,
+                            size=0,
+                            accessed_at=stat_info.accessed_at,
+                            modified_at=stat_info.modified_at,
+                            created_at=stat_info.created_at,
+                            status_changed_at=stat_info.status_changed_at,
+                            custom_updated_at=stat_info.custom_updated_at,
+                            num_children=(
+                                sum(1 for _ in entry_path.iterdir())
+                                if count_children
+                                else 0
+                            ),
+                        )
+                    else:
+                        metadata = FileMetadata(
+                            name=entry_path.name,
+                            path=entry_remote_path,
+                            extension=entry_path.suffix or None,
+                            size=stat_info.size,
+                            accessed_at=stat_info.accessed_at,
+                            modified_at=stat_info.modified_at,
+                            created_at=stat_info.created_at,
+                            status_changed_at=stat_info.status_changed_at,
+                            custom_updated_at=stat_info.custom_updated_at,
+                        )
+                    check()
+                    yield metadata
+            check()
         except PermissionError as e:
             raise StoragePermissionError(
                 _("Permission denied when reading directory: {path}").format(
@@ -340,8 +360,6 @@ class LocalStorage(StorageBackend):
             raise StorageError(
                 _("Failed to read directory: {error}").format(error=str(e))
             ) from e
-
-        return metadata_list
 
     def create_directory(self, remote_path: str):
         """
@@ -466,7 +484,7 @@ class LocalStorage(StorageBackend):
                 created_at=stat_info.created_at,
                 status_changed_at=stat_info.status_changed_at,
                 custom_updated_at=stat_info.custom_updated_at,
-                num_children=len(list(full_path.iterdir())),
+                num_children=sum(1 for _ in full_path.iterdir()),
             )
         else:
             return FileMetadata(

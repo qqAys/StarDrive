@@ -39,12 +39,12 @@ env.update(
 bootstrap = """
 import runpy, time, os
 from app.services.file_service import StorageManager
-original=StorageManager.list_files
+original=StorageManager.iter_directory
 def simulated(self,path):
     if str(path).startswith('Remote'): time.sleep(0.18)
     if str(path)=='Offline': raise OSError('fixture')
     return original(self,path)
-StorageManager.list_files=simulated
+StorageManager.iter_directory=simulated
 if os.environ.get("SD_TEST_SHARING"):
     from nicegui import app
     @app.on_startup
