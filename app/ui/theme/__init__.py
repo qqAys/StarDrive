@@ -36,7 +36,8 @@ def apply_page_theme() -> None:
 """
     )
 
-    ui.add_css(STATIC_DIR / "workspace.css")
+    for sheet in ("tokens", "shell", "workspace", "transfers", "preview"):
+        ui.add_css(STATIC_DIR / f"{sheet}.css")
     if assets:
         ui.add_head_html(f'<link rel="stylesheet" href="{assets}/theme.css" />')
     ui.add_css(

@@ -27,7 +27,10 @@ def browser_index():
 router = APIRouter(prefix=this_page_routes)
 
 
-@router.page("/")
+@router.page(
+    "/",
+    viewport="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
+)
 @require_user
 async def index():
     """

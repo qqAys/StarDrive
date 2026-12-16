@@ -1,0 +1,49 @@
+/* Theme-aware surfaces for application pages. Keep preview content independent. */
+body {
+  --sd-surface: white;
+  --sd-line: color-mix(in srgb, var(--stardrive-text) 11%, transparent);
+  --sd-tint: color-mix(in srgb, var(--q-primary) 9%, var(--sd-surface));
+  --sd-filled: color-mix(in srgb, var(--q-primary) 80%, black);
+  --sd-action: var(--sd-filled);
+  --sd-gutter: clamp(10px, 2vw, 32px);
+  --sd-unit: 4px;
+  --sd-gap: 8px;
+  --sd-space: 12px;
+  --sd-section: 16px;
+  --sd-heading: 20px;
+  --sd-caption: 13px;
+  --sd-font: var(--main-font, system-ui, sans-serif);
+  --sd-weight: 600;
+  --sd-row: 46px;
+  --sd-layer: 10;
+  --sd-ease: ease-out;
+  --sd-safe: max(var(--sd-gap),env(safe-area-inset-bottom));
+  --sd-radius: 8px;
+  --sd-panel-radius: 12px;
+  --sd-control: 40px;
+  --sd-touch: 44px;
+  --sd-body: 14px;
+  --sd-small: 12px;
+  --sd-hover: color-mix(in srgb, var(--stardrive-text) 5%, var(--sd-surface));
+  --sd-selection: color-mix(in srgb, var(--sd-action) 14%, var(--sd-surface));
+  --sd-danger: color-mix(in srgb, var(--q-negative) 86%, black);
+  --sd-success: color-mix(in srgb, var(--q-positive) 71%, black);
+  --sd-focus: 2px solid var(--sd-action);
+  --sd-popover: 0 4px 22px #11182721;
+  --sd-motion: 120ms;
+  --sd-floating: 1900;
+}
+body.body--light {
+  color: var(--stardrive-text);
+  background: var(--stardrive-page);
+}
+body.body--dark {
+  --sd-surface: var(--q-dark);
+  --sd-danger: color-mix(in srgb, var(--q-negative) 50%, white);
+  --sd-success: color-mix(in srgb, var(--q-positive) 55%, white);
+  --stardrive-page: var(--q-dark-page);
+  --stardrive-text: #f3f4fa;
+  --sd-secondary: #d1d5df;
+  --sd-muted: #b3bdce;
+  --sd-action: color-mix(in srgb, var(--q-primary) 55%, white);
+}

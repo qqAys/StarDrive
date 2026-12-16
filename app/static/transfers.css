@@ -1,0 +1,71 @@
+/* Upload dialog */
+.q-dialog__inner > .sd-upload {
+  width: min(620px, 100%);
+  max-width: 100%;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sd-section);
+  background: var(--sd-surface);
+  color: var(--stardrive-text);
+}
+.sd-upload > :not(.sd-upload-list) { flex-shrink: 0; }
+.sd-upload strong { font-size: var(--sd-heading); }
+.sd-upload small, .sd-upload-path { font-size: var(--sd-caption); color: var(--sd-secondary); }
+.sd-upload-path, .sd-current { display: block; overflow-wrap: anywhere; max-height: 58px; overflow: auto; }
+.sd-upload-drop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sd-space);
+  align-items: center;
+  text-align: center;
+  border: 1px dashed color-mix(in srgb, var(--q-primary) 55%, var(--sd-line));
+  background: var(--sd-tint);
+  padding: 28px 12px;
+  border-radius: var(--sd-panel-radius);
+}
+.sd-upload-drop.compact { padding: 10px; }
+.sd-upload-buttons, .sd-upload-results { display: flex; gap: var(--sd-gap); flex-wrap: wrap; }
+.sd-upload-buttons { justify-content: center; }
+.sd-upload-buttons .q-btn { min-height: 40px; }
+.sd-upload footer { justify-content: flex-end; }
+.sd-upload-summary { display: grid; gap: 6px; font-variant-numeric: tabular-nums; }
+.sd-upload-results { font-size: var(--sd-caption); }
+.sd-upload .sd-upload-warning { color: var(--sd-danger); }
+.sd-upload-list { min-height: 64px; max-height: 38dvh; border-block: 1px solid var(--sd-line); }
+.sd-upload-item { display: flex; gap: var(--sd-space); align-items: center; padding: 9px 4px; }
+.sd-upload-item + .sd-upload-item { border-top: 1px solid var(--sd-line); }
+.sd-upload-item .col { min-width: 0; }
+.sd-upload-name { overflow-wrap: anywhere; white-space: pre-wrap; }
+.sd-upload-item > .q-icon { color: var(--sd-action); }
+@media (max-width: 540px) {
+  .q-dialog__inner > .sd-upload { padding: var(--sd-space); gap: var(--sd-space); }
+  .sd-upload-drop { padding: 20px 10px; }
+  .sd-upload-buttons .q-btn { flex: 1 1 auto; padding-inline: var(--sd-gap); }
+  .sd-upload-drop .sd-upload-buttons { width: 100%; }
+  .sd-upload strong { font-size: 18px; }
+}
+.sd-upload-confirm { width: 390px; padding: var(--sd-gap); color: var(--stardrive-text); }
+
+.sd-transfer-toggle.q-btn {
+  position: relative;
+  min-height: var(--sd-touch);
+  max-width: calc(100vw - var(--sd-gutter) * 2);
+  color: var(--stardrive-text);
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-line);
+  box-shadow: var(--sd-popover);
+  z-index: var(--sd-floating);
+  overflow: hidden;
+}
+.sd-transfer-toggle .q-icon { color: var(--sd-action); margin-right: var(--sd-gap); }
+@media (max-width: 940px) {
+  .stardrive-footer-info:has(.sd-transfer-toggle) > :not(.sd-transfer-toggle) { display: none; }
+}
+.sd-footer:has(.sd-transfer-toggle) { padding-block: 3px max(3px, env(safe-area-inset-bottom)); }
+.sd-upload .saved { color: var(--sd-success); }
+.sd-upload .failed { color: var(--sd-danger); }
+@media (max-width: 740px), (pointer: coarse) {
+  .q-dialog__inner > .sd-upload { max-height: calc(var(--sd-viewport,100dvh) - 24px); padding-bottom: var(--sd-safe); }
+  .sd-upload-buttons .q-btn { min-height: var(--sd-touch); }
+}
