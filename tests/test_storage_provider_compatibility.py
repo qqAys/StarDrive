@@ -12,7 +12,9 @@ from app.crud.system_crud import StorageProfileCRUD
 from app.models.system_model import StorageProfile
 from app.services import storage_config_service as service_module
 from app.services import file_service
-from app.storage import providers
+from app.storage.builtin import registry
+from app.storage.drivers.aliyun_oss import backend as oss_backend
+from app.storage.drivers.aliyun_oss.config import OSSConfig
 from app.services.storage_config_service import (
     StorageConfigService,
     StorageProfileDraft,
@@ -27,9 +29,7 @@ PUBLIC = dict(
 )
 
 
-@pytest.mark.parametrize(
-    "active_backend", [providers.LOCAL_STORAGE, providers.ALIYUN_OSS]
-)
+@pytest.mark.parametrize("active_backend", ["LocalStorage", "AliyunOSS"])
 def test_persisted_old_profiles_restart_blank_secret_failure_and_switch(
     tmp_path, monkeypatch, active_backend
 ):
@@ -60,20 +60,20 @@ def test_persisted_old_profiles_restart_blank_secret_failure_and_switch(
             async with sessions() as session:
                 local = StorageProfile(
                     name="Old local",
-                    backend_type=providers.LOCAL_STORAGE,
+                    backend_type="LocalStorage",
                     public_config={"root_path": str(tmp_path)},
-                    is_active=active_backend == providers.LOCAL_STORAGE,
+                    is_active=active_backend == "LocalStorage",
                 )
                 remote = StorageProfile(
                     name="Old OSS",
-                    backend_type=providers.ALIYUN_OSS,
+                    backend_type="AliyunOSS",
                     public_config=PUBLIC.copy(),
                     encrypted_secrets=encrypted,
-                    is_active=active_backend == providers.ALIYUN_OSS,
+                    is_active=active_backend == "AliyunOSS",
                 )
                 invalid = StorageProfile(
                     name="Incomplete",
-                    backend_type=providers.ALIYUN_OSS,
+                    backend_type="AliyunOSS",
                     public_config=PUBLIC.copy(),
                 )
                 session.add_all([local, remote, invalid])
@@ -86,7 +86,7 @@ def test_persisted_old_profiles_restart_blank_secret_failure_and_switch(
             await restarted.create_or_update_profile(
                 StorageProfileDraft(
                     name="Updated OSS",
-                    backend_type=providers.ALIYUN_OSS,
+                    backend_type="AliyunOSS",
                     public_config=PUBLIC.copy(),
                     secrets={"access_key_secret": ""},
                     profile_id=remote_id,
@@ -103,8 +103,11 @@ def test_persisted_old_profiles_restart_blank_secret_failure_and_switch(
             await again.load()
             assert again.current_profile.id == before
             await again.activate_profile(remote_id)
-            assert again.oss_config.access_key_secret == "synthetic-secret"
-            assert again.public_oss_config() == {
+            assert again.current_config.access_key_secret == "synthetic-secret"
+            assert {
+                **again.current_profile.public_config,
+                "has_access_key_secret": again.current_profile.has_secrets,
+            } == {
                 **PUBLIC,
                 "has_access_key_secret": True,
             }
@@ -119,7 +122,10 @@ def test_persisted_old_profiles_restart_blank_secret_failure_and_switch(
             await restored.load()
             assert restored.current_profile.id == local_id
             monkeypatch.setattr(file_service, "storage_config", restored)
-            monkeypatch.setattr(file_service, "USER_STORAGE_DIR", tmp_path / "users")
+            monkeypatch.setattr(
+                "app.storage.drivers.local.provider.USER_STORAGE_DIR",
+                tmp_path / "users",
+            )
             manager = file_service.create_user_storage_manager("owner")
             path = tmp_path / "users" / "owner" / "old.txt"
             path.write_bytes(b"old download bytes")
@@ -149,7 +155,7 @@ def test_provider_connection_sdk_parameters_and_failures(monkeypatch, outcome):
         def get_bucket_info(self, request):
             captured["bucket"] = request.bucket
             if outcome == "failure":
-                raise OSError("synthetic connection failure")
+                raise OSError("synthetic connection failure: synthetic-secret")
 
     sdk = SimpleNamespace(
         config=SimpleNamespace(load_default=lambda: config),
@@ -157,10 +163,10 @@ def test_provider_connection_sdk_parameters_and_failures(monkeypatch, outcome):
         Client=Client,
         GetBucketInfoRequest=lambda **kwargs: SimpleNamespace(**kwargs),
     )
-    monkeypatch.setattr(providers, "oss", None if outcome == "missing" else sdk)
+    monkeypatch.setattr(oss_backend, "oss", None if outcome == "missing" else sdk)
     profile = StorageProfile(
         name="Old OSS",
-        backend_type=providers.ALIYUN_OSS,
+        backend_type="AliyunOSS",
         public_config=PUBLIC.copy(),
         encrypted_secrets=StorageConfigService()._encrypt_secrets(
             {"access_key_secret": "synthetic-secret"}
@@ -178,7 +184,11 @@ def test_provider_connection_sdk_parameters_and_failures(monkeypatch, outcome):
         assert config.endpoint == PUBLIC["endpoint"]
         assert captured["bucket"] == PUBLIC["bucket"]
         if outcome == "failure":
-            assert result.message == "synthetic connection failure"
+            assert (
+                result.message
+                == "OSS connection failed; check endpoint, credentials and bucket permissions"
+            )
+            assert "synthetic-secret" not in result.message
 
 
 @pytest.mark.parametrize(
@@ -186,16 +196,16 @@ def test_provider_connection_sdk_parameters_and_failures(monkeypatch, outcome):
 )
 def test_provider_rejects_invalid_drafts(changes):
     draft = StorageProfileDraft(
-        name="OSS", backend_type=providers.ALIYUN_OSS, public_config=PUBLIC.copy()
+        name="OSS", backend_type="AliyunOSS", public_config=PUBLIC.copy()
     )
     for key, value in changes.items():
         setattr(draft, key, value)
     with pytest.raises(ValueError):
-        providers.provider.validate(draft)
+        registry.require("AliyunOSS").validate(draft)
 
 
 def test_provider_build_keeps_user_prefix_and_stream_bytes(monkeypatch):
-    from app.storage import aliyun_oss_storage
+    from app.storage.drivers.aliyun_oss import backend as aliyun_oss_storage
     from contextlib import contextmanager
 
     requests = []
@@ -214,9 +224,9 @@ def test_provider_build_keeps_user_prefix_and_stream_bytes(monkeypatch):
             return SimpleNamespace(body=body())
 
     monkeypatch.setattr(aliyun_oss_storage.oss, "Client", Client)
-    config = providers.OSSConfig(**PUBLIC, access_key_secret="synthetic-secret")
-    owner = providers.provider.build(config, "owner")
-    other = providers.provider.build(config, "other")
+    config = OSSConfig(**PUBLIC, access_key_secret="synthetic-secret")
+    owner = registry.require("AliyunOSS").build(config, "owner")
+    other = registry.require("AliyunOSS").build(config, "other")
     assert owner.root_prefix == "old-prefix/users/owner"
     assert other.root_prefix == "old-prefix/users/other"
     assert owner.config is config
@@ -229,12 +239,14 @@ def test_s3_persisted_encryption_restart_and_local_restore(tmp_path, monkeypatch
     import io
     import tarfile
     from test_s3_storage import Client, chunks
-    from app.storage import s3_storage
+    from app.storage.drivers.s3 import backend as s3_storage
 
     client = Client()
     client.meta = SimpleNamespace(events=SimpleNamespace(register=lambda *args: None))
     monkeypatch.setattr(s3_storage.boto3, "client", lambda *args, **kwargs: client)
-    monkeypatch.setattr(file_service, "USER_STORAGE_DIR", tmp_path / "users")
+    monkeypatch.setattr(
+        "app.storage.drivers.local.provider.USER_STORAGE_DIR", tmp_path / "users"
+    )
 
     async def manifest(manager):
         data = b"".join(
@@ -273,7 +285,7 @@ def test_s3_persisted_encryption_restart_and_local_restore(tmp_path, monkeypatch
 
         monkeypatch.setattr(service_module, "get_db_context", context)
         monkeypatch.setattr(
-            providers.s3_provider, "connection_test", lambda config: (True, "verified")
+            registry.require("S3"), "connection_test", lambda config: (True, "verified")
         )
         try:
             async with engine.begin() as connection:
@@ -284,7 +296,7 @@ def test_s3_persisted_encryption_restart_and_local_restore(tmp_path, monkeypatch
                 )
             service = StorageConfigService()
             local = await service.create_or_update_profile(
-                StorageProfileDraft("Local", providers.LOCAL_STORAGE, {})
+                StorageProfileDraft("Local", "LocalStorage", {})
             )
             await service.activate_profile(local.id)
             monkeypatch.setattr(file_service, "storage_config", service)
@@ -300,7 +312,7 @@ def test_s3_persisted_encryption_restart_and_local_restore(tmp_path, monkeypatch
             remote = await service.create_or_update_profile(
                 StorageProfileDraft(
                     "S3",
-                    providers.S3,
+                    "S3",
                     public,
                     dict(
                         access_key_id="synthetic-id",
@@ -320,12 +332,12 @@ def test_s3_persisted_encryption_restart_and_local_restore(tmp_path, monkeypatch
             await engine.dispose()
             restarted = StorageConfigService()
             await restarted.load()
-            assert restarted.current_backend == providers.S3
-            assert restarted.oss_config.access_key_secret == "synthetic-secret"
+            assert restarted.current_backend == "S3"
+            assert restarted.current_config.access_key_secret == "synthetic-secret"
             monkeypatch.setattr(file_service, "storage_config", restarted)
             owner = file_service.create_user_storage_manager("owner")
             other = file_service.create_user_storage_manager("other")
-            assert owner.backend_name == other.backend_name == providers.S3
+            assert owner.backend_name == other.backend_name == "S3"
             await populate(owner, b"remote owner bytes")
             assert other.list_files(".") == []
             await populate(other, b"remote other bytes")
@@ -348,10 +360,10 @@ def test_s3_persisted_encryption_restart_and_local_restore(tmp_path, monkeypatch
             await engine.dispose()
             restored = StorageConfigService()
             await restored.load()
-            assert restored.current_backend == providers.LOCAL_STORAGE
+            assert restored.current_backend == "LocalStorage"
             monkeypatch.setattr(file_service, "storage_config", restored)
             restored_owner = file_service.create_user_storage_manager("owner")
-            assert restored_owner.backend_name == providers.LOCAL_STORAGE
+            assert restored_owner.backend_name == "LocalStorage"
             assert (
                 b"".join(restored_owner.download_file_with_stream("资料/é.txt"))
                 == b"original local bytes"

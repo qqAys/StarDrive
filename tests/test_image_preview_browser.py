@@ -104,7 +104,7 @@ def test_image_preview_controls_event_dispatch(monkeypatch):
         with Client(ui.page("/image-preview-events")) as client:
             try:
                 manager = SimpleNamespace(
-                    backend_name="AliyunOSSStorage", user_id="sample"
+                    backend_name="AliyunOSSStorage", local_path=None, user_id="sample"
                 )
                 preview = MediaDialog(manager, Path("unavailable.png"))
                 current = [preview]

@@ -11,6 +11,7 @@ StarDrive 是单实例自托管文件管理应用，当前处于开发预览。�
 
 ## 开发边界
 
+- 存储驱动遵循[驱动开发指南](docs/DRIVER_DEVELOPMENT.md)。原生 SDK 限于各自驱动目录，显式注册，按契约与能力接入业务和表单。
 - 对 FastAPI 端点和 NiceGUI 回调分别验证服务端授权。保持用户根隔离、流式读写和错误映射。
 - 涉及历史数据库时使用可恢复备份和对应版本的 schema 样本。兼容本地、阿里云 OSS 与 S3 档案，保持全局单活边界。
 - UI 文案使用 `app.core.i18n._` 并同步 Babel 字典。用户行为变更同步对应指南和 [CHANGELOG](CHANGELOG.md)。

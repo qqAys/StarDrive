@@ -23,7 +23,7 @@ from app.storage.base import StoragePermissionError
 
 @pytest.fixture
 def queue(tmp_path, monkeypatch):
-    monkeypatch.setattr("app.services.file_service.USER_STORAGE_DIR", tmp_path)
+    monkeypatch.setattr("app.storage.drivers.local.provider.USER_STORAGE_DIR", tmp_path)
     user = SimpleNamespace(id="one", is_active=True, quota_bytes=8)
     session = AsyncMock(return_value=user)
     monkeypatch.setattr(
@@ -208,7 +208,7 @@ def test_local_quota_scan_excludes_hidden_entries(queue):
 
 
 def test_oss_upload_uses_user_prefix_and_directory_markers(queue):
-    from app.storage.aliyun_oss_storage import AliyunOSSStorage
+    from app.storage.drivers.aliyun_oss.backend import AliyunOSSStorage
     from app.storage.base import StorageFileNotFoundError
 
     objects = {}

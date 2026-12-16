@@ -18,16 +18,16 @@ from app.schemas.file_schema import FileSource, FileType
 from app.services import file_service, upload_service
 from app.services.storage_config_service import storage_config
 from app.services.upload_service import UploadDestination, DirectUpload, MIB
-from app.storage.aliyun_oss_storage import AliyunOSSStorage
-from app.storage.providers import OSSConfig
-from app.storage.s3_storage import S3Config, S3Storage
+from app.storage.drivers.aliyun_oss.backend import AliyunOSSStorage
+from app.storage.drivers.aliyun_oss.config import OSSConfig
+from app.storage.drivers.s3.backend import S3Config, S3Storage
 from app.storage.transfer import StorageCapabilities, UploadedPart
 from app.utils.time import utc_now
 
 
 @pytest.fixture
 def transfer(tmp_path, monkeypatch):
-    monkeypatch.setattr(file_service, "USER_STORAGE_DIR", tmp_path)
+    monkeypatch.setattr("app.storage.drivers.local.provider.USER_STORAGE_DIR", tmp_path)
     user = SimpleNamespace(id="owner", is_active=True, quota_bytes=8)
     session = AsyncMock(return_value=user)
     monkeypatch.setattr(

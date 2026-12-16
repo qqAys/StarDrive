@@ -12,6 +12,7 @@ from app.core.i18n import _
 from app.core.logging import logger
 from app.core.paths import STORAGE_DIR
 from app.schemas.file_schema import FileMetadata, DirMetadata
+from app.storage.common.io import finish_io
 from app.storage.base import (
     StorageBackend,
     StorageFileNotFoundError,
@@ -149,24 +150,7 @@ class LocalStorage(StorageBackend):
             )
         return full_path
 
-    @staticmethod
-    async def _finish_io(operation, *args):
-        """Do not close/unlink a file while its worker is still using it."""
-        worker = asyncio.create_task(asyncio.to_thread(operation, *args))
-        cancelled = False
-        while not worker.done():
-            try:
-                await asyncio.shield(worker)
-            except asyncio.CancelledError:
-                cancelled = True
-            except Exception:
-                break
-        if cancelled:
-            # Retrieve any worker failure, but preserve the caller's cancellation.
-            if not worker.cancelled():
-                worker.exception()
-            raise asyncio.CancelledError
-        return worker.result()
+    local_path = get_full_path
 
     async def upload_file(self, file_object: AsyncIterator[bytes], remote_path: str):
         """Stream into a sibling file, publishing only a complete, closed upload.
@@ -202,8 +186,8 @@ class LocalStorage(StorageBackend):
                 raise
             async for chunk in file_object:
                 if chunk:
-                    await self._finish_io(dest_file.write, chunk)
-            await self._finish_io(dest_file.close)
+                    await finish_io(dest_file.write, chunk)
+            await finish_io(dest_file.close)
             if mode is not None:
                 os.chmod(temporary_path, mode)
             os.replace(temporary_path, full_path)
@@ -218,7 +202,7 @@ class LocalStorage(StorageBackend):
         finally:
             try:
                 if dest_file is not None and not dest_file.closed:
-                    await self._finish_io(dest_file.close)
+                    await finish_io(dest_file.close)
             finally:
                 if temporary_path is not None:
                     temporary_path.unlink(missing_ok=True)
@@ -251,6 +235,8 @@ class LocalStorage(StorageBackend):
                 )
             )
 
+        if offset < 0 or (length is not None and length < 0):
+            raise ValueError("Invalid byte range")
         chunk_size = 8192
         with full_path.open("rb") as src_file:
             src_file.seek(max(0, offset))

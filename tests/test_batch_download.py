@@ -73,7 +73,7 @@ def test_batch_record_survives_sqlite_restart_and_legacy_paths(tmp_path):
 
 def manager(root):
     storage = StorageManager(root_path=root)
-    storage.set_current_backend(file_service.LocalStorage.name)
+    storage.set_current_backend(file_service.default_provider.id)
     return storage
 
 

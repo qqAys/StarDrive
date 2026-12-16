@@ -295,122 +295,125 @@ msgstr ""
 msgid "Error getting user timezone: {error}"
 msgstr ""
 
-#: app/storage/local_storage.py:103
+#: app/storage/drivers/local/backend.py:104
 #, python-brace-format
 msgid "LocalStorage initialized with root directory: {root_path}"
 msgstr ""
 
-#: app/storage/local_storage.py:122
+#: app/storage/drivers/local/backend.py:123
 #, python-brace-format
 msgid "Failed to parse path: {remote_path}"
 msgstr ""
 
-#: app/storage/local_storage.py:128
+#: app/storage/drivers/local/backend.py:129
 #, python-brace-format
 msgid "Access denied: path is outside the allowed root directory: {remote_path}"
 msgstr ""
 
-#: app/storage/local_storage.py:148 app/storage/local_storage.py:194
-#: app/storage/local_storage.py:228
+#: app/storage/drivers/local/backend.py:149
+#: app/storage/drivers/local/backend.py:229
+#: app/storage/drivers/local/backend.py:265
 #, python-brace-format
 msgid "File not found: {remote_path}"
 msgstr ""
 
-#: app/storage/local_storage.py:168
+#: app/storage/drivers/local/backend.py:196
 #, python-brace-format
 msgid "Permission denied when writing to: {path}"
 msgstr ""
 
-#: app/storage/local_storage.py:172
+#: app/storage/drivers/local/backend.py:200
 #, python-brace-format
 msgid "Failed to write file to: {path}"
 msgstr ""
 
-#: app/storage/local_storage.py:198
+#: app/storage/drivers/local/backend.py:233
 #, python-brace-format
 msgid "Cannot download a directory: {remote_path}"
 msgstr ""
 
-#: app/storage/local_storage.py:233
+#: app/storage/drivers/local/backend.py:270
 #, python-brace-format
 msgid ""
 "Cannot delete a directory using this method. Use delete_directory "
 "instead: {remote_path}"
 msgstr ""
 
-#: app/storage/local_storage.py:240
+#: app/storage/drivers/local/backend.py:277
 #, python-brace-format
 msgid "Permission denied when deleting file: {remote_path}"
 msgstr ""
 
-#: app/storage/local_storage.py:255 app/storage/local_storage.py:338
-#: app/storage/local_storage.py:456
+#: app/storage/drivers/local/backend.py:292
+#: app/storage/drivers/local/backend.py:375
+#: app/storage/drivers/local/backend.py:493
 #, python-brace-format
 msgid "Directory not found: {path}"
 msgstr ""
 
-#: app/storage/local_storage.py:259 app/storage/local_storage.py:342
-#: app/storage/local_storage.py:460
+#: app/storage/drivers/local/backend.py:296
+#: app/storage/drivers/local/backend.py:379
+#: app/storage/drivers/local/backend.py:497
 #, python-brace-format
 msgid "Path is not a directory: {path}"
 msgstr ""
 
-#: app/storage/local_storage.py:298
+#: app/storage/drivers/local/backend.py:335
 #, python-brace-format
 msgid "Permission denied when reading directory: {path}"
 msgstr ""
 
-#: app/storage/local_storage.py:304
+#: app/storage/drivers/local/backend.py:341
 #, python-brace-format
 msgid "Failed to read directory: {error}"
 msgstr ""
 
-#: app/storage/local_storage.py:318
+#: app/storage/drivers/local/backend.py:355
 #, python-brace-format
 msgid "A file already exists at this path: {path}"
 msgstr ""
 
-#: app/storage/local_storage.py:324
+#: app/storage/drivers/local/backend.py:361
 #, python-brace-format
 msgid "Permission denied when creating directory: {path}"
 msgstr ""
 
-#: app/storage/local_storage.py:348
+#: app/storage/drivers/local/backend.py:385
 #, python-brace-format
 msgid "Failed to delete directory: {error}"
 msgstr ""
 
-#: app/storage/local_storage.py:362
+#: app/storage/drivers/local/backend.py:399
 #, python-brace-format
 msgid "Source not found: {path}"
 msgstr ""
 
-#: app/storage/local_storage.py:371
+#: app/storage/drivers/local/backend.py:408
 #, python-brace-format
 msgid "Insufficient permissions to move from {src} to {dest}"
 msgstr ""
 
-#: app/storage/local_storage.py:377
+#: app/storage/drivers/local/backend.py:414
 #, python-brace-format
 msgid "Move operation failed: {error}"
 msgstr ""
 
-#: app/storage/local_storage.py:391
+#: app/storage/drivers/local/backend.py:428
 #, python-brace-format
 msgid "Source is not a valid file: {path}"
 msgstr ""
 
-#: app/storage/local_storage.py:400
+#: app/storage/drivers/local/backend.py:437
 #, python-brace-format
 msgid "Insufficient permissions to copy from {src} to {dest}"
 msgstr ""
 
-#: app/storage/local_storage.py:406
+#: app/storage/drivers/local/backend.py:443
 #, python-brace-format
 msgid "Copy operation failed: {error}"
 msgstr ""
 
-#: app/storage/local_storage.py:416
+#: app/storage/drivers/local/backend.py:453
 #, python-brace-format
 msgid "File or directory not found: {path}"
 msgstr ""
@@ -1238,6 +1241,14 @@ msgstr ""
 msgid "Active storage"
 msgstr ""
 
+#: app/storage/drivers/aliyun_oss/provider.py:14
+msgid "Testing reads bucket information. Use a trusted endpoint."
+msgstr ""
+
+#: app/ui/pages/console.py:413 app/ui/pages/console.py:582
+msgid "Storage driver unavailable. Check the installed dependencies."
+msgstr ""
+
 #: app/ui/pages/console.py:229 app/ui/pages/console.py:418
 msgid "Backend type"
 msgstr ""
@@ -1376,19 +1387,19 @@ msgstr ""
 msgid "Profile name"
 msgstr ""
 
-#: app/ui/pages/console.py:416
+#: app/storage/drivers/local/provider.py:33
 msgid "Local storage"
 msgstr ""
 
-#: app/ui/pages/console.py:416
+#: app/storage/drivers/aliyun_oss/provider.py:13
 msgid "Aliyun OSS"
 msgstr ""
 
-#: app/ui/pages/console.py:428
+#: app/storage/drivers/local/provider.py:34
 msgid "Local storage is server-managed and read-only here."
 msgstr ""
 
-#: app/ui/pages/console.py:430
+#: app/storage/drivers/local/provider.py:38
 msgid "Local root path"
 msgstr ""
 
@@ -1404,19 +1415,22 @@ msgstr ""
 msgid "OSS bucket"
 msgstr ""
 
-#: app/ui/pages/console.py:446
+#: app/storage/drivers/aliyun_oss/provider.py:19
+#: app/storage/drivers/s3/provider.py:27
 msgid "AccessKey ID"
 msgstr ""
 
-#: app/ui/pages/console.py:450
+#: app/storage/drivers/aliyun_oss/provider.py:22
+#: app/storage/drivers/s3/provider.py:31
 msgid "AccessKey Secret"
 msgstr ""
 
-#: app/ui/pages/console.py:453
+#: app/ui/components/storage_form.py:38
 msgid "Leave empty to keep the saved secret"
 msgstr ""
 
-#: app/ui/pages/console.py:455
+#: app/storage/drivers/aliyun_oss/provider.py:26
+#: app/storage/drivers/s3/provider.py:35
 msgid "Object prefix"
 msgstr ""
 
@@ -2047,7 +2061,10 @@ msgstr ""
 msgid "Enter a finite, non-negative size in MiB."
 msgstr ""
 
-msgid "OSS deletion could not be fully confirmed. Check the remaining files before retrying."
+#: app/storage/drivers/aliyun_oss/backend.py:290
+msgid ""
+"OSS deletion could not be fully confirmed. Check the remaining files "
+"before retrying."
 msgstr ""
 
 msgid "Operation may be partially complete. Check remaining source items and destination copies before retrying."
@@ -2105,24 +2122,29 @@ msgstr ""
 msgid "Search failed. Retry to continue."
 msgstr ""
 
-#: app/ui/pages/console.py
+#: app/storage/drivers/aliyun_oss/provider.py:18
+#: app/storage/drivers/s3/provider.py:25
 msgid "Bucket"
 msgstr ""
 
-#: app/ui/pages/console.py
+#: app/storage/drivers/aliyun_oss/provider.py:17
+#: app/storage/drivers/s3/provider.py:23
 msgid "Endpoint"
 msgstr ""
 
-#: app/ui/pages/console.py
+#: app/storage/drivers/aliyun_oss/provider.py:16
+#: app/storage/drivers/s3/provider.py:21
 msgid "Region"
 msgstr ""
 
-#: app/ui/pages/console.py
+#: app/storage/drivers/s3/provider.py:16
 msgid "S3 compatible"
 msgstr ""
 
-#: app/ui/pages/console.py
-msgid "S3 tests write and delete a unique object under .stardrive-probes. Private HTTP/HTTPS endpoints are allowed; use only trusted destinations."
+#: app/storage/drivers/s3/provider.py:18
+msgid ""
+"S3 tests write and delete a unique object under .stardrive-probes. "
+"Private HTTP/HTTPS endpoints are allowed; use only trusted destinations."
 msgstr ""
 
 #: app/ui/components/table.py

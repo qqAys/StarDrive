@@ -37,7 +37,11 @@ def index():
                 manager = SimpleNamespace(
                     backend_name=backend,
                     user_id="synthetic",
-                    get_full_path=lambda path: ROOT / path,
+                    local_path=(
+                        (lambda path: ROOT / path)
+                        if backend == "LocalStorage"
+                        else None
+                    ),
                 )
                 await MediaDialog(manager, Path(f"{name}.png")).open()
 

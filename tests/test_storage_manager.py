@@ -7,7 +7,7 @@ import pytest
 from app.schemas.file_schema import DirMetadata, FileMetadata
 from app.services.file_service import BackendNotFoundError, StorageManager
 from app.storage.base import StorageBackend
-from app.storage.local_storage import LocalStorage
+from app.storage.drivers.local.backend import LocalStorage
 
 
 class MockLocalStorage(StorageBackend):
@@ -84,7 +84,9 @@ async def iter_bytes(*chunks: bytes):
 @pytest.fixture
 def mock_local_storage(mocker):
     mock_instance = MockLocalStorage(mocker)
-    local_storage_class = mocker.patch("app.services.file_service.LocalStorage")
+    local_storage_class = mocker.patch(
+        "app.storage.drivers.local.provider.LocalStorage"
+    )
     local_storage_class.name = LocalStorage.name
     local_storage_class.return_value = mock_instance
     return mock_instance

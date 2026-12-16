@@ -256,6 +256,10 @@ def new_profile(page, name):
     expect(page.get_by_label("Backend type", exact=True)).to_be_focused()
     page.get_by_label("Backend type", exact=True).click()
     page.get_by_role("option", name="S3 compatible", exact=True).click()
+    # Wait for the server-rendered form before targeting labels shared with the previous driver.
+    expect(
+        page.get_by_text("S3 tests write and delete a unique object")
+    ).to_be_visible()
     for label, value in {
         "Region": "us-east-1",
         "Endpoint": ENDPOINT,

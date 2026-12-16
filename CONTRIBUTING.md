@@ -12,6 +12,10 @@ uv sync --locked --all-groups
 
 运行应用见 [README 的快速开始](README.md#快速开始)。本地 `.env` 只存放开发凭据，使用临时库和独立数据目录。代码组织见[架构](docs/ARCHITECTURE.md)。
 
+## 贡献存储驱动
+
+从[驱动开发指南](docs/DRIVER_DEVELOPMENT.md)的可运行示例开始。新驱动在独立目录内实现，显式注册，补充契约样本、厂商专项和部署说明。请注明真实服务、模拟客户端及浏览器各自的验证范围。
+
 ## 代码检查与测试
 
 项目使用 Black、pytest 和 Babel。提交前运行[本地门禁](AGENTS.md#本地门禁)。需要自动格式化时使用 `uv run --locked black .`。改动 GitHub Actions 后运行 `actionlint`。

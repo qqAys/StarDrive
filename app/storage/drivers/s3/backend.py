@@ -1,11 +1,12 @@
 """S3 backend shared by explicit construction and persisted administrator profiles."""
 
 import asyncio
-from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import AsyncIterator
+from weakref import finalize
 
-from app.storage.aliyun_oss_storage import AliyunOSSStorage
+from .config import DRIVER_ID, S3Config, validate_s3
+from app.storage.common.object_storage import ObjectStorage
 from app.storage.transfer import UploadedPart
 from app.storage.base import (
     StorageConfigurationError,
@@ -24,24 +25,14 @@ except ImportError:
     boto3 = None
 
 
-@dataclass(frozen=True)
-class S3Config:
-    endpoint: str
-    region: str
-    bucket: str
-    access_key_id: str = field(repr=False)
-    access_key_secret: str = field(repr=False)
-    prefix: str = ""
+class S3Storage(ObjectStorage):
+    """Explicit credentials, bounded multipart writes and path-style requests."""
 
+    @property
+    def capabilities(self):
+        return self._transfer_capabilities(self._begin_upload, self._sign_download)
 
-class S3Storage(AliyunOSSStorage):
-    """Reuse virtual paths/metadata/list/search, overriding every OSS SDK operation.
-
-    Explicit credentials prevent ambient credential discovery. Blocking requests run
-    in worker threads in async entry points. No profile or database format changes.
-    """
-
-    name = "S3"
+    name = DRIVER_ID
     MULTIPART_PART_SIZE = 8 * 1024 * 1024
 
     def __init__(self, config: S3Config, user_id: str):
@@ -59,22 +50,11 @@ class S3Storage(AliyunOSSStorage):
             raise StorageConfigurationError(
                 "S3 endpoint, region, bucket and credentials required"
             )
-        from urllib.parse import urlsplit
-
-        endpoint = urlsplit(config.endpoint)
-        if (
-            endpoint.scheme not in {"http", "https"}
-            or not endpoint.hostname
-            or endpoint.username
-            or endpoint.password
-            or endpoint.query
-            or endpoint.fragment
-        ):
-            raise StorageConfigurationError("Invalid S3 endpoint")
-        for value in (config.prefix, user_id):
-            if "\\" in value or any(p in {".", ".."} for p in value.split("/")):
-                raise StorageConfigurationError("Invalid S3 root")
-        if not user_id or "/" in user_id:
+        try:
+            validate_s3(config)
+        except ValueError as exc:
+            raise StorageConfigurationError(str(exc)) from exc
+        if not user_id or user_id in {".", ".."} or any(c in user_id for c in "/\\"):
             raise StorageConfigurationError("Invalid S3 user")
         self.config = config
         self.root_prefix = self._join(config.prefix, "users", user_id)
@@ -93,12 +73,14 @@ class S3Storage(AliyunOSSStorage):
             ),
         )
 
-    def _relative(self, key):
-        if key.rstrip("/") == self.root_prefix:
-            return ""
-        if not key.startswith(self.root_prefix + "/"):
-            raise StoragePermissionError("S3 response outside user root")
-        return key[len(self.root_prefix) + 1 :].rstrip("/")
+        # A multipart handle holds this backend until completion or abort.
+        self._release = (
+            finalize(self, self.client.close) if hasattr(self.client, "close") else None
+        )
+
+    def close(self):
+        if self._release:
+            self._release()
 
     def _call(self, operation, **kwargs):
         try:
@@ -262,24 +244,6 @@ class S3Storage(AliyunOSSStorage):
                     ) from cleanup
             raise
 
-    async def get_directory_size(self, remote_path):
-        def measure():
-            from app.storage.base import StorageNotADirectoryError
-
-            if not self._is_dir(remote_path):
-                raise StorageNotADirectoryError(remote_path)
-            return sum(
-                item.size
-                for page in self._list_pages(self._path(remote_path, True))
-                for item in page.contents
-                if not item.key.endswith("/")
-            )
-
-        return await asyncio.to_thread(measure)
-
-    def _is_root(self, path):
-        return self._path(path) == self.root_prefix
-
     def download_file_with_stream(self, remote_path, offset=0, length=None):
         if offset < 0 or (length is not None and length < 0):
             raise ValueError("Invalid byte range")
@@ -334,29 +298,6 @@ class S3Storage(AliyunOSSStorage):
             Key=destination,
             CopySource={"Bucket": self.config.bucket, "Key": source},
         )
-
-    def copy_file(self, src_path, dest_path):
-        self._copy_key(self._path(src_path), self._path(dest_path))
-
-    def move_file(self, src_path, dest_path):
-        source, destination = self._path(src_path), self._path(dest_path)
-        # Overlapping trees can map a destination onto a source key that the
-        # delete phase would remove. Reject both directions before any copy.
-        if (
-            self._is_root(src_path)
-            or source == destination
-            or destination.startswith(source + "/")
-            or source.startswith(destination + "/")
-        ):
-            raise StoragePermissionError("Invalid S3 move destination")
-        if self._is_dir(src_path):
-            keys = self._keys_under(source + "/")
-            for key in keys:
-                self._copy_key(key, destination + key[len(source) :])
-            self._delete_keys(keys)
-        else:
-            self._copy_key(source, destination)
-            self._delete_keys([source])
 
 
 class _S3Multipart:

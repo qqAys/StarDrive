@@ -12,9 +12,10 @@ flowchart LR
     API --> FILE
     AUTH --> DB[(SQLite)]
     FILE --> DB
-    FILE --> LOCAL[本地磁盘]
-    FILE --> OSS[阿里云 OSS]
-    FILE --> S3[S3 兼容存储]
+    FILE --> PROVIDER[注册表与当前档案的 Provider]
+    PROVIDER --> LOCAL[本地磁盘]
+    PROVIDER --> OSS[阿里云 OSS]
+    PROVIDER --> S3[S3 兼容存储]
     B -. 短时授权的分片 PUT 和单文件 GET .-> OSS
     B -. 短时授权的分片 PUT 和单文件 GET .-> S3
     API --> OFFICE[LibreOffice]
@@ -24,6 +25,12 @@ flowchart LR
 - **身份与授权**。[`app/security/`](../app/security/) 管理账户会话和签名能力。公开 HTTP、页面回调及下载使用各自的服务端校验。签名令牌、登录会话和 API JWT 的用途不同。应用 HTTP 路由供自身客户端使用，通用第三方文件 API 尚未发布。
 - **文件数据**。[`app/ui/`](../app/ui/) 与 [`app/api/`](../app/api/) 通过 [`app/services/`](../app/services/) 和 [`app/storage/`](../app/storage/) 执行文件操作。本地默认根为 `app_data/storage/users/<id>`，对象存储按 `<prefix>/users/<id>/` 隔离。数据库存储记录和档案，文件字节由后端保存。
 - **持久化与配置**。SQLite 保存账号、主题、档案和下载记录。NiceGUI 持久化会话相关状态与 Service URL。稳定应用密钥用于会话、签名和档案凭据加密。备份需同时考虑数据库、数据卷和密钥。
+
+## 原生存储驱动
+
+[builtin.py](../app/storage/builtin.py) 显式注册内置驱动。[StorageRegistry](../app/storage/registry.py) 按持久化 ID 查询驱动、配置描述和可用性。[StorageProvider](../app/storage/provider.py) 负责解析配置、连接测试、激活约束和按用户构造后端。控制台根据同一声明生成表单，档案服务负责串行变更、加密与数据库读写。早期应用设置的导入集中在 [legacy_storage_profiles.py](../app/services/legacy_storage_profiles.py)。
+
+[StorageBackend](../app/storage/base.py) 提供文件操作，驱动独立管理各自 SDK。OSS 和 S3 复用[对象路径、目录、查询与移动逻辑](../app/storage/common/object_storage.py)。预览通过可调用的本地路径接口选择直接读取或流式预览。新增驱动参照[驱动开发指南](DRIVER_DEVELOPMENT.md)。
 
 ## 混合传输
 

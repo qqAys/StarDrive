@@ -9,13 +9,12 @@ from starlette.responses import RedirectResponse
 from app.config import settings
 from app.core.i18n import _
 from app.core.paths import STORAGE_DIR
+from app.storage.builtin import registry, default_provider
+from app.ui.components.storage_form import StorageForm, driver_options
 from app.security.guards import require_user
 from app import globals
 from app.services.file_service import get_user_storage_usage
 from app.services.storage_config_service import (
-    ALIYUN_OSS,
-    S3,
-    LOCAL_STORAGE,
     StorageProfileDraft,
     storage_config,
 )
@@ -107,7 +106,7 @@ def _build_storage_profile_table_row(profile) -> dict:
 def _replacement_storage_profile_row(rows: list[dict], deleted_profile_id: str):
     candidates = [row for row in rows if row["id"] != deleted_profile_id]
     local = next(
-        (row for row in candidates if row["backend_type"] == LOCAL_STORAGE),
+        (row for row in candidates if row["backend_type"] == default_provider.id),
         None,
     )
     return local or (candidates[0] if candidates else None)
@@ -222,7 +221,9 @@ async def _render_overview_section():
     ui.label(_("Overview")).classes("text-2xl font-bold")
     current = storage_config.current_profile
     with ui.grid().classes("w-full sd-stats gap-3"):
-        _stat_card(_("Active storage"), current.name if current else LOCAL_STORAGE)
+        _stat_card(
+            _("Active storage"), current.name if current else default_provider.id
+        )
         _stat_card(_("Backend type"), storage_config.current_backend)
         _stat_card(_("Local root"), STORAGE_DIR.as_posix())
 
@@ -406,6 +407,12 @@ async def _render_storage_section():
 
     @require_user(superuser=True)
     async def open_profile_editor(row: dict | None = None):
+        options = driver_options()
+        if not options or (row and row["backend_type"] not in options):
+            notify.error(
+                _("Storage driver unavailable. Check the installed dependencies.")
+            )
+            return
         is_edit = row is not None
         public_config = dict(row["public_config"] or {}) if row else {}
         with ui.dialog() as editor_dialog, ui.card().classes("w-full max-w-3xl"):
@@ -420,12 +427,8 @@ async def _render_storage_section():
             )
             backend_type = (
                 ui.select(
-                    {
-                        LOCAL_STORAGE: _("Local storage"),
-                        ALIYUN_OSS: _("Aliyun OSS"),
-                        S3: _("S3 compatible"),
-                    },
-                    value=row["backend_type"] if row else ALIYUN_OSS,
+                    options,
+                    value=row["backend_type"] if row else next(iter(options)),
                     label=_("Backend type"),
                 )
                 .props("dense")
@@ -434,81 +437,17 @@ async def _render_storage_section():
             if is_edit:
                 backend_type.disable()
 
-            with ui.column().classes("w-full gap-3") as local_form:
-                ui.label(
-                    _("Local storage is server-managed and read-only here.")
-                ).classes("text-sm text-gray-500")
-                ui.input(_("Local root path"), value=STORAGE_DIR.as_posix()).props(
-                    "readonly dense"
-                ).classes("w-full")
-
-            with ui.column().classes("w-full gap-3") as oss_form:
-                with ui.grid().classes("w-full grid-cols-1 sm:grid-cols-2 gap-3"):
-                    oss_region = ui.input(
-                        _("Region"), value=public_config.get("region", "")
-                    ).props("dense")
-                    oss_endpoint = ui.input(
-                        _("Endpoint"), value=public_config.get("endpoint", "")
-                    ).props("dense")
-                    oss_bucket = ui.input(
-                        _("Bucket"), value=public_config.get("bucket", "")
-                    ).props("dense")
-                    oss_access_key = ui.input(
-                        _("AccessKey ID"),
-                        value=public_config.get("access_key_id", ""),
-                        password=True,
-                        password_toggle_button=True,
-                    ).props("dense")
-                    oss_secret = ui.input(
-                        _("AccessKey Secret"),
-                        password=True,
-                        password_toggle_button=True,
-                    ).props(f"dense hint='{_('Leave empty to keep the saved secret')}'")
-                    oss_prefix = ui.input(
-                        _("Object prefix"), value=public_config.get("prefix", "")
-                    ).props("dense")
-
-            s3_notice = ui.label(
-                _(
-                    "S3 tests write and delete a unique object under .stardrive-probes. Private HTTP/HTTPS endpoints are allowed; use only trusted destinations."
-                )
-            ).classes("text-sm")
+            container = ui.column().classes("w-full gap-3")
+            form: StorageForm
 
             def update_backend_form():
-                local_form.visible = backend_type.value == LOCAL_STORAGE
-                oss_form.visible = backend_type.value in {ALIYUN_OSS, S3}
-                s3_notice.visible = backend_type.value == S3
-                local_form.update()
-                oss_form.update()
+                nonlocal form
+                container.clear()
+                with container:
+                    form = StorageForm(backend_type.value, public_config, is_edit)
 
             def build_draft() -> StorageProfileDraft:
-                secrets = {}
-                if oss_secret.value:
-                    secrets["access_key_secret"] = str(oss_secret.value).strip()
-                return StorageProfileDraft(
-                    profile_id=row["id"] if row else None,
-                    name=str(profile_name.value or "").strip(),
-                    backend_type=str(backend_type.value or LOCAL_STORAGE),
-                    public_config={
-                        "region": oss_region.value or "",
-                        "endpoint": oss_endpoint.value or "",
-                        "bucket": oss_bucket.value or "",
-                        "access_key_id": oss_access_key.value or "",
-                        "prefix": oss_prefix.value or "",
-                    },
-                    secrets=(
-                        {
-                            **secrets,
-                            **(
-                                {"access_key_id": str(oss_access_key.value).strip()}
-                                if oss_access_key.value
-                                else {}
-                            ),
-                        }
-                        if backend_type.value == S3
-                        else secrets
-                    ),
-                )
+                return form.draft(profile_name.value or "", row["id"] if row else None)
 
             @require_user(superuser=True)
             async def test_draft():
@@ -534,7 +473,7 @@ async def _render_storage_section():
                 notify.success(_("Storage profile saved."))
                 editor_dialog.submit(True)
 
-            backend_type.on("update:model-value", lambda _e: update_backend_form())
+            backend_type.on_value_change(update_backend_form)
             update_backend_form()
 
             with ui.row().classes("w-full justify-end gap-2"):
@@ -542,7 +481,10 @@ async def _render_storage_section():
                 ui.button(_("Test draft"), icon="wifi_tethering", on_click=test_draft)
                 ui.button(_("Save profile"), icon="save", on_click=save_profile)
 
-        saved = await editor_dialog
+        try:
+            saved = await editor_dialog
+        finally:
+            container.clear()
         if saved:
             await refresh_profiles()
 
@@ -635,6 +577,10 @@ async def _render_storage_section():
                                 ui.label(key).classes("font-bold w-2/7")
                                 ui.label(value).classes("w-5/7 text-pretty break-words")
 
+            if not registry.available(row["backend_type"]):
+                ui.label(
+                    _("Storage driver unavailable. Check the installed dependencies.")
+                )
             public_config = row["public_config"] or {}
             if public_config:
                 with ui.expansion(_("Public configuration"), icon="tune").classes(

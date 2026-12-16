@@ -30,7 +30,6 @@ from app.api import download_form_browser_url_prefix
 from app.config import settings
 from app.core.i18n import _
 from app.core.logging import logger
-from app.core.paths import STORAGE_DIR
 from app.crud.file_download_crud import FileDownloadCRUD
 from app.models.file_download_model import FileDownloadInfo
 from app.models.user_model import User
@@ -39,9 +38,7 @@ from app.security.tokens import create_token
 from app.services.local_db_service import get_db_context
 from app.storage.base import StorageBackend
 from app.storage.transfer import StorageCapabilities
-from app.storage.aliyun_oss_storage import AliyunOSSStorage
-from app.storage.local_storage import LocalStorage
-from app.storage.providers import get_provider
+from app.storage.builtin import default_provider
 from app.services.storage_config_service import storage_config
 from app.ui.components.notify import notify
 from app.utils.size import bytes_to_human_readable
@@ -223,16 +220,25 @@ class StorageManager:
     to the currently active backend.
     """
 
-    def __init__(self, root_path: str | Path | None = None):
-        # Store all registered backend instances
-        self._get_full_path = None
+    def __init__(
+        self,
+        root_path: str | Path | None = None,
+        *,
+        backend: StorageBackend | None = None,
+    ):
         self._backends: Dict[str, StorageBackend] = {}
-        # Name of the currently active storage backend
         self._current_backend_name: Optional[str] = None
-        # Register the local storage backend by default
-        self.register_backend(
-            LocalStorage.name, LocalStorage(str(root_path or STORAGE_DIR))
-        )
+        if backend is None:
+            backend = default_provider.build_root(root_path)
+        self.register_backend(backend.name, backend)
+
+    @property
+    def local_path(self):
+        return self._get_current_backend().local_path
+
+    def close(self):
+        for backend in self._backends.values():
+            backend.close()
 
     def register_backend(self, name: str, backend_instance: StorageBackend):
         """
@@ -473,44 +479,20 @@ class StorageManager:
         return await backend.search(query, remote_path, offset, limit)
 
 
-USER_STORAGE_DIR = STORAGE_DIR / "users"
-
-
-def get_user_storage_root(user_id: str) -> Path:
-    root = (USER_STORAGE_DIR / user_id).resolve()
-    root.mkdir(parents=True, exist_ok=True)
-    return root
-
-
 def create_user_storage_manager(user_id: str) -> StorageManager:
-    # Do not create a local per-user directory while OSS is active: OSS data must
-    # remain remote rather than accidentally acquiring a local mirror.
-    root_path = (
-        STORAGE_DIR
-        if storage_config.current_backend in {AliyunOSSStorage.name, "S3"}
-        else get_user_storage_root(user_id)
-    )
-    manager = StorageManager(root_path=root_path)
+    backend = storage_config.build_backend(user_id)
+    manager = StorageManager(backend=backend)
     manager.user_id = user_id
-    if (
-        storage_config.current_backend in {AliyunOSSStorage.name, "S3"}
-        and storage_config.oss_config
-    ):
-        manager.register_backend(
-            storage_config.current_backend,
-            get_provider(storage_config.current_backend).build(
-                storage_config.oss_config, user_id
-            ),
-        )
-        manager.set_current_backend(storage_config.current_backend)
-    else:
-        manager.set_current_backend(LocalStorage.name)
+    manager.set_current_backend(backend.name)
     return manager
 
 
 async def get_user_storage_usage(user_id: str) -> int:
     manager = create_user_storage_manager(user_id)
-    return await manager.get_directory_size(".")
+    try:
+        return await manager.get_directory_size(".")
+    finally:
+        manager.close()
 
 
 async def can_user_store_bytes(user: User, incoming_bytes: int) -> tuple[bool, int]:

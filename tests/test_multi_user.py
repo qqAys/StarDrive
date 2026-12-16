@@ -292,7 +292,9 @@ def test_console_batch_user_rows_skip_deleted_users():
 
 
 def test_user_storage_roots_are_isolated(tmp_path, mocker):
-    mocker.patch("app.services.file_service.USER_STORAGE_DIR", tmp_path / "users")
+    mocker.patch(
+        "app.storage.drivers.local.provider.USER_STORAGE_DIR", tmp_path / "users"
+    )
 
     first = create_user_storage_manager("user_a")
     second = create_user_storage_manager("user_b")
@@ -309,7 +311,9 @@ def test_user_storage_roots_are_isolated(tmp_path, mocker):
 
 def test_quota_check_uses_user_storage_usage(tmp_path, mocker):
     async def run_test():
-        mocker.patch("app.services.file_service.USER_STORAGE_DIR", tmp_path / "users")
+        mocker.patch(
+            "app.storage.drivers.local.provider.USER_STORAGE_DIR", tmp_path / "users"
+        )
         user = User(
             id="quota_user",
             email="quota@example.com",

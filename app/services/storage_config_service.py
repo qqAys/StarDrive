@@ -7,35 +7,22 @@ and kept in memory only while a backend profile is active.
 import asyncio
 import base64
 import hashlib
-import json
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime
 from functools import wraps
 
-try:
-    from cryptography.fernet import Fernet, InvalidToken
-except ImportError:  # LocalStorage remains bootable before optional deps are synced.
-    Fernet = None
-    InvalidToken = Exception
+from cryptography.fernet import Fernet, InvalidToken
 
 from app.config import settings
-from app.core.paths import STORAGE_DIR
-from app.crud.system_crud import AppSettingCRUD, StorageProfileCRUD
+from app.core.logging import logger
+from app.crud.system_crud import StorageProfileCRUD
 from app.models.system_model import StorageProfile
+from app.services.legacy_storage_profiles import bootstrap_profiles
 from app.services.local_db_service import get_db_context
+from app.storage.base import StorageBackend, StorageConfigurationError, validate_user_id
+from app.storage.builtin import default_provider, registry
+from app.storage.provider import StorageProfileDraft
 from app.utils.time import utc_now
-
-CURRENT_BACKEND_KEY = "storage.current_backend"
-OSS_CONFIG_KEY = "storage.oss.config"
-from app.storage.providers import (
-    OSSConfig,
-    S3,
-    get_provider,
-    LOCAL_STORAGE,
-    ALIYUN_OSS,
-    SUPPORTED_BACKENDS,
-    provider,
-)
 
 
 @dataclass(slots=True)
@@ -49,15 +36,6 @@ class StorageProfileView:
     last_tested_at: datetime | None
     last_test_success: bool | None
     last_test_message: str | None
-
-
-@dataclass(slots=True)
-class StorageProfileDraft:
-    name: str
-    backend_type: str
-    public_config: dict
-    secrets: dict | None = None
-    profile_id: str | None = None
 
 
 @dataclass(slots=True)
@@ -78,24 +56,16 @@ def serialized_profile_change(method):
 class StorageConfigService:
     def __init__(self):
         self._profile_lock = asyncio.Lock()
-        self.current_backend = LOCAL_STORAGE
+        self.current_backend = default_provider.id
         self.current_profile: StorageProfileView | None = None
-        self.oss_config: OSSConfig | None = None
+        self.current_config = default_provider.model()
 
     @staticmethod
     def _fernet():
-        if Fernet is None:
-            raise RuntimeError(
-                "Encrypted storage settings require the 'cryptography' package"
-            )
         key = base64.urlsafe_b64encode(
             hashlib.sha256(settings.APP_SECRET.encode()).digest()
         )
         return Fernet(key)
-
-    @staticmethod
-    def _local_public_config() -> dict[str, str]:
-        return {"root_path": STORAGE_DIR.as_posix()}
 
     def _encrypt_secrets(self, secrets: dict | None) -> dict[str, str]:
         if not secrets:
@@ -119,12 +89,18 @@ class StorageConfigService:
 
     @staticmethod
     def _profile_view(profile: StorageProfile) -> StorageProfileView:
+        # Only allow declared public fields into administrator page state.
+        try:
+            public_keys = registry.get(profile.backend_type).public_fields
+        except ValueError:
+            public_keys = ()
+        public = profile.public_config or {}
         return StorageProfileView(
             id=profile.id,
             name=profile.name,
             backend_type=profile.backend_type,
             is_active=profile.is_active,
-            public_config=profile.public_config or {},
+            public_config={key: public[key] for key in public_keys if key in public},
             has_secrets=bool(profile.encrypted_secrets),
             last_tested_at=profile.last_tested_at,
             last_test_success=profile.last_test_success,
@@ -135,99 +111,54 @@ class StorageConfigService:
         async with get_db_context() as session:
             profiles = await StorageProfileCRUD.list(session)
             if not profiles:
-                await self._bootstrap_profiles(session)
+                await bootstrap_profiles(
+                    session, self._decrypt_secrets, self._encrypt_secrets
+                )
                 profiles = await StorageProfileCRUD.list(session)
 
             active = next((profile for profile in profiles if profile.is_active), None)
+
             if active is None:
                 active = profiles[0]
+                config = self._activation_config(active)
                 await StorageProfileCRUD.activate(session, active)
-                await session.refresh(active)
+            else:
+                try:
+                    provider, config = self._decode(active)
+                    provider.check_ready(config)
+                except ValueError:
+                    # Keep the console accessible without redirecting files to a different root.
+                    logger.error(
+                        "Active storage profile unavailable; file operations disabled"
+                    )
+                    config = None
+        self._set_active_profile(active, config)
 
-        self._set_active_profile(active)
-
-    async def _bootstrap_profiles(self, session) -> None:
-        local = await StorageProfileCRUD.create(
-            session,
-            name="Local storage",
-            backend_type=LOCAL_STORAGE,
-            public_config=self._local_public_config(),
-            is_active=True,
-        )
-
-        legacy_backend = (
-            await AppSettingCRUD.get_value(session, CURRENT_BACKEND_KEY, LOCAL_STORAGE)
-        ) or LOCAL_STORAGE
-        legacy_oss_raw = await AppSettingCRUD.get_value(session, OSS_CONFIG_KEY)
-        legacy_oss = self._decode_legacy_oss(legacy_oss_raw) if legacy_oss_raw else None
-        if legacy_oss:
-            oss_profile = await StorageProfileCRUD.create(
-                session,
-                name="Aliyun OSS",
-                backend_type=ALIYUN_OSS,
-                public_config={
-                    key: value
-                    for key, value in legacy_oss.public().items()
-                    if key != "has_access_key_secret"
-                },
-                encrypted_secrets=self._encrypt_secrets(
-                    {"access_key_secret": legacy_oss.access_key_secret}
-                ),
-                is_active=False,
-            )
-            if legacy_backend == ALIYUN_OSS:
-                await StorageProfileCRUD.activate(session, oss_profile)
-        elif legacy_backend != ALIYUN_OSS:
-            await StorageProfileCRUD.activate(session, local)
-
-    def _decode_legacy_oss(self, raw: str) -> OSSConfig | None:
-        try:
-            data = json.loads(raw)
-            secret = (
-                self._fernet().decrypt(data.pop("access_key_secret").encode()).decode()
-            )
-            return OSSConfig(access_key_secret=secret, **data)
-        except (KeyError, TypeError, ValueError, InvalidToken):
-            return None
-
-    def _set_active_profile(self, profile: StorageProfile) -> None:
+    def _set_active_profile(self, profile: StorageProfile, config) -> None:
         self.current_profile = self._profile_view(profile)
         self.current_backend = profile.backend_type
-        self.oss_config = None
-        if profile.backend_type in {ALIYUN_OSS, S3}:
-            self.oss_config = self._oss_config_from_profile(profile)
-            if self.oss_config is None:
-                self.current_backend = LOCAL_STORAGE
+        self.current_config = config
 
-    def _activation_error(self, profile: StorageProfile) -> str | None:
-        oss_config = self._oss_config_from_profile(profile)
-        if profile.backend_type in {ALIYUN_OSS, S3} and (
-            oss_config is None
-            or not oss_config.access_key_secret
-            or not oss_config.access_key_id
-        ):
-            return (
-                "OSS is not configured"
-                if profile.backend_type == ALIYUN_OSS
-                else "S3 credentials are not configured"
-            )
-        if profile.backend_type == S3 and profile.last_test_success is not True:
-            return "Test the saved S3 profile successfully before activation"
-        return None
+    def build_backend(self, user_id: str) -> StorageBackend:
+        validate_user_id(user_id)
+        if self.current_config is None:
+            raise StorageConfigurationError("Active storage profile unavailable")
+        return registry.require(self.current_backend).build(
+            self.current_config, user_id
+        )
 
-    def _oss_config_from_profile(self, profile: StorageProfile) -> OSSConfig | None:
+    def _decode(self, profile: StorageProfile):
+        provider = registry.require(profile.backend_type)
         try:
-            config = dict(profile.public_config or {})
             secrets = self._decrypt_secrets(profile.encrypted_secrets)
-            selected = get_provider(profile.backend_type)
-            result = selected.decode(config, secrets)
-            if profile.backend_type == S3:
-                from app.storage.providers import validate_s3
+            return provider, provider.decode(profile.public_config or {}, secrets)
+        except (InvalidToken, TypeError, ValueError) as exc:
+            raise ValueError("Invalid storage profile or credentials") from exc
 
-                validate_s3(result)
-            return result
-        except (InvalidToken, TypeError, ValueError):
-            return None
+    def _activation_config(self, profile: StorageProfile):
+        provider, config = self._decode(profile)
+        provider.check_activation(config, profile.last_test_success)
+        return config
 
     async def list_profiles(self) -> list[StorageProfileView]:
         async with get_db_context() as session:
@@ -243,66 +174,69 @@ class StorageConfigService:
         candidates = [
             profile for profile in profiles if profile.id != deleted_profile_id
         ]
-        local = next(
+        preferred = next(
             (
                 profile
                 for profile in candidates
-                if profile.backend_type == LOCAL_STORAGE
+                if profile.backend_type == default_provider.id
             ),
             None,
         )
-        return local or (candidates[0] if candidates else None)
+        return preferred or (candidates[0] if candidates else None)
+
+    async def _prepare(self, session, draft: StorageProfileDraft):
+        provider = registry.require(draft.backend_type)
+        profile = None
+        encrypted = {}
+        if draft.profile_id:
+            profile = await StorageProfileCRUD.get(session, draft.profile_id)
+            if not profile:
+                raise ValueError("Storage profile does not exist")
+            if profile.backend_type != draft.backend_type:
+                raise ValueError("Cannot change storage backend type")
+            encrypted = dict(profile.encrypted_secrets or {})
+
+        parsed = provider.validate(draft)
+        updates = {
+            key: getattr(parsed, key)
+            for key in provider.secret_fields
+            if getattr(parsed, key)
+        }
+        encrypted.update(self._encrypt_secrets(updates))
+        return profile, StorageProfile(
+            name=draft.name.strip(),
+            backend_type=provider.id,
+            public_config=provider.public_config(parsed),
+            encrypted_secrets=encrypted,
+        )
 
     @serialized_profile_change
     async def create_or_update_profile(
-        self,
-        draft: StorageProfileDraft,
+        self, draft: StorageProfileDraft
     ) -> StorageProfileView:
-        self._validate_draft(draft)
         async with get_db_context() as session:
-            encrypted_secrets = self._encrypt_secrets(draft.secrets)
-            if draft.profile_id:
-                profile = await StorageProfileCRUD.get(session, draft.profile_id)
-                if not profile:
-                    raise ValueError("Storage profile does not exist")
-                if profile.backend_type != draft.backend_type:
-                    raise ValueError("Cannot change storage backend type")
-                if profile.backend_type == S3:
-                    if profile.is_active:
-                        raise ValueError(
-                            "Switch to another profile before editing active S3 settings"
-                        )
-                    profile.last_test_success = None
-                    profile.last_tested_at = None
-                    profile.last_test_message = None
-                encrypted_secrets = {
-                    **(profile.encrypted_secrets or {}),
-                    **encrypted_secrets,
-                }
-                profile = await StorageProfileCRUD.update(
-                    session,
-                    profile,
-                    name=draft.name.strip(),
-                    public_config=self._normalized_public_config(draft),
-                    encrypted_secrets=encrypted_secrets,
-                )
+            profile, prepared = await self._prepare(session, draft)
+            values = dict(
+                name=prepared.name,
+                public_config=prepared.public_config,
+                encrypted_secrets=prepared.encrypted_secrets,
+            )
+            if profile:
+                provider = registry.require(draft.backend_type)
+                provider.check_edit(profile.is_active)
+                if profile.is_active:
+                    config = self._activation_config(prepared)
+                profile.last_test_success = None
+                profile.last_tested_at = None
+                profile.last_test_message = None
+                profile = await StorageProfileCRUD.update(session, profile, **values)
+                if profile.is_active:
+                    self._set_active_profile(profile, config)
             else:
                 profile = await StorageProfileCRUD.create(
-                    session,
-                    name=draft.name.strip(),
-                    backend_type=draft.backend_type,
-                    public_config=self._normalized_public_config(draft),
-                    encrypted_secrets=encrypted_secrets,
+                    session, backend_type=prepared.backend_type, **values
                 )
-            if profile.is_active:
-                self._set_active_profile(profile)
             return self._profile_view(profile)
-
-    def _validate_draft(self, draft):
-        get_provider(draft.backend_type).validate(draft)
-
-    def _normalized_public_config(self, draft):
-        return get_provider(draft.backend_type).public_config(draft)
 
     @serialized_profile_change
     async def test_profile(
@@ -311,8 +245,9 @@ class StorageConfigService:
         draft_config: StorageProfileDraft | None = None,
     ) -> StorageProfileTestResult:
         if draft_config:
-            result = await self._test_draft(draft_config)
-            return result
+            async with get_db_context() as session:
+                _, prepared = await self._prepare(session, draft_config)
+            return await self._test_profile_model(prepared)
         if not profile_id:
             raise ValueError("Storage profile id is required")
         async with get_db_context() as session:
@@ -329,40 +264,17 @@ class StorageConfigService:
             )
             return result
 
-    async def _test_draft(self, draft: StorageProfileDraft) -> StorageProfileTestResult:
-        self._validate_draft(draft)
-        if draft.backend_type == LOCAL_STORAGE:
-            return StorageProfileTestResult(True, "Local storage is available")
-        encrypted = self._encrypt_secrets(draft.secrets)
-        if draft.profile_id:
-            async with get_db_context() as session:
-                profile = await StorageProfileCRUD.get(session, draft.profile_id)
-                if not profile or profile.backend_type != draft.backend_type:
-                    raise ValueError(
-                        "Storage profile does not exist or backend differs"
-                    )
-                encrypted = {**(profile.encrypted_secrets or {}), **encrypted}
-        profile = StorageProfile(
-            name=draft.name,
-            backend_type=draft.backend_type,
-            public_config=self._normalized_public_config(draft),
-            encrypted_secrets=encrypted,
-        )
-        return await self._test_profile_model(profile)
-
     async def _test_profile_model(
         self, profile: StorageProfile
     ) -> StorageProfileTestResult:
-        if profile.backend_type == LOCAL_STORAGE:
-            return StorageProfileTestResult(True, "Local storage is available")
-        config = self._oss_config_from_profile(profile)
-        if config is None or not config.access_key_secret:
-            return StorageProfileTestResult(False, "Storage secret is not configured")
+        try:
+            provider, config = self._decode(profile)
+            provider.check_ready(config)
+        except ValueError as exc:
+            return StorageProfileTestResult(False, str(exc))
         try:
             probe = asyncio.create_task(
-                asyncio.to_thread(
-                    get_provider(profile.backend_type).connection_test, config
-                )
+                asyncio.to_thread(provider.connection_test, config)
             )
             try:
                 result = await asyncio.shield(probe)
@@ -390,11 +302,9 @@ class StorageConfigService:
             profile = await StorageProfileCRUD.get(session, profile_id)
             if not profile:
                 raise ValueError("Storage profile does not exist")
-            activation_error = self._activation_error(profile)
-            if activation_error:
-                raise ValueError(activation_error)
+            config = self._activation_config(profile)
             await StorageProfileCRUD.activate(session, profile)
-        self._set_active_profile(profile)
+        self._set_active_profile(profile, config)
         return self._profile_view(profile)
 
     @serialized_profile_change
@@ -412,60 +322,15 @@ class StorageConfigService:
                 replacement = self.replacement_profile(profiles, profile.id)
                 if replacement is None:
                     raise ValueError("Cannot delete the only storage profile")
-                activation_error = self._activation_error(replacement)
-                if activation_error:
-                    raise ValueError(activation_error)
+                config = self._activation_config(replacement)
                 await StorageProfileCRUD.activate(session, replacement)
 
             await StorageProfileCRUD.delete(session, profile)
 
         if replacement is not None:
-            self._set_active_profile(replacement)
+            self._set_active_profile(replacement, config)
             return self._profile_view(replacement)
         return self.current_profile
-
-    # Backward-compatible helpers used by older call sites and tests.
-    async def save_oss(self, config: OSSConfig) -> None:
-        profile = await self.create_or_update_profile(
-            StorageProfileDraft(
-                name="Aliyun OSS",
-                backend_type=ALIYUN_OSS,
-                public_config={
-                    "region": config.region,
-                    "endpoint": config.endpoint,
-                    "bucket": config.bucket,
-                    "access_key_id": config.access_key_id,
-                    "prefix": config.prefix,
-                },
-                secrets={"access_key_secret": config.access_key_secret},
-            )
-        )
-        self.oss_config = config
-        if self.current_profile and self.current_profile.id == profile.id:
-            self.current_profile = profile
-
-    async def select_backend(self, backend: str) -> None:
-        profiles = await self.list_profiles()
-        profile = next(
-            (item for item in profiles if item.backend_type == backend), None
-        )
-        if not profile:
-            raise ValueError("Storage profile does not exist")
-        await self.activate_profile(profile.id)
-
-    def public_oss_config(self) -> dict[str, str | bool]:
-        return (
-            self.oss_config.public()
-            if isinstance(self.oss_config, OSSConfig)
-            else {
-                "region": "",
-                "endpoint": "",
-                "bucket": "",
-                "access_key_id": "",
-                "prefix": "",
-                "has_access_key_secret": False,
-            }
-        )
 
 
 storage_config = StorageConfigService()

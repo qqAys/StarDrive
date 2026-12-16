@@ -15,7 +15,7 @@ from alibabacloud_oss_v2.models import (
 
 from app.security import guards
 from app.services.file_service import StorageManager
-from app.storage.aliyun_oss_storage import AliyunOSSStorage
+from app.storage.drivers.aliyun_oss.backend import AliyunOSSStorage
 from app.ui.components import dialog, table
 
 
