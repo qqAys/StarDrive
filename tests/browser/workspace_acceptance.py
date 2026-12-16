@@ -6,6 +6,9 @@ from workspace_benchmark import out, run, url, login
 
 def check(p):
     def snap(name):
+        p.evaluate(
+            "async()=>await Promise.allSettled(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished))"
+        )
         p.screenshot(path=out / (name + ".png"))
         print(name, flush=True)
 
@@ -35,6 +38,13 @@ def check(p):
     expect(p.locator(".q-dialog")).to_have_count(0)
     row("original.txt").locator(".sd-entry").dblclick()
     expect(p.locator(".q-dialog")).to_contain_text("original-admin")
+    expect(p.locator(".sd-preview-bar")).to_contain_text("original.txt")
+    snap("preview")
+    button("Previous file").click()
+    expect(p.locator(".sd-preview-bar")).to_contain_text("Notes.md")
+    button("Next file").click()
+    expect(p.locator(".sd-preview-bar")).to_contain_text("original.txt")
+    expect(p.locator(".sd-preview-bar")).to_have_count(1)
     p.keyboard.press("Escape")
     expect(p.locator(".q-dialog")).to_have_count(0)
     row("original.txt").locator(".sd-entry").click()

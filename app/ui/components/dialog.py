@@ -45,6 +45,7 @@ from app.ui.components.button import custom_button
 from app.ui.components.clipboard import copy_to_clipboard
 from app.ui.components.download import download_file
 from app.ui.components.notify import notify
+from app.ui.components.preview_shell import preview_bar, PreviewKeys
 from app.ui.components.label import label
 from app.ui.theme import theme
 from app.utils.size import bytes_to_human_readable
@@ -66,10 +67,21 @@ class Dialog:
     title_class = "text-lg font-bold break-words max-w-full"
 
     def __init__(self):
-        self.dialog = ui.dialog().props(self.dialog_props)
+        self.lifecycle_container = ui.element().classes("contents")
+        with self.lifecycle_container:
+            self.dialog = ui.dialog().props(self.dialog_props)
+
+    def dispose(self):
+        if not self.dialog.is_deleted:
+            self.dialog.delete()
+        if not self.lifecycle_container.is_deleted:
+            self.lifecycle_container.delete()
 
     async def open(self):
-        return await self.dialog
+        try:
+            return await self.dialog
+        finally:
+            self.dispose()
 
 
 class SearchDialog(Dialog):
@@ -81,9 +93,7 @@ class SearchDialog(Dialog):
     def __init__(self, file_service: StorageManager, current_path: Path):
         # NiceGUI places a dialog's lifetime sentinel in the originating slot.
         # Own that slot so disposing this one-shot dialog releases the sentinel too.
-        self.lifecycle_container = ui.element().classes("contents")
-        with self.lifecycle_container:
-            super().__init__()
+        super().__init__()
         self.client = self.dialog.client
         self.search_input: Optional[ui.input] = None
         self.file_manager = file_service
@@ -356,7 +366,6 @@ class InputDialog(Dialog):
         self.message = message
         self.input_label = input_label
         self.input_value = input_value
-        self.dialog = ui.dialog().props(self.dialog_props)
 
     async def open(self) -> str | None:
         with self.dialog, ui.card().classes("w-full"):
@@ -377,7 +386,7 @@ class InputDialog(Dialog):
                     _("Confirm"),
                     on_click=lambda: self.dialog.submit(input_component.value.strip()),
                 )
-        return await self.dialog
+        return await Dialog.open(self)
 
 
 class ConfirmDialog(Dialog):
@@ -388,7 +397,6 @@ class ConfirmDialog(Dialog):
         self.title = title
         self.message = message
         self.warning = warning
-        self.dialog = ui.dialog().props(self.dialog_props)
 
     async def open(self) -> bool:
         with self.dialog, ui.card():
@@ -408,7 +416,7 @@ class ConfirmDialog(Dialog):
                     on_click=lambda: self.dialog.submit(True),
                     color="negative" if self.warning else "primary",
                 ).props("" if self.warning else "autofocus")
-        return await self.dialog
+        return await Dialog.open(self)
 
 
 class RenameDialog(InputDialog):
@@ -464,7 +472,7 @@ class RenameDialog(InputDialog):
                     "flat"
                 )
                 ui.button(_("Confirm"), on_click=on_confirm)
-        return await self.dialog
+        return await Dialog.open(self)
 
 
 class ShareDialog(Dialog):
@@ -473,7 +481,6 @@ class ShareDialog(Dialog):
         self.title = _("Share {file}").format(file=file_name)
         self.file_name = file_name
         self.current_user = current_user
-        self.dialog = ui.dialog().props(self.dialog_props)
 
     async def open(self) -> dict | None:
         with self.dialog, ui.card().classes("w-full"):
@@ -710,7 +717,7 @@ class ShareDialog(Dialog):
                     "flat"
                 )
                 ui.button(_("Confirm"), on_click=on_confirm)
-        return await self.dialog
+        return await Dialog.open(self)
 
 
 class FileBrowserDialog(Dialog):
@@ -721,7 +728,6 @@ class FileBrowserDialog(Dialog):
         self.file_manager = file_service
         self.target_path = target_path
         self.share_id = share_id
-        self.dialog = ui.dialog().props(self.dialog_props)
         self.title_label: Optional[ui.label] = None
 
     async def open(self):
@@ -839,7 +845,7 @@ class FileBrowserDialog(Dialog):
 
                 table.on("row-dblclick", handle_row_double_click)
                 await refresh_table(target_path)
-        return await self.dialog
+        return await Dialog.open(self)
 
 
 class MoveDialog(Dialog):
@@ -851,7 +857,6 @@ class MoveDialog(Dialog):
         self.file_manager = file_service
         self.files = files
         self.current_path = current_path
-        self.dialog = ui.dialog().props(self.dialog_props)
 
     async def open(self):
         with self.dialog, ui.card().classes("w-full"):
@@ -922,7 +927,7 @@ class MoveDialog(Dialog):
                 ui.button(
                     _("Confirm"), on_click=lambda: self.dialog.submit(target_path)
                 )
-        return await self.dialog
+        return await Dialog.open(self)
 
 
 class MetadataDialog(Dialog):
@@ -946,7 +951,6 @@ class MetadataDialog(Dialog):
         self.size_label: ui.label | None = None
         self.calc_btn: ui.button | None = None
         self.user_timezone = get_user_timezone()
-        self.dialog = ui.dialog().props(self.dialog_props)
 
     async def dispatch(self, action):
         try:
@@ -962,8 +966,7 @@ class MetadataDialog(Dialog):
             if action in handlers and await self.authorize():
                 await handlers[action]()
         finally:
-            if not self.dialog.is_deleted:
-                self.dialog.delete()
+            self.dispose()
 
     async def open(self):
         with self.dialog, ui.card().classes("w-full"):
@@ -1156,7 +1159,7 @@ class MetadataDialog(Dialog):
                 access_code=expire_define["access_code"],
             )
             if download_url:
-                copy_to_clipboard(download_url, message=_("Share link copied."))
+                await copy_to_clipboard(download_url, message=_("Share link copied."))
 
     async def on_download_button_click(self):
         if self.metadata.is_dir:
@@ -1736,7 +1739,13 @@ def should_render_image_information(
     return not is_streaming_backend and bool(image_info)
 
 
+_office_conversion = asyncio.Lock()
+
+
 class MediaDialog(Dialog):
+    position = None
+    prepared_text = None
+    authorize = None
 
     def __init__(self, file_manager: StorageManager, media_path: Path):
         super().__init__()
@@ -1758,24 +1767,29 @@ class MediaDialog(Dialog):
         self.media_type = self._detect_media_type()
         self.preview_error: str | None = None
 
-        self.dialog = ui.dialog().props(self.dialog_props)
+        with self.lifecycle_container:
+            self.keyboard = PreviewKeys(
+                on_key=self.handle_key, ignore=["input", "select", "textarea", "button"]
+            )
+        self.keyboard.props.update(dialogId=self.dialog.id, navigate=False)
+        self.video_ref = self.audio_ref = None
+        self.image_info = {}
 
-        self.keyboard = ui.keyboard(
-            on_key=self.handle_key, ignore=["input", "select", "textarea", "button"]
-        )
-        self.keyboard.active = True
-
-        # refs
-        self.video_ref = None
-        self.audio_ref = None
-
-        # image only
-        self.image_info: dict[str, object] = {}
-        if self.media_type == MediaType.IMAGE and not self.is_streaming_backend:
+    async def prepare(self):
+        self.prepared_text = None
+        if self.media_type in (MediaType.TEXT, MediaType.CSV, MediaType.MARKDOWN):
+            self.prepared_text = await finish_io(self._read_text_preview)
+        elif self.media_type == MediaType.IMAGE and not self.is_streaming_backend:
             try:
-                self.image_info = get_image_info(self.media_path, str(media_path))
+                self.image_info = await finish_io(
+                    get_image_info, self.media_path, self.remote_path
+                )
             except Exception:
                 self.image_info = {}
+        elif self.media_type == MediaType.OFFICE and not self.is_streaming_backend:
+            # Serialize LibreOffice on this single instance. The cache is checked inside the lock.
+            async with _office_conversion:
+                self.converted = await finish_io(self._convert_office_to_pdf)
 
     # -------------------------
     # type detect
@@ -1795,8 +1809,13 @@ class MediaDialog(Dialog):
 
         if e.key.escape and getattr(self, "image_fullscreen_active", False):
             return  # The browser consumes Escape to leave fullscreen.
-        if e.key.escape or e.key.space:
+        if e.key.escape:
             self.dialog.submit(None)
+        elif self.position and self.media_type == MediaType.IMAGE:
+            if e.key.arrow_left:
+                self.dialog.submit("previous")
+            elif e.key.arrow_right:
+                self.dialog.submit("next")
 
     # -------------------------
     # open
@@ -1807,10 +1826,52 @@ class MediaDialog(Dialog):
             self.dialog.props("no-esc-dismiss")
         try:
             self.dialog.clear()
+            self.keyboard.props["navigate"] = bool(
+                self.position and self.media_type == MediaType.IMAGE
+            )
+            if self.position:
+                with self.dialog, ui.card().classes("sd-preview-loading items-center"):
+                    ui.label(Path(self.remote_path).name).classes("break-all")
+                    ui.spinner()
+                    ui.label(_("Preparing preview…")).props("role=status")
+                    ui.button(_("Close"), on_click=self.dialog.close).props("flat")
+                self.dialog.open()
+            try:
+                await self.prepare()
+            except Exception:
+                if not self.position:
+                    raise
+                if not self.dialog.value:
+                    return
+                self.dialog.clear()
+                with self.dialog, ui.card().classes("sd-preview items-center"):
+                    preview_bar(
+                        self.dialog,
+                        Path(self.remote_path).name,
+                        *self.position,
+                        image=False,
+                    )
+                    ui.label(_("Could not load preview.")).props("role=alert")
+                    ui.button(_("Retry"), on_click=lambda: self.dialog.submit("retry"))
+                return await self.dialog
+            if self.position:
+                if not self.dialog.value or not await self.authorize():
+                    return
+                self.dialog.clear()
             with (
                 self.dialog,
-                ui.card().tight().classes("w-[1200px] max-w-[90vw] overflow-hidden"),
+                ui.card()
+                .tight()
+                .classes("sd-preview w-[1200px] max-w-[90vw]")
+                .props(f"data-preview-id={self.dialog.id}"),
             ):
+                if self.position:
+                    preview_bar(
+                        self.dialog,
+                        Path(self.remote_path).name,
+                        *self.position,
+                        image=self.media_type == MediaType.IMAGE,
+                    )
                 if self.media_type == MediaType.IMAGE:
                     self._render_image()
                 elif self.media_type == MediaType.VIDEO:
@@ -1858,6 +1919,8 @@ class MediaDialog(Dialog):
             self.image_fullscreen_active = False
 
     def _render_header(self, title: str):
+        if self.position:
+            return
         with ui.row().classes("w-full items-center justify-between px-4 py-2"):
             ui.label(title).classes("font-bold break-all")
             ui.button(icon="close", on_click=lambda: self.dialog.submit(None)).props(
@@ -1889,7 +1952,8 @@ class MediaDialog(Dialog):
             )
 
         with ui.row().classes("w-full items-center justify-between gap-3 px-4 py-2"):
-            ui.label(title).classes("font-bold break-all min-w-0")
+            if not self.position:
+                ui.label(title).classes("font-bold break-all min-w-0")
             with ui.row().classes("items-center gap-2"):
                 ui.switch(
                     _("Line numbers"), value=numbered, on_change=toggle_line_numbers
@@ -1897,9 +1961,10 @@ class MediaDialog(Dialog):
                 ui.switch(_("Wrap lines"), value=False, on_change=toggle_wrap).props(
                     "dense"
                 )
-                ui.button(
-                    icon="close", on_click=lambda: self.dialog.submit(None)
-                ).props("flat dense")
+                if not self.position:
+                    ui.button(
+                        icon="close", on_click=lambda: self.dialog.submit(None)
+                    ).props("flat dense")
 
     def _render_text_find(self, preview_id: str):
         messages = json.dumps(
@@ -2073,9 +2138,18 @@ class MediaDialog(Dialog):
         ):
             self.image_canvas = ui.element("div").style("width: 100%; height: 100%")
             with self.image_canvas:
-                ui.image(self.preview_url or self.media_path).props(
-                    "fit=contain"
-                ).style("width: 100%; height: 100%")
+                image = (
+                    ui.image(self.preview_url or self.media_path)
+                    .props("fit=contain")
+                    .style("width: 100%; height: 100%")
+                )
+                if self.position:
+                    with image.add_slot("error"):
+                        with ui.column().classes("items-center"):
+                            ui.label(_("Could not load preview."))
+                            ui.button(
+                                _("Retry"), on_click=lambda: self.dialog.submit("retry")
+                            )
         self._set_image_zoom(0)
 
         if not should_render_image_information(
@@ -2137,7 +2211,7 @@ class MediaDialog(Dialog):
             else create_preview_file_url(pdf_path)
         )
         ui.html(
-            f'<iframe src="{preview_url}" class="w-full h-[75vh] border-0"></iframe>',
+            f'<iframe title="{html.escape(Path(self.remote_path).name,quote=True)}" src="{preview_url}" class="w-full h-[75vh] border-0"></iframe>',
             sanitize=False,
         ).classes("w-full")
 
@@ -2175,7 +2249,7 @@ class MediaDialog(Dialog):
             ]
         )
         self.text_preview_id = preview_id
-        text, truncated = self._read_text_preview()
+        text, truncated = self.prepared_text or self._read_text_preview()
         # Bound added DOM nodes and serialized mirror bytes independently of the
         # existing read limit. Large previews retain their original plain body.
         normalized = text.replace("\r\n", "\n").replace("\r", "\n")
@@ -2243,7 +2317,7 @@ class MediaDialog(Dialog):
 
     def _render_markdown(self):
         self._render_header(Path(self.media_path).name)
-        text, truncated = self._read_text_preview()
+        text, truncated = self.prepared_text or self._read_text_preview()
         self._render_text_limit_notice(truncated)
         ensure_highlight_assets()
         with ui.scroll_area().classes("w-full h-[75vh] px-4"):
@@ -2251,7 +2325,7 @@ class MediaDialog(Dialog):
 
     def _render_csv(self):
         self._render_header(Path(self.media_path).name)
-        text, truncated = self._read_text_preview()
+        text, truncated = self.prepared_text or self._read_text_preview()
         self._render_text_limit_notice(truncated)
 
         delimiter = "\t" if self.suffix == ".tsv" else ","
@@ -2297,9 +2371,10 @@ class MediaDialog(Dialog):
             )
             self._render_pdf(self.media_path)
             return
-        pdf_path, error = await asyncio.to_thread(self._convert_office_to_pdf)
+        pdf_path, error = self.converted
         if error:
             self._render_unsupported(error)
+            ui.button(_("Retry"), on_click=lambda: self.dialog.submit("retry"))
             return
         self._render_pdf(pdf_path)
 
@@ -2338,10 +2413,7 @@ class MediaDialog(Dialog):
             except subprocess.TimeoutExpired:
                 return None, _("Preview conversion timed out.")
             except subprocess.CalledProcessError as error:
-                detail = (error.stderr or error.stdout or "").strip()
-                return None, _(
-                    "Failed to convert this file for preview: {error}"
-                ).format(error=detail or _("unknown error"))
+                return None, _("Failed to convert this file for preview.")
 
             generated_pdf = Path(temp_dir) / f"{self.media_path.stem}.pdf"
             if not generated_pdf.exists():

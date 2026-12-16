@@ -793,7 +793,7 @@ class FileBrowserTable:
 
     @require_user
     async def copy_path_clipboard(self):
-        copy_to_clipboard(
+        await copy_to_clipboard(
             str(self.current_path), message=_("Path copied to clipboard.")
         )
 
@@ -876,7 +876,7 @@ class FileBrowserTable:
         if action in ("preview", "open"):
             return await self._open_preview_by_path(path)
         if action == "copy":
-            return copy_to_clipboard(path, message=_("Path copied to clipboard."))
+            return await copy_to_clipboard(path, message=_("Path copied to clipboard."))
         if action not in ("info", "share", "rename", "move", "delete", "download"):
             return
         if self.action_pending:
@@ -1190,7 +1190,25 @@ class FileBrowserTable:
             self.has_dialog_open = False
 
     async def show_preview(self, paths, index):
-        await MediaDialog(self.file_manager, Path(paths[index])).open()
+        while 0 <= index < len(paths):
+            path = paths[index]
+            preview = MediaDialog(self.file_manager, Path(path))
+            preview.position = (index, len(paths))
+            preview.authorize = self.authorize
+            try:
+                result = await preview.open()
+            finally:
+                preview.dispose()
+            if result not in ("previous", "next", "retry", "download", "share"):
+                return
+            if not await self.authorize():
+                return
+            if result in ("download", "share"):
+                return await self._open_metadata_by_path(path, result)
+            if result == "previous":
+                index = max(0, index - 1)
+            elif result == "next":
+                index = min(len(paths) - 1, index + 1)
 
     def _row_by_name(self, name: str) -> dict | None:
         for row in self.browser_table.rows:

@@ -127,7 +127,7 @@ def sample(p):
     ):
         a = metrics()
         start = now()
-        p.get_by_text(name, exact=True).first.click()
+        p.locator("tbody").get_by_text(name, exact=True).first.click()
         p.locator(".sd-entry").filter(has_text="item-").first.wait_for()
         loaded = now() - start
         b = metrics()
@@ -155,12 +155,12 @@ def sample(p):
         )
         (out / "metrics.json").write_text(json.dumps(result, indent=2))
         p.get_by_text("Home", exact=True).first.click()
-        p.get_by_text("Local100", exact=True).first.wait_for()
+        p.locator("tbody").get_by_text("Local100", exact=True).first.wait_for()
     for i in range(int(os.environ.get("SD_LOOPS", 20))):
-        p.get_by_text("Local100", exact=True).first.click()
+        p.locator("tbody").get_by_text("Local100", exact=True).first.click()
         p.locator(".sd-entry").filter(has_text="item-").first.wait_for()
         p.get_by_text("Home", exact=True).first.click()
-        p.get_by_text("Local100", exact=True).first.wait_for()
+        p.locator("tbody").get_by_text("Local100", exact=True).first.wait_for()
         if i % 10 == 9:
             result["cycle" + str(i + 1)] = metrics()
     (out / "metrics.json").write_text(json.dumps(result, indent=2))
