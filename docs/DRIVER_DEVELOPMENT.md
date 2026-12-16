@@ -77,6 +77,7 @@ ConfigField("token", _("Access token"), "password", sensitive=True)
 
 [StorageBackend](../app/storage/base.py) 的路径相对当前用户根，`.` 表示根目录。使用已认证的用户 ID，校验它是单一路径段。拒绝越界、符号链接逃逸和越界的远端响应。对象存储可复用 [ObjectStorage](../app/storage/common/object_storage.py)，实现对象查询、分页、目录判断、复制和批量删除等原语，用带尾斜杠的根前缀区分相似用户。保留已有对象 Key 的大小写、Unicode、空目录标记和路径含义。
 
+- 工作区可选用同步迭代器 `iter_directory(remote_path)`。仅产出当前目录下可见的直接子项，路径在用户根内且唯一。顺序由驱动决定，调用者可中途关闭迭代器。延迟到下一页再请求后续数据。令牌缺失、循环、响应越界或请求中断应报错，不能当成正常结束。新增驱动请验证首屏提前停止、恢复、关闭、重复路径和分页失败。未实现时会沿用 `list_files`，仍需整目录内存。
 - 同步实现 `exists`、`get_file_metadata`、`list_files` 和增删改操作，返回 [FileMetadata 或 DirMetadata](../app/schemas/file_schema.py)，路径不能含宿主绝对路径或用户根前缀。区分空文件和空目录。目录删除是递归操作，移动先完成复制再删除，逐项确认删除结果并报告部分失败。
 - `upload_file` 异步消费字节迭代器。正常结束才发布文件，异常或取消应保留旧内容、关闭暂存资源并尝试终止未完成的分片。限制缓冲，阻塞 SDK 调用放入工作线程。取消等待不代表工作线程已经退出。
 - `download_file_with_stream` 返回同步字节迭代器，offset 从零开始，length 表示字节数，省略时读到末尾，零长度返回空，负值报错。迭代器在 `finally` 关闭响应体，调用方提前退出也要关闭流。历史 `download_file` 可返回字节或本地 Path，通用业务应使用流。无法提供路径时 `get_full_path` 抛 StorageError。仅有安全的本地预览路径时提供 `local_path(path)`。

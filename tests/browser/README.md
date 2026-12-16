@@ -39,6 +39,7 @@ uv pip install --python "$tools" psutil
 "$tools" -m playwright install webkit
 uv run --locked pybabel compile -d app/locales
 "$tools" tests/browser/workspace_acceptance.py "$browser_run/workspace"
+"$tools" tests/browser/workspace_views.py "$browser_run/views"
 "$tools" tests/browser/workspace_operations.py "$browser_run/operations"
 "$tools" tests/browser/workspace_appearance.py "$browser_run/default"
 SD_THEME=custom "$tools" tests/browser/workspace_appearance.py "$browser_run/custom"
@@ -46,7 +47,25 @@ SD_THEME=liqi SD_BROWSER=webkit "$tools" tests/browser/workspace_appearance.py "
 SD_LOOPS=100 "$tools" tests/browser/workspace_benchmark.py "$browser_run/measure"
 ```
 
-对比历史版本时将基准脚本的绝对路径保留，在历史源码根目录准备同版本依赖、.venv 和翻译，执行同一脚本并使用新的输出位置。详见[工作区验收](../../docs/WORKSPACE.md)。WebKit 与触摸模拟不替代真机。
+浏览器对比在两份源码中分别执行对应版本的 `workspace_benchmark.py`，使用相同的 `SD_LOOPS` 和不同输出目录。模拟延迟挂在各版本实际使用的枚举入口。WebKit 与触摸模拟不替代真机。
+
+驱动基准在临时目录创建最多十万个空文件，对象响应由脚本按请求分页构造。以下命令从新版根目录取得脚本路径，对比时保留绝对路径并切到待测源码根目录再执行后三行。两份源码都需准备锁定依赖和翻译。
+
+```sh
+bench="$PWD/tests/browser/directory_benchmark.py"
+export STARDRIVE_APP_SECRET="$(openssl rand -hex 32)"
+export STARDIVE_APP_DATA_DIR="$(mktemp -d)"
+PYTHONPATH=. uv run --locked python "$bench"
+```
+
+输出依次为首屏毫秒数、RSS 增量 MiB、首屏列举请求数、完成全局名称排序的累计毫秒数和累计列举请求数。详见[工作区验收](../../docs/WORKSPACE_NEXT.md)。
+
+在新版上单独执行完整性检查。第一条命令对三个规模逐页检查路径集合、总数和后续排序的请求数。第二条命令需先按下文安装 Moto，以回环服务验证跨 SDK 页、回翻、筛选、隐藏项和用户隔离。服务仅使用临时合成对象。
+
+```sh
+PYTHONPATH=. uv run --locked python "$bench" --verify-pages
+"$tools" tests/browser/s3_cursor.py
+```
 
 ## Chromium 专项
 
