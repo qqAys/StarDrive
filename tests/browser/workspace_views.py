@@ -66,8 +66,13 @@ def check(p):
     print("virtual rows", rows.count(), flush=True)
     expect(p.locator(".q-menu")).to_have_count(0)
     rows.first.click()
-    p.keyboard.press("End")
-    expect(p.locator("tbody tr:focus .sd-entry")).to_contain_text("00900")
+    for key, target in [("End", "00900"), ("Home", "00999"), ("End", "00900")]:
+        p.keyboard.press(key)
+        expect(p.locator("tbody tr:focus .sd-entry")).to_contain_text(target)
+        p.evaluate(
+            "() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))"
+        )
+        expect(p.locator("tbody tr:focus .sd-entry")).to_contain_text(target)
     rows.last.click(modifiers=["Shift"])
     button("Select page").click()
     expect(p.locator(".sd-batch")).to_contain_text("Selected: 100")

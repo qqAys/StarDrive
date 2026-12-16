@@ -128,6 +128,7 @@ export default {
     for (const type of [
       "click",
       "contextmenu",
+      "focusin",
       "pointerdown",
       "pointermove",
       "pointerup",
@@ -228,6 +229,20 @@ export default {
     pagePaths() {
       return this.table().rows.map((row) => row.path);
     },
+    focusin(e) {
+      // A closing page-size popup can restore focus after a row was clicked.
+      // Respect explicit Tab and pointer navigation back into the selector.
+      const row = e.relatedTarget?.closest("tbody tr");
+      if (
+        this.rowFocus &&
+        row &&
+        this.root.contains(row) &&
+        e.target.closest(".q-table__select") &&
+        document.querySelector('[id^="q-portal--menu--"]')
+      ) {
+        row.focus({ preventScroll: true });
+      }
+    },
     focusPath(path) {
       cancelAnimationFrame(this.focusFrame);
       const rev = this.revision;
@@ -243,7 +258,16 @@ export default {
         }
         const index = this.pagePaths().indexOf(path);
         if (index < 0 || attempt > 16) return;
-        if (!attempt) this.table().scrollTo(index);
+        if (!attempt) {
+          // Quasar refocuses the slice container when a focused row is recycled.
+          // Move focus before the slice changes so it cannot steal the new row.
+          const body = document.activeElement?.closest("tbody");
+          if (body && this.root.contains(body)) {
+            body.tabIndex = -1;
+            body.focus({ preventScroll: true });
+          }
+          this.table().scrollTo(index);
+        }
         this.focusFrame = requestAnimationFrame(() => focus(attempt + 1));
       };
       this.$nextTick(() => focus(0));
@@ -259,6 +283,7 @@ export default {
       }
       if (focus && row) {
         const tr = row.closest("tr");
+        this.rowFocus = true;
         tr.focus({ preventScroll: true });
         if (scroll) tr.scrollIntoView({ block: "nearest" });
       }
@@ -312,6 +337,7 @@ export default {
         this.send(row.dataset.type === "file" ? "preview" : "open", row);
     },
     pointerdown(e) {
+      this.rowFocus = false;
       this.pointerup();
       if (!e.isPrimary) return;
       this.touch = e.pointerType === "touch";
@@ -377,6 +403,7 @@ export default {
       this.$refs.popup.hide();
     },
     keydown(e) {
+      if (e.code === "Tab") this.rowFocus = false;
       if (
         e.defaultPrevented ||
         e.isComposing ||

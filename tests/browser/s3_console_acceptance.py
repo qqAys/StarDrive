@@ -194,7 +194,7 @@ def login(context, who="admin"):
     page.locator("input[type=password]").fill(PASSWORD)
     page.get_by_role("button", name="Sign in", exact=True).click()
     page.wait_for_url("**/home/**")
-    expect(page.locator(".q-table")).to_be_visible()
+    expect_files(page)
     return page
 
 
@@ -280,7 +280,17 @@ def save(page):
 
 def home(page):
     page.goto(ORIGIN + "/home/")
-    expect(page.locator(".q-table")).to_be_visible()
+    expect_files(page)
+
+
+def expect_files(page):
+    # On phones the header is hidden and an empty table has no height.
+    expect(page.locator(".sd-files")).to_be_visible()
+    expect(
+        page.locator(".sd-files .sd-entry").first.or_(
+            page.get_by_text("No files found.", exact=True)
+        )
+    ).to_be_visible()
 
 
 def icon(page, name):
@@ -498,6 +508,7 @@ try:
                 start()
                 home(page)
                 assert api()["active"] == "S3"
+                expect(page.get_by_text("No files found.", exact=True)).to_be_visible()
                 expect(page.locator(".q-table")).not_to_contain_text("original.txt")
 
             record(WIDTH, "restart-active-profile", restart)
