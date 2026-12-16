@@ -42,7 +42,7 @@ def index():
     manager = SimpleNamespace(
         backend_name="LocalStorage",
         user_id="synthetic",
-        get_full_path=lambda path: ROOT / path,
+        local_path=lambda path: ROOT / path,
     )
     current = None
 

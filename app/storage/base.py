@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
-from typing import BinaryIO, AsyncIterator, Iterator
+from pathlib import Path
+from typing import AsyncIterator, Iterator
 
 from app.storage.transfer import StorageCapabilities
 from app.schemas.file_schema import FileMetadata, DirMetadata
@@ -48,14 +49,27 @@ class StoragePermissionError(StorageFileError):
     """Raised when the operation is denied due to insufficient permissions."""
 
 
+def validate_user_id(user_id: str) -> None:
+    if not user_id or user_id in {".", ".."} or any(c in user_id for c in "/\\\0"):
+        raise StoragePermissionError("Invalid storage user")
+
+
 class StorageBackend(ABC):
     """
-    Abstract base class defining the interface for all storage backends.
-    Implementations must support file and directory operations with consistent semantics.
+    One instance per user root. Paths are relative, with "." denoting root.
+    Reject escapes with StoragePermissionError. Translate SDK failures to StorageError.
+    Only upload_file, search and get_directory_size are async. Move blocking SDK work
+    off the event loop. Streams own their handles and release them on close or error.
+    Expose local_path as a callable only for safe, directly readable local files.
     """
 
     name: str
     capabilities = StorageCapabilities()
+
+    local_path = None
+
+    def close(self) -> None:
+        """Release owned resources after the last stream or transfer, idempotently."""
 
     @abstractmethod
     def exists(self, remote_path: str) -> bool:
@@ -64,7 +78,7 @@ class StorageBackend(ABC):
         """
 
     @abstractmethod
-    def get_full_path(self, remote_path: str) -> str:
+    def get_full_path(self, remote_path: str) -> Path | str:
         """
         Return the absolute or normalized full path for the given remote path.
         """
@@ -78,9 +92,9 @@ class StorageBackend(ABC):
         """
 
     @abstractmethod
-    def download_file(self, remote_path: str) -> bytes:
+    def download_file(self, remote_path: str) -> bytes | Path:
         """
-        Download the entire content of a file as bytes.
+        Legacy convenience method returning bytes or a local Path. Prefer streams.
         """
 
     @abstractmethod
@@ -90,6 +104,8 @@ class StorageBackend(ABC):
         """
         Yield a file byte stream. ``offset`` and ``length`` support HTTP Range
         responses without requiring a backend to materialize a local file.
+        Range is [offset, offset + length), None reads to EOF, zero reads no bytes.
+        Negative values raise ValueError. Callers close streams on early exit.
         """
 
     @abstractmethod
@@ -110,15 +126,14 @@ class StorageBackend(ABC):
     def create_directory(self, remote_path: str) -> None:
         """
         Create a new directory at the specified path.
-        Raises StorageFileExistsError if the path already exists.
+        Existing directory markers may be idempotent. Check conflicts before writing.
         """
 
     @abstractmethod
     def delete_directory(self, remote_path: str) -> None:
         """
-        Delete an empty directory at the specified path.
-        Raises StorageFileNotFoundError if the directory does not exist,
-        or StorageIsADirectoryError if it contains items (implementation-dependent).
+        Delete a directory and its contents. Partial failure may leave some entries.
+        Raises StorageFileNotFoundError if the directory does not exist.
         """
 
     @abstractmethod

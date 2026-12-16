@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.storage.s3_storage import S3Config, S3Storage
-from app.storage.local_storage import LocalStorage
+from app.storage.drivers.s3.backend import S3Config, S3Storage
+from app.storage.drivers.local.backend import LocalStorage
 from app.storage.base import (
     StorageError,
     StoragePermissionError,
@@ -94,6 +94,10 @@ class Client:
         if self.fail_copy:
             raise StorageError("synthetic copy failure")
         self.objects[Key] = self.objects[CopySource["Key"]]
+        return {}
+
+    def delete_object(self, Bucket, Key):
+        self.objects.pop(Key, None)
         return {}
 
     def delete_objects(self, Delete, **kwargs):
@@ -205,7 +209,7 @@ def test_copy_and_partial_delete_recovery(storage):
 def test_sdk_configuration_and_error_mapping(monkeypatch):
     import boto3
     from botocore.exceptions import ClientError
-    import app.storage.s3_storage as module
+    import app.storage.drivers.s3.backend as module
 
     captured = {}
 

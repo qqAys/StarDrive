@@ -1670,11 +1670,11 @@ class MediaDialog(Dialog):
 
         self.file_manager = file_manager
         self.remote_path = str(media_path)
-        self.is_streaming_backend = self.file_manager.backend_name != "LocalStorage"
+        self.is_streaming_backend = self.file_manager.local_path is None
         self.media_path = (
             Path(media_path)
             if self.is_streaming_backend
-            else self.file_manager.get_full_path(str(media_path))
+            else self.file_manager.local_path(str(media_path))
         )
         self.preview_url = (
             create_storage_preview_url(self.file_manager.user_id, self.remote_path)

@@ -13,7 +13,7 @@ from app import globals
 from app.bootstrap.app import create_app
 from app.config import settings
 from app.crud.user_crud import UserCRUD
-from app.services.file_service import get_user_storage_root
+from app.storage.drivers.local.provider import get_user_storage_root
 from app.services.local_db_service import get_db_context
 from app.services.storage_config_service import storage_config
 

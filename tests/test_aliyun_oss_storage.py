@@ -8,7 +8,7 @@ from alibabacloud_oss_v2.models import (
     DeleteMultipleObjectsResult,
 )
 
-from app.storage.aliyun_oss_storage import AliyunOSSStorage
+from app.storage.drivers.aliyun_oss.backend import AliyunOSSStorage
 from app.storage.base import StorageConnectionError, StorageError
 
 
@@ -190,3 +190,43 @@ def test_move_directory_retains_copies_when_delete_is_incomplete():
 
     retained_key = f"{src_prefix}sub/file"
     assert objects == {retained_key: source_files[retained_key], **expected_copies}
+
+
+def test_cancel_relay_waits_for_staging_file_reader(tmp_path, monkeypatch):
+    import asyncio
+    import threading
+    from pathlib import Path
+
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+    entered, release = threading.Event(), threading.Event()
+    observed = []
+
+    def put(request):
+        entered.set()
+        assert release.wait(5)
+        assert Path(request.body.name).exists()
+        observed.append(request.body.read())
+
+    storage = AliyunOSSStorage.__new__(AliyunOSSStorage)
+    storage.config = SimpleNamespace(bucket="sample")
+    storage.root_prefix = "users/owner"
+    storage.client = SimpleNamespace(put_object=put)
+
+    async def data():
+        yield b"synthetic"
+
+    async def run():
+        task = asyncio.create_task(storage.upload_file(data(), "file"))
+        try:
+            assert await asyncio.to_thread(entered.wait, 5)
+            task.cancel()
+            await asyncio.sleep(0)
+            assert not task.done()
+        finally:
+            release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(run())
+    assert observed == [b"synthetic"]
+    assert not list(tmp_path.glob("stardrive-oss-upload-*"))

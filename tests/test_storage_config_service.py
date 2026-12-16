@@ -6,8 +6,6 @@ import pytest
 from app.models.system_model import StorageProfile
 from app.services import storage_config_service as module
 from app.services.storage_config_service import (
-    ALIYUN_OSS,
-    LOCAL_STORAGE,
     StorageConfigService,
     StorageProfileDraft,
 )
@@ -15,7 +13,13 @@ from app.ui.pages.console import (
     _build_storage_profile_table_row,
     _replacement_storage_profile_row,
 )
+from app.storage.builtin import registry
 from app.utils.time import utc_now
+
+ALIYUN_OSS = "AliyunOSS"
+LOCAL_STORAGE = "LocalStorage"
+S3 = "S3"
+s3_provider = registry.require(S3)
 
 
 class FakeDBContext:
@@ -137,7 +141,7 @@ def test_storage_profile_secret_is_encrypted_and_hidden_from_public_view():
     asyncio.run(run_test())
 
 
-def test_activate_profile_updates_current_backend_and_oss_config():
+def test_activate_profile_updates_current_backend_and_config():
     async def run_test():
         service = StorageConfigService()
         local = await service.create_or_update_profile(
@@ -165,8 +169,8 @@ def test_activate_profile_updates_current_backend_and_oss_config():
 
         assert service.current_backend == ALIYUN_OSS
         assert service.current_profile.id == oss_profile.id
-        assert service.oss_config.bucket == "stardrive"
-        assert service.oss_config.access_key_secret == "secret-value"
+        assert service.current_config.bucket == "stardrive"
+        assert service.current_config.access_key_secret == "secret-value"
 
     asyncio.run(run_test())
 
@@ -377,7 +381,6 @@ def test_console_storage_replacement_row_falls_back_to_first_candidate():
 
 
 def test_s3_profile_secret_merge_activation_failure_restart_and_return(mocker):
-    from app.storage.providers import S3, s3_provider
 
     async def scenario():
         service = StorageConfigService()
@@ -435,7 +438,7 @@ def test_s3_profile_secret_merge_activation_failure_restart_and_return(mocker):
         restarted = StorageConfigService()
         await restarted.load()
         assert restarted.current_backend == S3
-        assert restarted.oss_config.access_key_id == "synthetic-id"
+        assert restarted.current_config.access_key_id == "synthetic-id"
         await restarted.activate_profile(local.id)
         assert restarted.current_backend == LOCAL_STORAGE
         await restarted.create_or_update_profile(
@@ -459,7 +462,6 @@ def test_s3_profile_secret_merge_activation_failure_restart_and_return(mocker):
     ],
 )
 def test_s3_rejects_endpoint_before_network(endpoint):
-    from app.storage.providers import s3_provider
 
     with pytest.raises(ValueError, match="Invalid S3 endpoint"):
         s3_provider.validate(
@@ -472,7 +474,6 @@ def test_s3_rejects_endpoint_before_network(endpoint):
 @pytest.mark.parametrize("failure", [None, "put_object", "get_object", "delete_object"])
 def test_s3_probe_unique_cleanup_and_sanitized_errors(mocker, failure):
     import io
-    from app.storage.providers import s3_provider
 
     calls = []
 
@@ -482,7 +483,10 @@ def test_s3_probe_unique_cleanup_and_sanitized_errors(mocker, failure):
             raise RuntimeError("synthetic-credential-do-not-display")
         return {"Body": io.BytesIO(b"StarDrive connection probe")}
 
-    mocker.patch.object(s3_provider, "build", return_value=SimpleNamespace(_call=call))
+    close = mocker.Mock()
+    mocker.patch.object(
+        s3_provider, "build", return_value=SimpleNamespace(_call=call, close=close)
+    )
     config = s3_provider.decode(
         dict(
             endpoint="http://localhost:9000",
@@ -494,6 +498,7 @@ def test_s3_probe_unique_cleanup_and_sanitized_errors(mocker, failure):
     )
     first = s3_provider.connection_test(config)
     second = s3_provider.connection_test(config)
+    assert close.call_count == 2
     assert first[0] == (failure is None)
     assert "synthetic-credential" not in first[1]
     assert calls[0][1]["Key"].startswith("prefix/.stardrive-probes/")
@@ -505,8 +510,7 @@ def test_s3_probe_unique_cleanup_and_sanitized_errors(mocker, failure):
 
 
 def test_s3_rejects_redirect_destination_before_sending(mocker):
-    from app.storage.providers import s3_provider
-    from app.storage import s3_storage
+    from app.storage.drivers.s3 import backend as s3_storage
 
     events = SimpleNamespace(register=mocker.Mock())
     mocker.patch.object(
@@ -577,7 +581,6 @@ def test_concurrent_s3_test_edit_cannot_certify_changed_profile(
 ):
     """Two clients share the service lock even if the testing page is cancelled."""
     import threading
-    from app.storage.providers import S3, s3_provider
 
     async def scenario():
         service = StorageConfigService()
@@ -647,7 +650,7 @@ def test_concurrent_s3_test_edit_cannot_certify_changed_profile(
             # A reconnect reads persistent state and explicitly retests the new config.
             assert (await service.test_profile(remote.id)).success
             await service.activate_profile(remote.id)
-            assert service.oss_config.prefix == "changed"
+            assert service.current_config.prefix == "changed"
         finally:
             release.set()
             await asyncio.gather(

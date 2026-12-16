@@ -223,7 +223,7 @@ def test_local_search_user_roots_pagination_and_traversal(tmp_path):
     import pytest
     from app.services.file_service import StorageManager
     from app.storage.base import StoragePermissionError
-    from app.storage.local_storage import LocalStorage
+    from app.storage.drivers.local.backend import LocalStorage
 
     async def scenario():
         managers = []

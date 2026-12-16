@@ -192,7 +192,9 @@ def test_media_dialog_lifecycle_and_client_isolation(monkeypatch, tmp_path):
                     manager = SimpleNamespace(
                         backend_name=backend,
                         user_id=backend,
-                        get_full_path=lambda path: source,
+                        local_path=(
+                            (lambda path: source) if backend == "LocalStorage" else None
+                        ),
                     )
                     preview = MediaDialog(manager, Path("sample.png"))
                     previews.append(preview)
@@ -360,7 +362,7 @@ def test_text_read_limits_line_budget_and_switch_events(monkeypatch, tmp_path):
                 manager = SimpleNamespace(
                     backend_name="LocalStorage",
                     user_id="synthetic",
-                    get_full_path=lambda path: tmp_path / path,
+                    local_path=lambda path: tmp_path / path,
                 )
                 path = tmp_path / "sample.py"
                 preview = MediaDialog(manager, Path("sample.py"))

@@ -35,6 +35,9 @@ def render_harness(monkeypatch):
         item.on.side_effect = lambda event, handler: item.handlers.update(
             {event: handler}
         )
+        item.on_value_change.side_effect = lambda handler: item.handlers.update(
+            change=handler
+        )
         if kind == "dialog":
             item.result = asyncio.get_running_loop().create_future()
             item.submit.side_effect = lambda value: item.result.set_result(value)
@@ -65,6 +68,7 @@ def render_harness(monkeypatch):
         }
     )
     monkeypatch.setattr(console, "ui", ui)
+    monkeypatch.setattr("app.ui.components.storage_form.ui", ui)
     monkeypatch.setattr(console, "_", lambda value: value)
     monkeypatch.setattr(console, "notify", MagicMock())
     monkeypatch.setattr(guards, "notify", MagicMock())
@@ -107,8 +111,8 @@ def test_console_editor_save_and_test_use_real_draft_callbacks(monkeypatch):
         await asyncio.sleep(0)
         find("input", "Profile name").value = "Synthetic S3"
         backend = find("select", "Backend type")
-        backend.value = console.S3
-        backend.handlers["update:model-value"](None)
+        backend.value = "S3"
+        backend.handlers["change"]()
         assert find(
             "label",
             "S3 tests write and delete a unique object under .stardrive-probes. "
@@ -125,7 +129,7 @@ def test_console_editor_save_and_test_use_real_draft_callbacks(monkeypatch):
             find("input", label).value = value
         await find("button", "Test draft").callback()
         draft = service.test_profile.call_args.kwargs["draft_config"]
-        assert draft.backend_type == console.S3
+        assert draft.backend_type == "S3"
         assert draft.secrets == {
             "access_key_id": "synthetic-id",
             "access_key_secret": "synthetic-secret",
@@ -148,8 +152,8 @@ def test_actual_saved_profile_callbacks_recheck_permissions(monkeypatch, state):
         row = dict(
             id="s3",
             name="Synthetic",
-            backend=console.S3,
-            backend_type=console.S3,
+            backend="S3",
+            backend_type="S3",
             active="No",
             is_active=False,
             secrets="Yes",
@@ -194,8 +198,8 @@ def test_actual_activate_callback_rechecks_after_confirmation(monkeypatch, revok
         row = dict(
             id="s3",
             name="Synthetic",
-            backend=console.S3,
-            backend_type=console.S3,
+            backend="S3",
+            backend_type="S3",
             active="No",
             is_active=False,
             secrets="Yes",

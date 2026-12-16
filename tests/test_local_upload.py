@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 
 from app.storage.base import StorageError, StoragePermissionError
-from app.storage.local_storage import LocalStorage
+from app.storage.drivers.local.backend import LocalStorage
 
 
 async def chunks(*parts):
@@ -232,7 +232,7 @@ def test_browser_request_storage_manager_roundtrip(tmp_path, monkeypatch, fail):
     from app.services.file_service import create_user_storage_manager
     from app.services.upload_service import UploadDestination, storage_config
 
-    monkeypatch.setattr("app.services.file_service.USER_STORAGE_DIR", tmp_path)
+    monkeypatch.setattr("app.storage.drivers.local.provider.USER_STORAGE_DIR", tmp_path)
     user = SimpleNamespace(id="synthetic-user", is_active=True, quota_bytes=0)
     manager = create_user_storage_manager(user.id)
     destination = UploadDestination(manager, Path("."), storage_config.current_profile)

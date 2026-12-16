@@ -9,9 +9,9 @@ from types import SimpleNamespace
 import pytest
 
 from app.services.file_service import StorageManager
-from app.storage.aliyun_oss_storage import AliyunOSSStorage
+from app.storage.drivers.aliyun_oss.backend import AliyunOSSStorage
 from app.storage.base import StorageFileNotFoundError
-from app.storage.local_storage import LocalStorage
+from app.storage.drivers.local.backend import LocalStorage
 
 
 class SyntheticBody:

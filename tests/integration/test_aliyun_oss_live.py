@@ -6,8 +6,8 @@ from uuid import uuid4
 
 import pytest
 
-from app.services.storage_config_service import OSSConfig
-from app.storage.aliyun_oss_storage import AliyunOSSStorage
+from app.storage.drivers.aliyun_oss.config import OSSConfig
+from app.storage.drivers.aliyun_oss.backend import AliyunOSSStorage
 
 
 REQUIRED = (

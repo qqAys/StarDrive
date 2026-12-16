@@ -11,7 +11,7 @@ from app.services.local_db_service import (
 from app.services.user_service import UserManager
 from app.services.storage_config_service import storage_config
 from app.services.theme_service import theme_config
-from app.storage.local_storage import LocalStorage
+from app.storage.builtin import default_provider
 
 
 async def on_startup():
@@ -19,7 +19,7 @@ async def on_startup():
     Initialize application services during startup.
 
     - Sets up the local database connection.
-    - Configures the file storage backend (defaults to LocalStorage).
+    - Configures the file storage backend (server default).
     - Initializes the user management system, including policy and existing-account setup state.
     - Registers shared service instances in the global context for access across the app.
     """
@@ -29,7 +29,7 @@ async def on_startup():
 
     # Initialize and register the storage manager
     storage = StorageManager()
-    storage.set_current_backend(LocalStorage.name)
+    storage.set_current_backend(default_provider.id)
     globals.set_storage_manager(storage)
 
     # Initialize and register the user manager
