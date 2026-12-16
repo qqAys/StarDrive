@@ -255,6 +255,6 @@ class ObjectStorage(StorageBackend):
                         matches.append(
                             DirMetadata(name=parent.name, path=str(parent), size=0)
                         )
-                if len(matches) >= self.SEARCH_MAX_RESULTS:
+                if len(matches) >= min(self.SEARCH_MAX_RESULTS, offset + limit):
                     return matches[offset : offset + limit]
         return matches[offset : offset + limit]

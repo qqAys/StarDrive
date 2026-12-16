@@ -1,7 +1,7 @@
 """One browser's sequential driver cursor with disk-backed random access."""
 
 import sqlite3
-from itertools import islice, chain
+from itertools import chain, islice
 
 from app.ui.components.browser_filters import matches_entry, matches_updated_date
 from app.ui.components.directory_page import PAGE_SIZES, format_rows
@@ -19,6 +19,13 @@ def _record(item):
 
 
 def open_directory(manager, path):
+    local = getattr(manager, "local_path", None)
+    directory = (
+        local(str(path))
+        if callable(local) and hasattr(type(manager), "iter_directory")
+        else None
+    )
+    stamp = directory.stat().st_mtime_ns if directory else None
     stream = (
         manager.iter_directory(str(path))
         if hasattr(type(manager), "iter_directory")
@@ -30,7 +37,7 @@ def open_directory(manager, path):
             raise ValueError("Ambiguous directory entry")
         if len(head) <= max(PAGE_SIZES):
             return [_record(item) for item in head]
-        return DirectoryCursor(stream, head)
+        return DirectoryCursor(stream, head, directory, stamp)
     except BaseException:
         if hasattr(stream, "close"):
             stream.close()
@@ -39,7 +46,9 @@ def open_directory(manager, path):
 
 class DirectoryCursor:
     # Connection and iterator are accessed serially under the page refresh lock.
-    def __init__(self, stream, head):
+    def __init__(self, stream, head, directory, stamp):
+        self.directory = directory
+        self.stamp = stamp
         self.stream = stream
         self.items = chain(head, stream)
         self.complete = False
@@ -107,6 +116,8 @@ class DirectoryCursor:
         self._read(None if global_query else page * size + 1, obsolete)
         if obsolete():
             return None
+        if self.directory and self.directory.stat().st_mtime_ns != self.stamp:
+            raise ValueError("Directory changed during listing")
         source = "entries"
         count = self.count
         if global_query:

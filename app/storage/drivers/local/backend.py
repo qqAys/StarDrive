@@ -521,26 +521,22 @@ class LocalStorage(StorageBackend):
             total_size = 0
             try:
                 with os.scandir(path) as children:
-                    entries = list(children)
+                    for entry in children:
+                        if entry.name.startswith(".") or entry.is_symlink():
+                            continue
+                        try:
+                            if entry.is_file(follow_symlinks=False):
+                                total_size += entry.stat(follow_symlinks=False).st_size
+                            elif entry.is_dir(follow_symlinks=False):
+                                total_size += _get_size(Path(entry.path))
+                        except PermissionError:
+                            continue
+                        except OSError as exc:
+                            logger.warning(f"Failed to access {entry}: {exc}")
             except PermissionError:
                 return 0
-            except Exception as e:
-                logger.warning(f"Failed to list directory {path}: {e}")
-                return 0
-
-            for entry in entries:
-                if entry.name.startswith("."):
-                    continue
-                try:
-                    if entry.is_file():
-                        stat_info = entry.stat()
-                        total_size += stat_info.st_size
-                    elif entry.is_dir():
-                        total_size += _get_size(Path(entry.path))
-                except PermissionError:
-                    continue
-                except Exception as e:
-                    logger.warning(f"Failed to access {entry}: {e}")
+            except OSError as exc:
+                logger.warning(f"Failed to list directory {path}: {exc}")
             return total_size
 
         return await asyncio.to_thread(_get_size, full_path)
@@ -569,20 +565,24 @@ class LocalStorage(StorageBackend):
                 continue
 
             try:
-                for entry in current_path.iterdir():
-                    if entry.name.startswith("."):
-                        continue
+                with os.scandir(current_path) as entries:
+                    for child in entries:
+                        if child.is_symlink():
+                            continue
+                        entry = Path(child.path)
+                        if entry.name.startswith("."):
+                            continue
 
-                    name = entry.name if match_case else entry.name.lower()
-                    if search_term in name:
-                        if not (file_only and entry.is_dir()):
-                            yield entry
-                            results_count += 1
-                            if results_count >= max_results:
-                                return
+                        name = entry.name if match_case else entry.name.lower()
+                        if search_term in name:
+                            if not (file_only and entry.is_dir()):
+                                yield entry
+                                results_count += 1
+                                if results_count >= max_results:
+                                    return
 
-                    if entry.is_dir():
-                        queue.append((entry, depth + 1))
+                        if entry.is_dir():
+                            queue.append((entry, depth + 1))
             except PermissionError:
                 logger.warning(f"Permission denied: {current_path}")
             except Exception as e:
@@ -647,10 +647,13 @@ class LocalStorage(StorageBackend):
             self.MAX_SEARCH_RESULTS,
         )
 
-        for path in iterator:
-            metadata = await asyncio.to_thread(self._get_metadata_for_search, path)
-            if metadata:
-                yield metadata
+        try:
+            while (path := await finish_io(next, iterator, None)) is not None:
+                metadata = await asyncio.to_thread(self._get_metadata_for_search, path)
+                if metadata:
+                    yield metadata
+        finally:
+            iterator.close()
 
     async def search(
         self,
