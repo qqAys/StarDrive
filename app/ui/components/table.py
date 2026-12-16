@@ -13,7 +13,6 @@ from app.schemas.file_schema import DirMetadata, FileMetadata, FileType, FileSou
 from app.security.guards import require_user
 from app.services.file_service import (
     StorageManager,
-    get_file_icon,
     generate_download_url,
     set_user_last_path,
     validate_filename,
@@ -42,31 +41,8 @@ from app.ui.components.separator import breadcrumb_separator
 from app.ui.components.upload_queue import UploadQueue
 from app.ui.theme import theme
 from app.utils.platform import normalize_key
-from app.utils.size import bytes_to_human_readable
-from app.utils.time import timestamp_to_human_readable
-
-size_sort_js = """(a, b, rowA, rowB) => {
-    const isDirA = rowA.type === 'dir';
-    const isDirB = rowB.type === 'dir';
-
-    // Directories first
-    if (isDirA && !isDirB) return -1;
-    if (!isDirA && isDirB) return 1;
-
-    // Sort by raw_size
-    return rowA.raw_size - rowB.raw_size;
-}"""
-
-
-FILE_ICON_COLORS = {
-    "folder": "amber-8",
-    "picture_as_pdf": "red-6",
-    "image": "teal-6",
-    "table_chart": "green-7",
-    "folder_zip": "orange-7",
-    "audiotrack": "purple-5",
-    "movie": "pink-5",
-}
+from app.ui.components.directory_page import directory_page, list_directory, PAGE_SIZES
+from app.storage.common.io import finish_io
 
 
 def key_event_debounce(wait_time: float):
@@ -137,7 +113,11 @@ class FileBrowserTable:
         self._refresh_lock = asyncio.Lock()
         self._breadcrumb_generation = object()
 
-        self.file_list = []
+        self.browser_host = ui.element().classes("contents")
+        self.loading = ui.linear_progress().props("indeterminate").classes("w-full")
+        self.displayed_path = None
+        self.match_count = 0
+        self.busy = False
         self.name_filter = ""
         self.directory_rows = []
 
@@ -145,30 +125,81 @@ class FileBrowserTable:
         if not get_user_last_path():
             set_user_last_path(self._current_path)
 
-        if not self.file_manager.exists(str(self.current_path)):
-            notify.error(_("Path does not exist. Navigating to home directory."))
-            self._current_path: Path = Path(initial_path)
-
         @ui.refreshable
         @require_user
         async def browser_content():
+            # Only the recovery controls belong to this refreshable. Keep the table mounted.
+            path = self.current_path
+            token = self._breadcrumb_generation
+            changed = path != self.displayed_path
+            self.loading.set_visibility(True)
+            self.busy = True
+            if self.browser_table:
+                self.browser_table.props("loading inert")
             try:
-                self.file_list = self.file_manager.list_files(str(self.current_path))
+                if (
+                    self.displayed_path is None
+                    and path.parts
+                    and not await finish_io(self.file_manager.exists, str(path))
+                ):
+                    if token is not self._breadcrumb_generation:
+                        return
+                    notify.error(
+                        _("Path does not exist. Navigating to home directory.")
+                    )
+                    self.current_path = path = Path(initial_path)
+                rows = await finish_io(list_directory, self.file_manager, path)
             except Exception:
-                # refreshable has already deleted the previous navigation controls.
-                # Keep a recovery entry without presenting stale rows as current data.
-                self.file_list = []
+                if token is not self._breadcrumb_generation:
+                    return
                 self.directory_rows = []
+                self.browser_host.clear()
                 self.browser_table = None
                 self.footer_container.clear()
-                ui.label(_("Failed to load directory."))
-                custom_button(
-                    text=_("Home"),
-                    on_click=lambda: self.goto_func(Path(initial_path)),
-                    tooltip=_("Navigate to home directory"),
-                )
+                ui.label(_("Failed to load directory.")).props("role=alert")
+                with ui.row():
+                    ui.button(_("Retry"), icon="refresh", on_click=self.refresh).props(
+                        "flat no-caps"
+                    )
+                    custom_button(
+                        text=_("Home"),
+                        on_click=lambda: self.goto_func(Path(initial_path)),
+                        tooltip=_("Navigate to home directory"),
+                    )
                 return
+            finally:
+                self.busy = False
+                self.loading.set_visibility(False)
+                if self.browser_table:
+                    self.browser_table.props(remove="loading inert")
+            if token is not self._breadcrumb_generation or self.browser_host.is_deleted:
+                return
+            self.directory_rows = rows
+            self.displayed_path = path
+            if self.browser_table is None:
+                with self.browser_host:
+                    mount()
+            else:
+                if changed or len(path.parts) > 3:
+                    self.path_bar.clear()
+                    with self.path_bar:
+                        self.render_path(Path(initial_path))
+                if changed:
+                    self.is_select_mode = False
+                    self.update_selection_mode()
+                    await self.reset_filters()
+            self.browser_table.selected = []
+            self.show_page(
+                {**self.browser_table.pagination, **({"page": 1} if changed else {})}
+            )
+            if self.pending_display_metadata_path is not None:
+                target, self.pending_display_metadata_path = (
+                    self.pending_display_metadata_path,
+                    None,
+                )
+                await self._open_metadata_by_path(target)
 
+        def mount():
             columns = [
                 {
                     "name": "name",
@@ -200,7 +231,6 @@ class FileBrowserTable:
                     "label": _("Size"),
                     "field": "size",
                     "required": True,
-                    ":sort": size_sort_js,
                     "align": "right",
                     "style": "width: 0px",
                 },
@@ -226,9 +256,6 @@ class FileBrowserTable:
             if self.is_select_mode:
                 columns.remove(self.action_column)
 
-            if self.browser_table:
-                self.browser_table.clear()
-
             self.browser_table = (
                 ui.table(
                     columns=columns,
@@ -244,12 +271,13 @@ class FileBrowserTable:
                 .props("flat")
             )
 
-            self.browser_table.pagination = {
-                "sortBy": "type",
-                "descending": False,
-                "page": 1,
-                "rowsPerPage": 0 if len(self.file_list) < 50 else 15,
-            }
+            self.browser_table.props["rows-per-page-options"] = list(PAGE_SIZES)
+            self.browser_table.on(
+                "request",
+                self.request_page,
+                js_handler="event => emit(event.pagination)",
+            )
+            self.browser_table.on_select(self.validate_selection)
 
             no_matches = _(
                 "No items match the filters. Reset filters to show all items."
@@ -300,42 +328,6 @@ class FileBrowserTable:
                 """,
             )
 
-            self.directory_rows = [
-                {
-                    "name": p.name,
-                    "icon": (icon := get_file_icon(p.type, p.extension)),
-                    "icon_color": FILE_ICON_COLORS.get(icon, "primary"),
-                    "raw_name": p.name,
-                    "type": p.type,
-                    "extension": p.extension if p.extension else "-",
-                    "path": p.path,
-                    "size": bytes_to_human_readable(p.size) if not p.is_dir else "—",
-                    "raw_size": p.size if not p.is_dir else -1,
-                    "metadata_size": p.size,
-                    "metadata_updated_at": p.custom_updated_at,
-                    "created_at": (
-                        timestamp_to_human_readable(p.created_at, self.user_timezone)
-                    ),
-                    "updated_at": (
-                        timestamp_to_human_readable(
-                            p.custom_updated_at, self.user_timezone
-                        )
-                    ),
-                }
-                for p in self.file_list
-            ]
-
-            self.browser_table.rows = self.filtered_rows()
-
-            self.footer_container.clear()
-            if self.browser_table.rows and not self.is_select_mode:
-                click_event = GenericEventArguments(
-                    sender=self.browser_table,
-                    args=[None, self.browser_table.rows[0], 0],
-                    client=app.storage.client,
-                )
-                await self.handle_row_click(click_event)
-
             self.browser_table.on("row-click", self.handle_row_click)
             self.browser_table.on("row-dblclick", self.handle_row_double_click)
 
@@ -358,15 +350,38 @@ class FileBrowserTable:
                 )
                 self.keyboard_event_registered = True
 
-            self.browser_table.update()
-
-            if self.pending_display_metadata_path is not None:
-                await self._open_metadata_by_path(self.pending_display_metadata_path)
-                self.pending_display_metadata_path = None
-
-            return self.browser_table
-
         self.refresh_func = browser_content
+
+    def validate_selection(self, _event=None):
+        # Quasar selection events include rows supplied by the browser.
+        # Resolve to server rows before exposing them to any action.
+        table = self.browser_table
+        paths = {
+            r["path"]
+            for r in table.selected
+            if isinstance(r, dict) and isinstance(r.get("path"), str)
+        }
+        table.selected = [row for row in table.rows if row["path"] in paths]
+
+    def request_page(self, event):
+        if (
+            event.sender is not self.browser_table
+            or self.busy
+            or not isinstance(event.args, dict)
+        ):
+            return
+        self.browser_table.selected = []
+        self.show_page(event.args)
+
+    def show_page(self, requested):
+        table = self.browser_table
+        matches = self.filtered_rows()
+        self.match_count = len(matches)
+        table.rows, table.pagination = directory_page(
+            matches, requested, self.user_timezone
+        )
+        self.validate_selection()
+        table.update()
 
     def render_path(self, initial_path: Path):
         if not self.current_path.parts:
@@ -431,7 +446,7 @@ class FileBrowserTable:
         table = self.browser_table
         with ui.column().classes("sd-toolbar w-full"):
             with ui.row().classes("sd-toolbar-line"):
-                with ui.row().classes("sd-path"):
+                with ui.row().classes("sd-path") as self.path_bar:
                     self.render_path(initial_path)
                 with ui.row().classes("sd-actions"):
                     self.new_directory_button = ui.button(
@@ -497,9 +512,9 @@ class FileBrowserTable:
                 ).props("flat no-caps")
                 match_label = _("Matching items")
                 ui.label().bind_text_from(
-                    table,
-                    "rows",
-                    lambda rows: f"{match_label}: {len(rows)} / {len(self.directory_rows)}",
+                    self,
+                    "match_count",
+                    lambda count: f"{match_label}: {count} / {len(self.directory_rows)}",
                 ).classes("sd-count").props('role="status"')
                 with ui.row().classes("sd-tools"):
                     self.search_button = ui.button(
@@ -628,19 +643,8 @@ class FileBrowserTable:
     def apply_filters(self):
         if self.filter_panel is not None:
             self.update_filter_panel()
-        self.browser_table.rows = self.filtered_rows()
-        visible_names = {row["raw_name"] for row in self.browser_table.rows}
-        self.browser_table.selected = [
-            row
-            for row in self.browser_table.selected
-            if row["raw_name"] in visible_names
-        ]
-        self.browser_table.pagination = {
-            **self.browser_table.pagination,
-            "page": 1,
-        }
+        self.show_page({**self.browser_table.pagination, "page": 1})
         self.footer_container.clear()
-        self.browser_table.update()
 
     async def handle_type_filter_change(self, e):
         self.type_filter = e.value if e.value in ("all", "file", "dir") else "all"
@@ -900,7 +904,7 @@ class FileBrowserTable:
                 return
 
             new_directory = self.current_path / new_directory_name
-            if self.file_manager.exists(new_directory):
+            if await finish_io(self.file_manager.exists, new_directory):
                 notify.warning(
                     _(
                         "A directory with the same name already exists. Please choose another name."
@@ -908,7 +912,7 @@ class FileBrowserTable:
                 )
             else:
                 try:
-                    self.file_manager.create_directory(new_directory)
+                    await finish_io(self.file_manager.create_directory, new_directory)
                 except Exception as e:
                     notify.error(
                         _("Failed to create new directory: {error}").format(
@@ -946,6 +950,9 @@ class FileBrowserTable:
         self.update_selection_mode()
 
     def update_selection_mode(self):
+        columns = self.browser_table.columns
+        if not self.is_select_mode and self.action_column not in columns:
+            columns.append(self.action_column)
         self.browser_table.set_selection("multiple" if self.is_select_mode else None)
         self.new_directory_button.set_visibility(not self.is_select_mode)
         self.upload_button.set_visibility(not self.is_select_mode)
@@ -1009,8 +1016,10 @@ class FileBrowserTable:
             result = []
             for item in self.browser_table.selected:
                 try:
-                    self.file_manager.move_file(
-                        item["path"], confirm / item["raw_name"]
+                    await finish_io(
+                        self.file_manager.move_file,
+                        item["path"],
+                        confirm / item["raw_name"],
                     )
                     result.append({"action": "delete", "raw": item, "result": True})
                 except Exception as e:
@@ -1047,9 +1056,11 @@ class FileBrowserTable:
             try:
                 for item in self.browser_table.selected:
                     if item["type"] == "dir":
-                        self.file_manager.delete_directory(item["path"])
+                        await finish_io(
+                            self.file_manager.delete_directory, item["path"]
+                        )
                     else:
-                        self.file_manager.delete_file(item["path"])
+                        await finish_io(self.file_manager.delete_file, item["path"])
                     result.append({"action": "delete", "raw": item, "result": True})
                 notify.success(_("Deleted {count} items").format(count=len(result)))
             except Exception as e:
@@ -1098,7 +1109,7 @@ class FileBrowserTable:
         await self._open_metadata_by_path(path)
 
     async def _open_metadata_by_path(self, path: str):
-        item_metadata = self.file_manager.get_file_metadata(path)
+        item_metadata = await finish_io(self.file_manager.get_file_metadata, path)
 
         if isinstance(item_metadata, (DirMetadata, FileMetadata)):
             await MetadataDialog(

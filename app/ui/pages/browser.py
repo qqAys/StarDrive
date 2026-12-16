@@ -1,5 +1,5 @@
 from fastapi.responses import RedirectResponse
-from nicegui import APIRouter, app
+from nicegui import APIRouter, app, ui
 
 from app.core.i18n import _
 from app.security.guards import require_user
@@ -55,4 +55,4 @@ async def index():
             target_path=initial_path,
             footer_container=footer_container,
         )
-        await file_browser_component.refresh()
+        ui.timer(0, file_browser_component.refresh, once=True)

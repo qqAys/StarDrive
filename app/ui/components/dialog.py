@@ -1,5 +1,6 @@
 import asyncio
 import csv
+from app.storage.common.io import finish_io
 import hashlib
 import html
 import io
@@ -735,7 +736,7 @@ class FileBrowserDialog(Dialog):
                             "font-bold"
                         )
 
-                def refresh_table(path: Path):
+                async def refresh_table(path: Path):
                     nonlocal target_path
                     # Prevent navigating above root
                     if (
@@ -758,7 +759,9 @@ class FileBrowserDialog(Dialog):
                         path=display_path
                     )
                     rows = []
-                    for meta in self.file_manager.list_files(str(path)):
+                    for meta in await finish_io(
+                        self.file_manager.list_files, str(path)
+                    ):
                         rows.append(
                             {
                                 "name": meta.name,
@@ -773,10 +776,12 @@ class FileBrowserDialog(Dialog):
 
                 async def handle_row_double_click(e: events.GenericEventArguments):
                     click_event_params, click_row, click_index = e.args
+                    if click_row not in table.rows:
+                        return
                     click_path = click_row["path"]
                     file_name = click_row["raw_name"]
                     if click_row["is_dir"]:
-                        refresh_table(target_path / file_name)
+                        await refresh_table(target_path / file_name)
                     else:
                         confirm = await ConfirmDialog(
                             _("Confirm Download"),
@@ -797,7 +802,7 @@ class FileBrowserDialog(Dialog):
                                 ui.navigate.to(download_url)
 
                 table.on("row-dblclick", handle_row_double_click)
-                refresh_table(target_path)
+                await refresh_table(target_path)
         return await self.dialog
 
 
@@ -838,7 +843,7 @@ class MoveDialog(Dialog):
                     ui.icon("warning").classes("text-2xl")
                     ui.label(_("No directories found.")).classes("font-bold")
 
-            def refresh_dir_table(path: Path, parent: bool = False):
+            async def refresh_dir_table(path: Path, parent: bool = False):
                 nonlocal target_path
                 if parent:
                     path = path.parent
@@ -851,7 +856,9 @@ class MoveDialog(Dialog):
                     path=str(path),
                 )
                 rows = []
-                for meta_data in self.file_manager.list_files(str(path)):
+                for meta_data in await finish_io(
+                    self.file_manager.list_files, str(path)
+                ):
                     if meta_data.is_dir:
                         rows.append(
                             {
@@ -863,11 +870,12 @@ class MoveDialog(Dialog):
                 dir_table.rows = rows
                 target_path = path
 
-            refresh_dir_table(target_path)
+            await refresh_dir_table(target_path)
 
             async def handle_row_double_click(e: events.GenericEventArguments):
                 click_event_params, click_row, click_index = e.args
-                refresh_dir_table(Path(click_row["path"]))
+                if click_row in dir_table.rows:
+                    await refresh_dir_table(Path(click_row["path"]))
 
             dir_table.on("row-dblclick", handle_row_double_click)
 
@@ -1007,9 +1015,11 @@ class MetadataDialog(Dialog):
         if confirm:
             try:
                 if self.is_dir:
-                    self.file_manager.delete_directory(self.metadata.path)
+                    await finish_io(
+                        self.file_manager.delete_directory, self.metadata.path
+                    )
                 else:
-                    self.file_manager.delete_file(self.metadata.path)
+                    await finish_io(self.file_manager.delete_file, self.metadata.path)
                 notify.success(_("Deleted successfully"))
             except Exception as e:
                 notify.error(str(e))
@@ -1026,11 +1036,13 @@ class MetadataDialog(Dialog):
         ).open()
         if new_name:
             new_path = Path(self.metadata.path).parent / new_name
-            if self.file_manager.exists(new_path):
+            if await finish_io(self.file_manager.exists, new_path):
                 notify.warning(_("A file or folder with this name already exists."))
                 return
             try:
-                self.file_manager.move_file(self.metadata.path, new_path)
+                await finish_io(
+                    self.file_manager.move_file, self.metadata.path, new_path
+                )
                 notify.success(_("Renamed successfully"))
             except Exception as e:
                 notify.error(str(e))
@@ -1050,8 +1062,10 @@ class MetadataDialog(Dialog):
                 notify.error(_("Cannot move to the same folder."))
                 return
             try:
-                self.file_manager.move_file(
-                    self.metadata.path, target_path / self.metadata.name
+                await finish_io(
+                    self.file_manager.move_file,
+                    self.metadata.path,
+                    target_path / self.metadata.name,
                 )
                 notify.success(
                     _("Moved successfully to {path}").format(

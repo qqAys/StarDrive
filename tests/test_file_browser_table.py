@@ -42,16 +42,19 @@ def test_refresh_serializes_concurrent_refreshable_calls():
 @pytest.fixture
 def filter_table():
     table = FileBrowserTable.__new__(FileBrowserTable)
+    table.user_timezone = None
     table.name_filter = ""
     table.directory_rows = [
         {"raw_name": "Report.TXT", "path": "Report.TXT", "type": "file"},
         {"raw_name": "中文资料", "path": "中文资料", "type": "dir"},
         {"raw_name": "a[1]%.txt", "path": "a[1]%.txt", "type": "file"},
     ]
+    for row in table.directory_rows:
+        row.update(metadata_size=0, metadata_updated_at=None, extension="-")
     table.browser_table = SimpleNamespace(
         rows=list(table.directory_rows),
         selected=list(table.directory_rows),
-        pagination={"page": 8, "rowsPerPage": 15, "sortBy": "raw_name"},
+        pagination={"page": 8, "rowsPerPage": 15, "sortBy": "name"},
         update=Mock(),
     )
     table.footer_container = Mock()
@@ -62,8 +65,8 @@ def filter_table():
 @pytest.mark.parametrize(
     ("query", "expected"),
     [
-        ("", ["Report.TXT", "中文资料", "a[1]%.txt"]),
-        (None, ["Report.TXT", "中文资料", "a[1]%.txt"]),
+        ("", ["中文资料", "a[1]%.txt", "Report.TXT"]),
+        (None, ["中文资料", "a[1]%.txt", "Report.TXT"]),
         ("rEpOrT", ["Report.TXT"]),
         ("资料", ["中文资料"]),
         ("[1]%", ["a[1]%.txt"]),
@@ -78,7 +81,9 @@ def test_filter_change_updates_rows_selection_and_page(filter_table, query, expe
     assert filter_table.browser_table.pagination == {
         "page": 1,
         "rowsPerPage": 15,
-        "sortBy": "raw_name",
+        "sortBy": "name",
+        "descending": False,
+        "rowsNumber": len(expected),
     }
     filter_table.footer_container.clear.assert_called_once()
     filter_table.browser_table.update.assert_called_once()
@@ -90,7 +95,9 @@ def test_clear_restores_rows_without_hidden_selection(filter_table):
         await filter_table.handle_name_filter_change(SimpleNamespace(value=None))
 
     asyncio.run(run_test())
-    assert filter_table.browser_table.rows == filter_table.directory_rows
+    assert filter_table.browser_table.rows == [
+        filter_table.directory_rows[i] for i in (1, 2, 0)
+    ]
     assert filter_table.browser_table.selected == [filter_table.directory_rows[1]]
 
 
@@ -365,7 +372,9 @@ def test_type_filter_full_directory_resets_page_and_selection(
     ] + [{"raw_name": "reports", "path": "reports", "type": "dir"}]
     filter_table.file_manager = Mock()
     asyncio.run(filter_table.handle_type_filter_change(SimpleNamespace(value=kind)))
-    assert len(filter_table.browser_table.rows) == count
+    assert filter_table.browser_table.pagination["rowsNumber"] == count
+    assert len(filter_table.browser_table.rows) == min(count, 15)
+    assert len(filter_table.filtered_rows()) == count
     assert filter_table.browser_table.selected == []
     assert filter_table.browser_table.pagination["page"] == 1
     filter_table.file_manager.assert_not_called()
@@ -383,7 +392,9 @@ def test_type_filter_combines_name_and_resets_controls(filter_table):
         await filter_table.reset_filters()
 
     asyncio.run(run_test())
-    assert filter_table.browser_table.rows == filter_table.directory_rows
+    assert filter_table.browser_table.rows == [
+        filter_table.directory_rows[i] for i in (1, 2, 0)
+    ]
     assert filter_table.browser_table.selected == []
     assert filter_table.name_filter == ""
     assert filter_table.type_filter == "all"
@@ -426,7 +437,9 @@ def test_type_filter_resets_on_navigation(filter_table, monkeypatch):
 def test_invalid_type_selection_restores_all(filter_table):
     asyncio.run(filter_table.handle_type_filter_change(SimpleNamespace(value=None)))
     assert filter_table.type_filter == "all"
-    assert filter_table.browser_table.rows == filter_table.directory_rows
+    assert filter_table.browser_table.rows == [
+        filter_table.directory_rows[i] for i in (1, 2, 0)
+    ]
 
 
 @pytest.fixture
@@ -497,7 +510,7 @@ def test_size_invalid_input_keeps_last_result(size_filter_table, lower, upper):
         table.browser_table.update.assert_not_called()
         await table.reset_filters()
         assert table.size_bounds == (None, None)
-        assert table.browser_table.rows == table.directory_rows
+        assert table.browser_table.rows == [table.directory_rows[i] for i in (1, 2, 0)]
         assert table.minimum_size_input.error is None
         assert table.maximum_size_input.error is None
 
@@ -541,7 +554,9 @@ def test_size_error_correction_applies_new_bounds(size_filter_table):
         assert table.browser_table.pagination == {
             "page": 1,
             "rowsPerPage": 15,
-            "sortBy": "raw_name",
+            "sortBy": "name",
+            "descending": False,
+            "rowsNumber": 1,
         }
 
     asyncio.run(run_test())
@@ -590,8 +605,8 @@ def test_size_error_survives_real_control_refresh(monkeypatch, lower, upper):
             await table.refresh()
             assert not table.filter_panel.visible
             assert table.filter_button.props["aria-expanded"] == "false"
-            assert table.browser_table.rows[0]["size"] == "0.00 Bytes"
-            assert table.browser_table.rows[2]["icon"] == "folder"
+            assert table.browser_table.rows[2]["size"] == "0.00 Bytes"
+            assert table.browser_table.rows[0]["icon"] == "folder"
             table.toggle_filters()
             assert table.filter_panel.visible
             table.start_date_input.set_value("2026-11-30")
@@ -606,7 +621,7 @@ def test_size_error_survives_real_control_refresh(monkeypatch, lower, upper):
             old_date_control = table.end_date_input
             await table.refresh()
             assert table.filter_panel.visible
-            assert table.end_date_input is not old_date_control
+            assert table.end_date_input is old_date_control
             assert table.end_date_input.value == "invalid"
             assert table.end_date_input.error == date_error
             assert table.end_date_input._props["error"] is True
@@ -624,7 +639,7 @@ def test_size_error_survives_real_control_refresh(monkeypatch, lower, upper):
             old_control = table.maximum_size_input
 
             await table.refresh()
-            assert table.maximum_size_input is not old_control
+            assert table.maximum_size_input is old_control
             assert table.minimum_size_input.value == lower
             assert table.maximum_size_input.value == upper
             assert table.minimum_size_input.error == error
@@ -763,7 +778,7 @@ def test_real_ancestor_menu_navigation_and_home_recovery(monkeypatch, failure):
                 )
         # Native events schedule async handlers as background tasks.
         for _ in range(10):
-            await asyncio.sleep(0)
+            await asyncio.sleep(0.005)
 
     def menus(client):
         return [
@@ -876,7 +891,10 @@ def test_date_callback_invalid_recovery_clear_and_navigation(filter_table, monke
 
     async def run_test():
         await table.handle_date_filter_change(None)
-        assert table.browser_table.rows == table.directory_rows[:2]
+        assert table.browser_table.rows == [
+            table.directory_rows[1],
+            table.directory_rows[0],
+        ]
         assert table.browser_table.selected == []
         assert table.browser_table.pagination["page"] == 1
         valid = table.date_bounds
@@ -896,8 +914,8 @@ def test_date_callback_invalid_recovery_clear_and_navigation(filter_table, monke
         table.end_date_input.value = ""
         await table.handle_date_filter_change(None)
         assert table.browser_table.rows == [
-            table.directory_rows[0],
             table.directory_rows[2],
+            table.directory_rows[0],
         ]
         table.start_date_input.value = "2027-01-01"
         await table.handle_date_filter_change(None)
@@ -966,3 +984,48 @@ def test_batch_mode_preserves_selection_until_explicit_action(filter_table):
     table.handle_keyboard_arrow_event.assert_not_awaited()
     table.back_func.assert_not_awaited()
     table.handle_search_button_click.assert_not_awaited()
+
+
+@pytest.mark.parametrize("field", ["size", "name", "updated_at", "extension"])
+def test_snapshot_paging_complete_deterministic_and_bounded(field):
+    from app.ui.components.directory_page import directory_page
+
+    rows = [
+        dict(
+            raw_name=f"Δ{i}",
+            path=f"Δ{i}",
+            type="file",
+            extension=".txt",
+            metadata_size=i % 7,
+            metadata_updated_at=i % 4,
+        )
+        for i in range(1000)
+    ]
+    seen = []
+    for page in range(1, 18):
+        batch, state = directory_page(
+            rows, dict(page=page, rowsPerPage=60, sortBy=field), None
+        )
+        assert state["rowsNumber"] == 1000 and state["page"] == page
+        assert len(batch) == (60 if page < 17 else 40)
+        seen.extend(batch)
+    assert len(set(r["path"] for r in seen)) == len(rows)
+    if field == "size":
+        assert [r["metadata_size"] for r in seen] == sorted(
+            r["metadata_size"] for r in rows
+        )
+    batch, state = directory_page(
+        rows, dict(page=10**12, rowsPerPage=0, sortBy="path"), None
+    )
+    assert len(batch) == 10 and state["page"] == 67 and state["sortBy"] == "name"
+
+
+def test_batch_selection_uses_only_current_page_metadata(filter_table):
+    table = filter_table.browser_table
+    table.selected = [
+        dict(path="Report.TXT", raw_name="other", type="dir"),
+        dict(path="hidden"),
+        None,
+    ]
+    filter_table.validate_selection()
+    assert table.selected == [table.rows[0]]
