@@ -1,16 +1,16 @@
 from pathlib import Path
 
-from app.ui.components.dialog import (
-    CODE_PREVIEW_CSS,
+from app.ui.components.media_preview import (
     MAX_HIGHLIGHT_LINE_CHARS,
     MAX_JSON_HIGHLIGHT_CHARS,
     MediaType,
     build_office_preview_cache_path,
     detect_highlight_language,
     detect_preview_media_type,
-    should_render_image_information,
     should_highlight_text,
+    should_render_image_information,
 )
+from app.ui.components.preview_assets import CODE_PREVIEW_CSS
 
 
 def test_detect_preview_media_type_for_common_formats():
@@ -108,8 +108,10 @@ def test_image_metadata_panel_is_not_rendered_for_streaming_backends():
 
 def test_image_zoom_controls_keep_source_and_boundaries(monkeypatch):
     import asyncio
+
     from nicegui import Client, ui
-    from app.ui.components.dialog import MediaDialog
+
+    from app.ui.components.media_preview import MediaDialog
 
     async def check():
         monkeypatch.setattr("nicegui.core.loop", asyncio.get_running_loop())
@@ -159,14 +161,16 @@ def test_image_zoom_controls_keep_source_and_boundaries(monkeypatch):
 def test_media_dialog_lifecycle_and_client_isolation(monkeypatch, tmp_path):
     import asyncio
     from types import SimpleNamespace
-    from PIL import Image
+
     from nicegui import Client, ui
-    from app.ui.components.dialog import MediaDialog
+    from PIL import Image
+
+    from app.ui.components.media_preview import MediaDialog
 
     source = tmp_path / "sample.png"
     Image.new("RGB", (32, 16), "red").save(source)
     monkeypatch.setattr(
-        "app.ui.components.dialog.create_storage_preview_url",
+        "app.ui.components.media_preview.create_storage_preview_url",
         lambda user, path: f"/synthetic/{user}/{path}",
     )
 
@@ -270,16 +274,18 @@ def test_media_dialog_lifecycle_and_client_isolation(monkeypatch, tmp_path):
 def test_text_line_numbers_preserve_body_and_preview_contract(monkeypatch):
     import asyncio
     import html
+
     from nicegui import Client, ui
-    from app.ui.components.dialog import MediaDialog
+
+    from app.ui.components.media_preview import MediaDialog
 
     async def check():
         monkeypatch.setattr("nicegui.core.loop", asyncio.get_running_loop())
         monkeypatch.setattr(
-            "app.ui.components.dialog.ensure_highlight_assets", lambda: None
+            "app.ui.components.media_preview.ensure_highlight_assets", lambda: None
         )
         monkeypatch.setattr(
-            "app.ui.components.dialog.ensure_code_preview_style", lambda: None
+            "app.ui.components.media_preview.ensure_code_preview_style", lambda: None
         )
         with Client(ui.page("/text-lines-test")) as client:
             try:
@@ -335,21 +341,23 @@ def test_text_read_limits_line_budget_and_switch_events(monkeypatch, tmp_path):
     """Real reads, bounded mirror, registered switch callbacks and text reopening."""
     import asyncio
     from types import SimpleNamespace
+
     from nicegui import Client, ui
-    from app.ui.components.dialog import (
-        MediaDialog,
-        MAX_TEXT_PREVIEW_BYTES,
+
+    from app.ui.components.media_preview import (
         MAX_LINE_NUMBER_LINES,
         MAX_LINE_NUMBER_MIRROR_BYTES,
+        MAX_TEXT_PREVIEW_BYTES,
+        MediaDialog,
     )
 
     async def check():
         monkeypatch.setattr("nicegui.core.loop", asyncio.get_running_loop())
         monkeypatch.setattr(
-            "app.ui.components.dialog.ensure_highlight_assets", lambda: None
+            "app.ui.components.media_preview.ensure_highlight_assets", lambda: None
         )
         monkeypatch.setattr(
-            "app.ui.components.dialog.ensure_code_preview_style", lambda: None
+            "app.ui.components.media_preview.ensure_code_preview_style", lambda: None
         )
         scripts = []
 
@@ -477,16 +485,18 @@ def test_text_read_limits_line_budget_and_switch_events(monkeypatch, tmp_path):
 def test_text_find_controls_are_local_and_recreated(monkeypatch):
     """Native controls per render; no new reads or shared search state."""
     import asyncio
+
     from nicegui import Client, ui
-    from app.ui.components.dialog import MediaDialog
+
+    from app.ui.components.media_preview import MediaDialog
 
     async def check():
         monkeypatch.setattr("nicegui.core.loop", asyncio.get_running_loop())
         monkeypatch.setattr(
-            "app.ui.components.dialog.ensure_highlight_assets", lambda: None
+            "app.ui.components.media_preview.ensure_highlight_assets", lambda: None
         )
         monkeypatch.setattr(
-            "app.ui.components.dialog.ensure_code_preview_style", lambda: None
+            "app.ui.components.media_preview.ensure_code_preview_style", lambda: None
         )
         clients = [Client(ui.page("/find-one")), Client(ui.page("/find-two"))]
         reads = []
@@ -556,8 +566,10 @@ def test_close_during_preparation_does_not_reopen(monkeypatch):
     from pathlib import Path
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
+
     from nicegui import Client, ui
-    from app.ui.components.dialog import MediaDialog
+
+    from app.ui.components.media_preview import MediaDialog
 
     async def scenario():
         monkeypatch.setattr("nicegui.core.loop", asyncio.get_running_loop())

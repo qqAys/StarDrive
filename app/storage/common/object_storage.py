@@ -116,23 +116,37 @@ class ObjectStorage(StorageBackend):
         return DirMetadata(name=PurePosixPath(path).name, path=path, size=0)
 
     def list_files(self, remote_path: str) -> list[FileMetadata | DirMetadata]:
+        return list(self.iter_directory(remote_path))
+
+    def iter_directory(self, remote_path):
         prefix = self._path(remote_path, directory=True)
         if remote_path and not self._is_dir(remote_path):
             raise StorageNotADirectoryError(remote_path)
-        items: list[FileMetadata | DirMetadata] = []
         for result in self._list_pages(prefix, delimiter="/"):
             for child_prefix in result.common_prefixes or []:
                 child_prefix = getattr(child_prefix, "prefix", child_prefix)
+                self._validate_child(prefix, child_prefix.rstrip("/"))
                 path = self._relative(child_prefix)
                 if path and not PurePosixPath(path).name.startswith("."):
-                    items.append(self._directory_metadata(child_prefix))
+                    yield self._directory_metadata(child_prefix)
             for item in result.contents or []:
                 if item.key == prefix or item.key.endswith("/"):
                     continue
+                self._validate_child(prefix, item.key)
                 metadata = self._metadata_for_object(item)
                 if not metadata.name.startswith("."):
-                    items.append(metadata)
-        return items
+                    yield metadata
+
+    @staticmethod
+    def _validate_child(prefix, key):
+        name = key[len(prefix) :]
+        if (
+            not key.startswith(prefix)
+            or name in {"", ".", ".."}
+            or "/" in name
+            or "\\" in name
+        ):
+            raise StoragePermissionError("Unexpected child in directory response")
 
     def _keys_under(self, prefix: str) -> list[str]:
         keys = []
@@ -241,6 +255,6 @@ class ObjectStorage(StorageBackend):
                         matches.append(
                             DirMetadata(name=parent.name, path=str(parent), size=0)
                         )
-                if len(matches) >= self.SEARCH_MAX_RESULTS:
+                if len(matches) >= min(self.SEARCH_MAX_RESULTS, offset + limit):
                     return matches[offset : offset + limit]
         return matches[offset : offset + limit]

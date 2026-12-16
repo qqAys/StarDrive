@@ -1,9 +1,44 @@
 // Only presentation state lives here. The server resolves every path against its page.
 export default {
-  props: { tableId: Number, labels: Object, batch: Boolean, revision: Number },
-  emits: ["command"],
+  props: {
+    grid: Boolean,
+    recent: Array,
+    current: String,
+    quota: String,
+    usage: String,
+    ratio: Number,
+    measuring: Boolean,
+    tableId: Number,
+    labels: Object,
+    batch: Boolean,
+    revision: Number,
+  },
+  emits: ["command", "navigate", "thumbnail"],
   template: `
-    <div class="sd-controls">
+    <div class="sd-controls" :class="{'sd-grid-state':grid,'sd-batch-state':batch}">
+      <component :is="mobile?'q-dialog':'aside'" v-if="mobile || expanded"
+        position="left" :model-value="expanded" @update:model-value="setExpanded">
+        <div role="navigation" class="sd-sidebar" :aria-label="labels.files">
+          <q-btn v-if="mobile" icon="close" round flat :aria-label="labels.close" @click="setExpanded(false)" />
+          <q-btn flat align="left" icon="folder_open" :label="labels.files" :aria-current="current==='.'?'page':null" @click="navigate('root')" />
+          <q-btn flat align="left" icon="search" :label="labels.search" @click="navigate('search')" />
+          <template v-if="recent.length">
+            <strong>{{labels.recent}}</strong>
+            <q-btn v-for="path in recent" :key="path" flat align="left" icon="history"
+              :aria-current="current===path?'page':null" :title="path" @click="navigate('path:'+path)">
+              <span dir="auto">{{path}}</span>
+            </q-btn>
+          </template>
+          <section>
+            <strong>{{labels.storage}}</strong>
+            <div>{{labels.quota}} <b>{{quota}}</b></div>
+            <q-linear-progress v-if="ratio!=null" :value="ratio" rounded />
+            <div v-if="usage" role="status">{{labels.used}} <b>{{usage}}</b></div>
+            <q-btn flat align="left" :disable="measuring" icon="data_usage"
+              :label="measuring?labels.measuring:labels.calculate" @click="navigate('usage')" />
+          </section>
+        </div>
+      </component>
       <span ref="anchor" class="sd-menu-anchor"></span>
       <component :is="sheet ? 'q-dialog' : 'q-menu'" v-if="target"
           ref="popup" :target="sheet ? undefined : $refs.anchor" no-parent-event :transition-duration="0"
@@ -19,7 +54,14 @@ export default {
         </q-list>
       </component>
     </div>`,
-  data: () => ({ target: null, sheet: false, cursor: null, anchorPath: null }),
+  data: () => ({
+    mobile: false,
+    expanded: true,
+    target: null,
+    sheet: false,
+    cursor: null,
+    anchorPath: null,
+  }),
   computed: {
     actions() {
       return [
@@ -37,24 +79,56 @@ export default {
     },
   },
   watch: {
+    grid() {
+      this.$nextTick(() => {
+        this.observeImages(false);
+        if (this.cursor) this.focusPath(this.cursor);
+      });
+    },
     revision() {
+      this.pointerup();
       this.target = null;
+      this.$nextTick(() => {
+        this.root.querySelector(".q-table__middle")?.scrollTo(0, 0);
+        this.observeImages(true);
+      });
       this.anchorPath = null;
       this.$nextTick(() =>
         this.mark(this.rows().find((r) => r.dataset.path === this.cursor)),
       );
     },
     batch() {
-      this.mark(null);
+      this.$nextTick(() => {
+        this.mark(null);
+        this.observeImages(false);
+      });
     },
   },
   mounted() {
     this.listeners = new AbortController();
     const signal = this.listeners.signal;
     this.root = document.getElementById("c" + this.tableId);
+    this.breakpoint = matchMedia("(max-width: 940px)");
+    this.breakpoint.addEventListener("change", this.layout, { signal });
+    this.layout();
+    this.images = new Map();
+    this.observer = new IntersectionObserver((entries) => {
+      for (const entry of entries)
+        if (entry.isIntersecting && this.grid) {
+          this.observer.unobserve(entry.target);
+          const path = entry.target.closest(".sd-entry")?.dataset.path;
+          if (path) this.$emit("thumbnail", { revision: this.revision, path });
+        }
+    });
+    window.visualViewport?.addEventListener("resize", this.viewport, {
+      signal,
+    });
+    this.viewport();
+    this.$nextTick(this.syncButtons);
     for (const type of [
       "click",
       "contextmenu",
+      "focusin",
       "pointerdown",
       "pointermove",
       "pointerup",
@@ -65,9 +139,72 @@ export default {
   },
   beforeUnmount() {
     clearTimeout(this.timer);
+    cancelAnimationFrame(this.focusFrame);
     this.listeners.abort();
+    this.observer.disconnect();
+    this.images.clear();
+    document.documentElement.style.removeProperty("--sd-viewport");
   },
   methods: {
+    viewport() {
+      const view = window.visualViewport;
+      if (view && view.scale === 1)
+        document.documentElement.style.setProperty(
+          "--sd-viewport",
+          view.height + "px",
+        );
+    },
+    layout() {
+      this.mobile = this.breakpoint.matches;
+      this.setExpanded(!this.mobile);
+      this.target = null;
+      this.pointerup();
+    },
+    setExpanded(value) {
+      this.expanded = value;
+      this.syncButtons();
+    },
+    syncButtons() {
+      this.root
+        .querySelector(".sd-nav-toggle")
+        ?.setAttribute("aria-expanded", String(this.expanded));
+      const button = this.root.querySelector(".sd-view-toggle");
+      if (!button) return;
+      button.setAttribute(
+        "aria-label",
+        this.grid ? this.labels.list : this.labels.grid,
+      );
+      button.title = this.grid ? this.labels.list : this.labels.grid;
+      const icon = button.querySelector("i");
+      if (icon) icon.textContent = this.grid ? "view_list" : "grid_view";
+    },
+    navigate(value) {
+      if (this.mobile && value !== "usage") this.setExpanded(false);
+      this.$emit("navigate", value);
+    },
+    observeImages(reset) {
+      this.observer.disconnect();
+      if (reset) this.images.clear();
+      this.syncButtons();
+      for (const row of this.rows()) {
+        const img = row.querySelector("img.sd-thumb");
+        if (!img) continue;
+        const src = this.images.get(row.dataset.path);
+        if (src) img.src = src;
+        else {
+          img.removeAttribute("src");
+          if (this.grid) this.observer.observe(row);
+        }
+      }
+    },
+    showThumbnail(revision, path, src) {
+      if (revision !== this.revision) return;
+      this.images.set(path, src);
+      const img = this.rows()
+        .find((row) => row.dataset.path === path)
+        ?.querySelector("img.sd-thumb");
+      if (img) img.src = src;
+    },
     rows() {
       return Array.from(
         this.root.querySelectorAll("tbody .sd-entry[data-path]"),
@@ -79,33 +216,85 @@ export default {
         ?.querySelector(".sd-entry[data-path]");
     },
     send(action, row, paths) {
-      this.$emit("command", { action, path: row?.dataset.path, paths });
+      this.$emit("command", {
+        action,
+        revision: this.revision,
+        path: row?.dataset.path,
+        paths,
+      });
+    },
+    table() {
+      return getElement(this.tableId).$refs.qRef;
+    },
+    pagePaths() {
+      return this.table().rows.map((row) => row.path);
+    },
+    focusin(e) {
+      // A closing page-size popup can restore focus after a row was clicked.
+      // Respect explicit Tab and pointer navigation back into the selector.
+      const row = e.relatedTarget?.closest("tbody tr");
+      if (
+        this.rowFocus &&
+        row &&
+        this.root.contains(row) &&
+        e.target.closest(".q-table__select") &&
+        document.querySelector('[id^="q-portal--menu--"]')
+      ) {
+        row.focus({ preventScroll: true });
+      }
     },
     focusPath(path) {
-      this.$nextTick(() =>
-        this.mark(
-          this.rows().find((r) => r.dataset.path === path),
-          true,
-        ),
-      );
+      cancelAnimationFrame(this.focusFrame);
+      const rev = this.revision;
+      const focus = (attempt) => {
+        if (rev !== this.revision || this.listeners.signal.aborted) return;
+        const row = this.rows().find((r) => r.dataset.path === path);
+        if (row) {
+          if (!attempt) return this.mark(row, true);
+          this.focusFrame = requestAnimationFrame(() => {
+            if (row.isConnected && this.revision === rev) this.mark(row, true);
+          });
+          return;
+        }
+        const index = this.pagePaths().indexOf(path);
+        if (index < 0 || attempt > 16) return;
+        if (!attempt) {
+          // Quasar refocuses the slice container when a focused row is recycled.
+          // Move focus before the slice changes so it cannot steal the new row.
+          const body = document.activeElement?.closest("tbody");
+          if (body && this.root.contains(body)) {
+            body.tabIndex = -1;
+            body.focus({ preventScroll: true });
+          }
+          this.table().scrollTo(index);
+        }
+        this.focusFrame = requestAnimationFrame(() => focus(attempt + 1));
+      };
+      this.$nextTick(() => focus(0));
     },
-    mark(row, focus = false) {
+    mark(row, focus = false, scroll = true) {
       this.cursor = row?.dataset.path || null;
       for (const entry of this.rows()) {
         const tr = entry.closest("tr");
         tr.tabIndex = entry === row ? 0 : -1;
         if (!this.batch) {
-          tr.classList.toggle("selected", entry === row);
           tr.setAttribute("aria-selected", String(entry === row));
         } else tr.removeAttribute("aria-selected");
       }
       if (focus && row) {
         const tr = row.closest("tr");
+        this.rowFocus = true;
         tr.focus({ preventScroll: true });
-        tr.scrollIntoView({ block: "nearest" });
+        if (scroll) tr.scrollIntoView({ block: "nearest" });
       }
     },
     click(e) {
+      if (e.target.closest(".sd-nav-toggle"))
+        return this.setExpanded(!this.expanded);
+      if (e.target.closest(".sd-view-toggle")) {
+        this.send("view");
+        return;
+      }
       const row = this.entry(e);
       if (!row) return;
       if (this.suppressUntil > performance.now()) {
@@ -121,16 +310,14 @@ export default {
       if (e.shiftKey || e.ctrlKey || e.metaKey) {
         e.preventDefault();
         e.stopPropagation();
-        const rows = this.rows(),
-          from = rows.findIndex((r) => r.dataset.path === this.anchorPath),
-          to = rows.indexOf(row);
+        const rows = this.pagePaths(),
+          from = rows.indexOf(this.anchorPath),
+          to = rows.indexOf(row.dataset.path);
         if (e.shiftKey && from >= 0) {
           this.send(
             "range",
             row,
-            rows
-              .slice(Math.min(from, to), Math.max(from, to) + 1)
-              .map((r) => r.dataset.path),
+            rows.slice(Math.min(from, to), Math.max(from, to) + 1),
           );
         } else {
           this.send(
@@ -145,10 +332,14 @@ export default {
       if (e.target.closest("button")) return;
       this.anchorPath = row.dataset.path;
       if (this.batch) return this.send("toggle", row);
-      this.mark(row, true);
-      if (this.touch && row.dataset.type === "file") this.send("preview", row);
+      this.mark(row, true, false);
+      if (this.touch)
+        this.send(row.dataset.type === "file" ? "preview" : "open", row);
     },
     pointerdown(e) {
+      this.rowFocus = false;
+      this.pointerup();
+      if (!e.isPrimary) return;
       this.touch = e.pointerType === "touch";
       this.suppressUntil = 0;
       const row = this.entry(e);
@@ -204,10 +395,15 @@ export default {
       ].focus();
     },
     execute(action) {
-      this.$emit("command", { action, path: this.target.path });
+      this.$emit("command", {
+        action,
+        revision: this.revision,
+        path: this.target.path,
+      });
       this.$refs.popup.hide();
     },
     keydown(e) {
+      if (e.code === "Tab") this.rowFocus = false;
       if (
         e.defaultPrevented ||
         e.isComposing ||
@@ -233,7 +429,7 @@ export default {
       const mod = e.ctrlKey || e.metaKey;
       const rows = this.rows();
       const index = rows.findIndex((r) => r.dataset.path === this.cursor);
-      const row = rows[index] || rows[0];
+      const row = rows[index] || (this.cursor ? null : rows[0]);
       if (mod && e.code === "KeyK")
         this.root.querySelector(".sd-name-filter input")?.focus();
       else if (mod && e.code === "KeyA" && rows.length) this.send("all");
@@ -247,9 +443,42 @@ export default {
         this.root.querySelector(".sd-path button")
       )
         this.send("back");
-      else if (!row) return;
-      else if (["ArrowDown", "ArrowUp"].includes(e.code)) {
-        const next = rows[index + (e.code === "ArrowDown" ? 1 : -1)];
+      else if (
+        !this.grid &&
+        ["ArrowDown", "ArrowUp", "Home", "End"].includes(e.code)
+      ) {
+        const paths = this.pagePaths();
+        const current = paths.indexOf(this.cursor);
+        const next =
+          paths[
+            e.code === "Home"
+              ? 0
+              : e.code === "End"
+                ? paths.length - 1
+                : current < 0
+                  ? 0
+                  : current + (e.code === "ArrowDown" ? 1 : -1)
+          ];
+        if (!next) return;
+        this.anchorPath = this.cursor = next;
+        this.focusPath(next);
+      } else if (!row) return;
+      else if (
+        ["ArrowDown", "ArrowUp"].includes(e.code) ||
+        (this.grid && ["ArrowLeft", "ArrowRight"].includes(e.code))
+      ) {
+        const columns = this.grid
+          ? getComputedStyle(row.closest("tbody")).gridTemplateColumns.split(
+              " ",
+            ).length
+          : 1;
+        const delta = {
+          ArrowDown: columns,
+          ArrowUp: -columns,
+          ArrowLeft: -1,
+          ArrowRight: 1,
+        };
+        const next = rows[index < 0 ? 0 : index + delta[e.code]];
         if (!next) return;
         this.mark(next, true);
         this.anchorPath = this.cursor;

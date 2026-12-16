@@ -16,20 +16,6 @@ ICON_COLORS = {
 PAGE_SIZES = (15, 30, 60, 100)
 
 
-def list_directory(manager, path):
-    return [
-        dict(
-            raw_name=p.name,
-            type=p.type,
-            path=p.path,
-            extension=p.extension or "-",
-            metadata_updated_at=p.custom_updated_at,
-            metadata_size=p.size,
-        )
-        for p in manager.list_files(str(path))
-    ]
-
-
 def directory_page(rows, requested, timezone, *, locate=None):
     """Use raw values, a stable name tie-break and bounded pages, even for malformed requests."""
     field = requested.get("sortBy")
@@ -60,8 +46,18 @@ def directory_page(rows, requested, timezone, *, locate=None):
                 page = index // size + 1
                 break
     offset = (page - 1) * size
+    return format_rows(ordered[offset : offset + size], timezone), dict(
+        page=page,
+        rowsPerPage=size,
+        rowsNumber=len(rows),
+        sortBy=field,
+        descending=descending,
+    )
+
+
+def format_rows(rows, timezone):
     visible = []
-    for row in ordered[offset : offset + size]:
+    for row in rows:
         icon = get_file_icon(row["type"], row.get("extension", "-"))
         row.update(
             name=row["raw_name"],
@@ -79,10 +75,4 @@ def directory_page(rows, requested, timezone, *, locate=None):
             ),
         )
         visible.append(row)
-    return visible, dict(
-        page=page,
-        rowsPerPage=size,
-        rowsNumber=len(rows),
-        sortBy=field,
-        descending=descending,
-    )
+    return visible

@@ -321,7 +321,9 @@ def test_preview_failure_restores_guard_and_reports_existing_error(
 def test_preview_slot_wires_accessible_button_and_stops_row_events():
     import inspect
 
-    source = inspect.getsource(FileBrowserTable.__init__)
+    from app.ui.components.file_view import mount
+
+    source = inspect.getsource(mount)
     button = next(line for line in source.splitlines() if 'icon="visibility"' in line)
     assert "v-if=\"props.row.type === 'file'\"" in button
     assert "aria-label=" in button
@@ -330,11 +332,12 @@ def test_preview_slot_wires_accessible_button_and_stops_row_events():
     assert "@keydown.stop" in button
     assert "@keyup.stop" in button
     assert (
-        "if self.is_select_mode:\n                columns.remove(self.action_column)"
+        "if controller.is_select_mode:\n        columns.remove(controller.action_column)"
         in source
     )
     assert (
-        'self.browser_table.on("preview", self.handle_preview_button_click)' in source
+        'controller.browser_table.on("preview", controller.handle_preview_button_click)'
+        in source
     )
 
 
@@ -787,7 +790,8 @@ def test_real_ancestor_menu_navigation_and_home_recovery(monkeypatch, failure):
             element
             for element in client.elements.values()
             if isinstance(element, ui.menu)
-            and not element.parent_slot.parent.props.get("aria-label") == "Search scope"
+            and element.parent_slot.parent.props.get("aria-label")
+            not in ("Search scope", "Sort")
         ]
 
     async def run_test():

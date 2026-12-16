@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.ui.components import dialog
+from app.ui.components import search_dialog as dialog
 
 
 def make_search(monkeypatch):

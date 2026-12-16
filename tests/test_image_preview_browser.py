@@ -21,12 +21,12 @@ def test_image_preview_controls_event_dispatch(monkeypatch):
     from types import SimpleNamespace
 
     from nicegui import Client, ui
-    from app.ui.components.dialog import MediaDialog
+    from app.ui.components.media_preview import MediaDialog
 
     async def check():
         monkeypatch.setattr("nicegui.core.loop", asyncio.get_running_loop())
         monkeypatch.setattr(
-            "app.ui.components.dialog.create_storage_preview_url",
+            "app.ui.components.media_preview.create_storage_preview_url",
             lambda user, path: f"/synthetic/{user}/{path}",
         )
 

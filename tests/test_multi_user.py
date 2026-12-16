@@ -11,7 +11,7 @@ from app.services.file_service import (
 )
 from app.services.user_service import UserManager
 from app.security.routes import is_route_unrestricted
-from app.ui.pages.console import _build_user_table_row, _modifiable_user_rows
+from app.ui.pages.admin.rows import _build_user_table_row, _modifiable_user_rows
 from app.utils.time import utc_now
 
 

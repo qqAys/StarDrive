@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from nicegui import ui
-from app.ui.components.dialog import MediaDialog, MAX_TEXT_PREVIEW_BYTES
+from app.ui.components.media_preview import MediaDialog, MAX_TEXT_PREVIEW_BYTES
 
 ROOT = Path(os.environ["STARDIVE_APP_DATA_DIR"]) / "text-preview-fixture"
 ROOT.mkdir(parents=True, exist_ok=True)
