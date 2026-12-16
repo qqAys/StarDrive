@@ -1,9 +1,16 @@
 """Isolated browser benchmark. Run from repository root in a tools environment."""
 
-import json, os, secrets, socket, subprocess, sys, time, urllib.request
+import json
+import os
+import secrets
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
 from pathlib import Path
 import psutil
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import sync_playwright
 
 tree = Path.cwd()
 out = Path(sys.argv[1]).resolve()
@@ -14,7 +21,7 @@ with socket.socket() as s:
     s.bind(("127.0.0.1", 0))
     port = s.getsockname()[1]
 url = f"http://127.0.0.1:{port}"
-password = secrets.token_urlsafe(24)
+password = secrets.token_urlsafe(24) + "Az1!"
 env = {
     k: v
     for k, v in os.environ.items()
@@ -38,6 +45,18 @@ def simulated(self,path):
     if str(path)=='Offline': raise OSError('fixture')
     return original(self,path)
 StorageManager.list_files=simulated
+if os.environ.get("SD_TEST_SHARING"):
+    from nicegui import app
+    @app.on_startup
+    async def configure_share_url():
+        app.storage.general['service_url']="http://127.0.0.1:"+os.environ['FIXTURE_PORT']
+if os.environ.get("SD_THEME"):
+    from app.services.theme_service import theme_config, ThemeConfig
+    load=theme_config.load
+    async def load_theme():
+        await load()
+        theme_config.apply(ThemeConfig(os.environ["SD_THEME"], {"primary":"#24679E"}))
+    theme_config.load=load_theme
 runpy.run_path(os.path.join(os.environ['PYTHONPATH'],'tests/browser/s3_console_app.py'),run_name='__main__')
 """
 
@@ -113,24 +132,45 @@ def sample(p):
         result[str(w)] = p.evaluate(
             """()=>[document.documentElement.scrollWidth-innerWidth,...[...document.querySelectorAll('.sd-files .q-table__middle')].map(e=>e.scrollWidth-e.clientWidth)]"""
         )
+        assert result[str(w)] == [0, 0], (w, result[str(w)])
     p.evaluate("document.body.classList.replace('body--light','body--dark')")
     p.screenshot(path=out / "dark.png")
     p.evaluate("document.body.classList.replace('body--dark','body--light')")
     p.set_viewport_size(dict(width=1440, height=900))
-    for name in (
+    names = (
         "Local100",
         "Local1000",
         "Local10000",
         "Remote100",
         "Remote1000",
         "Remote10000",
-    ):
+    )
+    # Capture-to-DOM excludes Playwright's actionability waits and polling cost.
+    p.evaluate(
+        """() => {
+        document.addEventListener("click", e=>{
+            if (!e.target.closest("tbody")) return;
+            const start=performance.now();
+            const obs=new MutationObserver(()=>{
+                if (!document.querySelector(".sd-entry")?.textContent.includes("item-")) return;
+                obs.disconnect();
+                window.listingTime=performance.now()-start;
+            });
+            window.listingTime=null;
+            obs.observe(document.body,{childList:true,subtree:true,characterData:true});
+        },true);
+    }"""
+    )
+    for name in names:
         a = metrics()
         start = now()
         p.locator("tbody").get_by_text(name, exact=True).first.click()
-        p.locator(".sd-entry").filter(has_text="item-").first.wait_for()
+        p.wait_for_function(
+            "document.querySelector('.sd-entry')?.textContent.includes('item-')"
+        )
         loaded = now() - start
         b = metrics()
+        dom_ms = p.evaluate("window.listingTime")
         p.locator(".sd-entry").first.click()
         p.locator("tr.selected, tr[aria-selected=true]").first.wait_for()
         start = now()
@@ -144,7 +184,9 @@ def sample(p):
             p.keyboard.press("ArrowDown")
         p.wait_for_timeout(800)
         end = metrics()
-        result[name] = dict(load_ms=loaded, key_ms=key, start=a, loaded=b, end=end)
+        result[name] = dict(
+            load_ms=loaded, dom_ms=[dom_ms], key_ms=key, start=a, loaded=b, end=end
+        )
         print(
             name,
             loaded,
@@ -156,13 +198,44 @@ def sample(p):
         (out / "metrics.json").write_text(json.dumps(result, indent=2))
         p.get_by_text("Home", exact=True).first.click()
         p.locator("tbody").get_by_text("Local100", exact=True).first.wait_for()
+    for _ in range(4):
+        for name in names:
+            p.locator("tbody").get_by_text(name, exact=True).first.click()
+            p.wait_for_function("window.listingTime > 0")
+            result[name]["dom_ms"].append(p.evaluate("window.listingTime"))
+            p.get_by_text("Home", exact=True).first.click()
+            p.locator("tbody").get_by_text("Local100", exact=True).first.wait_for()
+    for latency in [0, 80, 200]:
+        c.send(
+            "Network.emulateNetworkConditions",
+            dict(
+                offline=False,
+                latency=latency,
+                downloadThroughput=-1,
+                uploadThroughput=-1,
+            ),
+        )
+        start = now()
+        p.reload()
+        p.locator(".sd-entry").first.wait_for()
+        result[f"http_{latency}_ms"] = now() - start
+    c.send(
+        "Network.emulateNetworkConditions",
+        dict(offline=False, latency=0, downloadThroughput=-1, uploadThroughput=-1),
+    )
+    c.send("HeapProfiler.collectGarbage")
+    result["cycle0"] = metrics()
     for i in range(int(os.environ.get("SD_LOOPS", 20))):
         p.locator("tbody").get_by_text("Local100", exact=True).first.click()
-        p.locator(".sd-entry").filter(has_text="item-").first.wait_for()
+        p.wait_for_function(
+            "document.querySelector('.sd-entry')?.textContent.includes('item-')"
+        )
         p.get_by_text("Home", exact=True).first.click()
         p.locator("tbody").get_by_text("Local100", exact=True).first.wait_for()
         if i % 10 == 9:
             result["cycle" + str(i + 1)] = metrics()
+    c.send("HeapProfiler.collectGarbage")
+    result["collected"] = metrics()
     (out / "metrics.json").write_text(json.dumps(result, indent=2))
 
 
@@ -206,13 +279,17 @@ def run(check):
         (root / "Proposal.pdf").touch()
         (root / "Notes.md").write_text("# Hello")
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch()
-            p = browser.new_page(viewport=dict(width=1440, height=900))
-            p.on("pageerror", lambda e: print("page error:", e, flush=True))
+            browser = getattr(
+                playwright, os.environ.get("SD_BROWSER", "chromium")
+            ).launch()
+            p = browser.new_page(locale="en-US", viewport=dict(width=1440, height=900))
+            errors = []
+            p.on("pageerror", lambda error: errors.append(error))
             p.set_default_timeout(15000)
             login(p)
             try:
                 check(p)
+                assert not errors, f"{len(errors)} uncaught page errors"
             except Exception:
                 p.screenshot(path=out / "error.png")
                 raise
