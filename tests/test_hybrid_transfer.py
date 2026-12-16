@@ -408,3 +408,25 @@ def test_direct_and_relay_share_the_publish_lock(transfer):
         e.args for e in results if isinstance(e, upload_service.UploadRejected)
     ] == [("quota", 3)]
     assert sum(file.stat().st_size for file in t.root.iterdir()) == 5
+
+
+def test_merge_progress_after_verification_is_best_effort(transfer):
+    token = transfer.call().json()["token"]
+
+    phases = []
+
+    def callback(value):
+        phases.append(
+            (
+                value,
+                transfer.handle.list_parts.call_count,
+                transfer.handle.complete.call_count,
+            )
+        )
+        raise ConnectionError("disconnected")
+
+    transfer.destination.on_merge = Mock(side_effect=callback)
+    assert transfer.call("complete", token).json() == {"saved": True}
+    assert phases == [(token, 1, 0)]
+    transfer.destination.on_merge.assert_called_once_with(token)
+    transfer.handle.complete.assert_called_once_with(transfer.parts)

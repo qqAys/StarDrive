@@ -361,8 +361,7 @@ body.body--dark {
 .sd-upload footer { justify-content: flex-end; }
 .sd-upload-summary { display: grid; gap: 6px; font-variant-numeric: tabular-nums; }
 .sd-upload-results { font-size: 13px; }
-.sd-upload .failed, .sd-upload .sd-upload-warning { color: var(--q-negative); }
-.sd-upload .saved { color: var(--sd-action); }
+.sd-upload .sd-upload-warning { color: var(--sd-danger); }
 .sd-upload-list { min-height: 64px; max-height: 38dvh; border-block: 1px solid var(--sd-line); }
 .sd-upload-item { display: flex; gap: 12px; align-items: center; padding: 9px 4px; }
 .sd-upload-item + .sd-upload-item { border-top: 1px solid var(--sd-line); }
@@ -390,3 +389,22 @@ body.body--dark {
   .sd-preview .q-btn { min-height: var(--sd-touch); }
 }
 .q-dialog__inner > .sd-preview { overflow: auto; }
+
+.sd-transfer-toggle.q-btn {
+  position: relative;
+  min-height: var(--sd-touch);
+  max-width: calc(100vw - var(--sd-gutter) * 2);
+  color: var(--stardrive-text);
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-line);
+  box-shadow: var(--sd-popover);
+  z-index: var(--sd-floating);
+  overflow: hidden;
+}
+.sd-transfer-toggle .q-icon { color: var(--sd-action); margin-right: var(--sd-gap); }
+@media (max-width: 940px) {
+  .stardrive-footer-info:has(.sd-transfer-toggle) > :not(.sd-transfer-toggle) { display: none; }
+}
+.sd-footer:has(.sd-transfer-toggle) { padding-block: 3px max(3px, env(safe-area-inset-bottom)); }
+.sd-upload .saved { color: var(--sd-success); }
+.sd-upload .failed { color: var(--sd-danger); }

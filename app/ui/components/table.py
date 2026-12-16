@@ -941,12 +941,16 @@ class FileBrowserTable:
 
     @require_user
     async def handle_upload_button_click(self):
-        if app.storage.user.get("user_id") == self.file_manager.user_id:
+        if self.owner_matches():
             self.upload_queue.open(self.current_path)
 
     @require_user
     async def handle_upload_finished(self):
-        if app.storage.user.get("user_id") == self.file_manager.user_id:
+        if (
+            self.owner_matches()
+            and self.upload_queue.destination
+            and self.current_path == self.upload_queue.destination.directory
+        ):
             await self.refresh()
 
     def handle_edit_button_click(self):

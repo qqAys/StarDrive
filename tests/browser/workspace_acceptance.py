@@ -1,7 +1,7 @@
 """Complete workspace, isolated SQLite and local files. Use workspace_benchmark's CLI."""
 
 from playwright.sync_api import expect
-from workspace_benchmark import out, run, url, login
+from workspace_benchmark import out, run, data, login
 
 
 def check(p):
@@ -93,6 +93,46 @@ def check(p):
     snap("empty")
     p.get_by_text("Home", exact=True).click()
     expect(p.locator("tbody tr")).to_have_count(12)
+    # Hold the real PUT until a different directory is visible, then verify disk contents.
+    uploads = []
+    p.route("**/api/upload", lambda route: uploads.append(route))
+    button("Upload").click()
+    queue = p.locator(".sd-upload")
+    queue.locator("input:not([webkitdirectory])").first.set_input_files(
+        {"name": "background.txt", "mimeType": "text/plain", "buffer": b"pinned"}
+    )
+    button("Start upload").click()
+    expect(queue).to_contain_text("Stop upload")
+    button("Minimize").click()
+    expect(queue).not_to_be_visible()
+    p.locator("tbody").get_by_text("Local100", exact=True).click()
+    expect(rows).to_have_count(15)
+    expect(p.locator(".sd-transfer-toggle")).to_contain_text("0/1")
+    snap("minimized")
+    button("Upload").click()
+    expect(queue.locator(".sd-upload-path")).not_to_contain_text("Local100")
+    expect(queue).to_contain_text("background.txt")
+    assert len(uploads) == 1
+    uploads.pop().continue_()
+    expect(queue).to_contain_text("Saved 1")
+    snap("saved")
+    queue.get_by_role("button", name="Done", exact=True).click()
+    expect(queue).not_to_be_visible()
+    expect(p.locator(".sd-path")).to_contain_text("Local100")
+    assert [f.parent for f in data.rglob("background.txt")] == [
+        next(
+            x.parent
+            for x in data.rglob("original.txt")
+            if x.read_text() == "original-admin"
+        )
+    ]
+    assert next(data.rglob("background.txt")).read_bytes() == b"pinned"
+    button("Upload").click()
+    expect(queue.locator(".sd-upload-path")).to_contain_text("Local100")
+    queue.get_by_role("button", name="Close", exact=True).click()
+    p.get_by_text("Home", exact=True).click()
+    expect(rows).to_have_count(13)
+    p.unroute("**/api/upload")
     ctx = p.context.browser.new_context(
         has_touch=True,
         is_mobile=True,

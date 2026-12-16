@@ -3,7 +3,7 @@
 import asyncio
 import re
 import secrets
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from weakref import WeakValueDictionary, ref
@@ -30,6 +30,8 @@ class UploadDestination:
     directory: Path
     profile: StorageProfileView | None
     pending: "DirectUpload | None" = field(default=None, repr=False)
+
+    on_merge: Callable[[str], None] | None = field(default=None, repr=False)
 
     def detach_upload(self):
         if self.pending:
@@ -324,6 +326,12 @@ async def _complete(destination, user, pending):
         await _check_target(
             destination, user, pending.path, pending.size, pending.overwrite
         )
+        if destination.on_merge:
+            try:
+                destination.on_merge(pending.token)
+            except Exception:
+                # A page may have disconnected. Notification cannot affect publication.
+                logger.warning("Upload progress notification unavailable")
         # Never retry via relay after this call: a timeout may mean success.
         try:
             await asyncio.to_thread(pending.upload.complete, parts)

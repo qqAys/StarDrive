@@ -30,17 +30,29 @@ function bytes(value) {
 
 export default {
   props: { labels: Object },
-  emits: ["finished"],
+  emits: ["finished","closed"],
   template: `
-    <q-dialog v-model="visible" :persistent="busy || items.length > 0" :aria-label="labels.title">
+    <div class="sd-transfer">
+    <teleport v-if="minimized" to=".stardrive-footer-info">
+    <q-btn @click="restore" no-caps unelevated class="sd-transfer-toggle" icon="cloud_upload">
+      <span role="status">{{ labels.transfers }} · {{ counts.saved || 0 }}/{{ items.length }}
+        {{ active ? labels[active.state] : counts.failed ? labels.failed : counts.cancelled ? labels.cancelled : counts.exists ? labels.exists : "" }}</span>
+      <q-linear-progress v-if="running" :value="progress" class="absolute-bottom" />
+    </q-btn>
+    </teleport>
+    <q-dialog v-model="visible" @hide="hidden" :persistent="busy || items.length > 0" :aria-label="labels.title">
       <q-card class="sd-upload" @dragover.prevent @drop.prevent="drop">
         <header>
           <div class="row items-center justify-between no-wrap">
             <strong>{{ labels.title }}</strong>
-            <q-btn flat round icon="close" :aria-label="labels.close" :disable="busy" @click="close" />
+            <div class="row no-wrap">
+              <q-btn v-if="items.length || busy" flat round icon="minimize" :aria-label="labels.minimize" @click="minimize" />
+              <q-btn flat round icon="close" :aria-label="labels.close" :disable="busy" @click="close" />
+            </div>
           </div>
           <div class="sd-upload-path"><q-icon name="folder_open" size="18px" />
             {{ labels.to }} · {{ labels.home }}{{ directory === "." ? "" : " / " + directory }}</div>
+          <small>{{ labels.stay }}</small>
         </header>
         <section v-if="!busy" class="sd-upload-drop" :class="{compact: items.length}">
           <input ref="files" type="file" multiple hidden @change="choose($event, false)">
@@ -113,10 +125,11 @@ export default {
         </q-dialog>
       </q-card>
     </q-dialog>
+    </div>
   `,
   data() {
     return {
-      visible: false, directory: ".", destination: "", items: [], ignored: 0, warning: "",
+      minimized: false, commitToken: "", visible: false, directory: ".", destination: "", items: [], ignored: 0, warning: "",
       reading: false, running: false, stopped: false, started: false,
       confirmation: null, active: null, xhr: null, loaded: 0, direct: false, partRequests: new Set(),
       folderSupported: "webkitdirectory" in document.createElement("input"),
@@ -138,7 +151,11 @@ export default {
       return this.total ? this.sent / this.total : (this.counts.saved || 0) / this.items.length;
     },
   },
+  mounted() {
+    window.addEventListener("beforeunload", this.leaving);
+  },
   beforeUnmount() {
+    window.removeEventListener("beforeunload",this.leaving);
     this.stopped = true;
     this.cancelRequests();
   },
@@ -149,7 +166,25 @@ export default {
       this.xhr?.abort();
       for (const part of this.partRequests) part.abort();
     },
+    leaving(event) {
+      if (this.busy || this.items.some(item=>item.state!=="saved")) {
+        event.preventDefault();
+        event.returnValue = true;
+      }
+    },
+    minimize() { this.minimized=true; this.visible=false; },
+    restore() { this.minimized=false; this.visible=true; },
+    hidden() {
+      if (!this.visible && !this.minimized && !this.busy) {
+        this.$emit("closed",this.destination);
+        this.destination="";
+      }
+    },
+    merging(token) {
+      if (this.active && this.commitToken === token) this.active.state="merging";
+    },
     open(key, directory, direct) {
+      this.minimized=false;
       this.direct = direct;
       this.directory = directory;
       this.destination = key;
@@ -316,9 +351,11 @@ export default {
         }));
         if (this.stopped || !results.every(Boolean)) break;
         if (offset === item.file.size) {
-          item.state = "saving";
-          // An interrupted commit may already have published the object.
-          return control("complete", token);
+          item.state = "verifying";
+          this.commitToken = token;
+          // Only the server knows when part verification has finished.
+          try { return await control("complete", token); }
+          finally { this.commitToken = ""; }
         }
         plan = await control("parts", token);
         if (plan.mode !== "direct") return plan;
