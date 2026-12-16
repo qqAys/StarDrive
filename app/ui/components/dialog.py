@@ -1,6 +1,5 @@
 import asyncio
 import csv
-from app.storage.common.io import finish_io
 import hashlib
 import html
 import io
@@ -45,6 +44,7 @@ from app.ui.components.button import custom_button
 from app.ui.components.clipboard import copy_to_clipboard
 from app.ui.components.download import download_file
 from app.ui.components.notify import notify
+from app.storage.common.io import finish_io
 from app.ui.components.preview_shell import preview_bar, PreviewKeys
 from app.ui.components.label import label
 from app.ui.theme import theme
@@ -148,10 +148,7 @@ class SearchDialog(Dialog):
         client = self.client
         client.disconnect_handlers.remove(self.pause_search)
         client.connect_handlers.remove(self.resume_search)
-        if not self.dialog.is_deleted:
-            self.dialog.delete()
-        if not self.lifecycle_container.is_deleted:
-            self.lifecycle_container.delete()
+        super().dispose()
         if client.has_socket_connection:
             self._update_reconnect_handler(install=False)
 
@@ -476,10 +473,14 @@ class RenameDialog(InputDialog):
 
 
 class ShareDialog(Dialog):
-    def __init__(self, file_name: str, current_user: User):
+    def __init__(
+        self, file_name: str, path: str, current_user: User, authorize: Callable
+    ):
         super().__init__()
         self.title = _("Share {file}").format(file=file_name)
         self.file_name = file_name
+        self.path = path
+        self.authorize = authorize
         self.current_user = current_user
 
     async def open(self) -> dict | None:
@@ -490,6 +491,9 @@ class ShareDialog(Dialog):
             user_share_links = await get_user_share_links(
                 self.current_user, self.file_name
             )
+            user_share_links = [
+                link for link in user_share_links if link.path == self.path
+            ]
             share_links = {link.id: link for link in user_share_links}
             links_section = ui.column().classes("w-full")
             links_section.set_visibility(bool(share_links))
@@ -513,16 +517,23 @@ class ShareDialog(Dialog):
                         message=_("Are you sure you want to delete this share link?"),
                         warning=True,
                     ).open()
-                    if not confirm:
+                    if (
+                        not confirm
+                        or download_id not in share_links
+                        or not await self.authorize()
+                    ):
                         return False
                     try:
                         await delete_download_link(download_id)
-                        card = all_share_link_cards.pop(download_id, None)
-                        if card:
-                            card.remove(card)
-                        share_links.pop(download_id, None)
-                        update_count_and_visibility()
-                        notify.success(_("Share link deleted"))
+                        # The clicked button lives inside the card being deleted.
+                        # Send feedback from the surviving dialog slot.
+                        with self.dialog:
+                            card = all_share_link_cards.pop(download_id, None)
+                            if card:
+                                card.delete()
+                            share_links.pop(download_id, None)
+                            update_count_and_visibility()
+                            notify.success(_("Share link deleted"))
                         return True
                     except Exception as e:
                         notify.error(
@@ -791,6 +802,21 @@ class FileBrowserDialog(Dialog):
                             )
                         )
                         return
+                    if table.props.get("loading"):
+                        return
+                    table.props("loading inert")
+                    try:
+                        entries = await finish_io(
+                            self.file_manager.list_files, str(path)
+                        )
+                    except Exception:
+                        notify.error(_("Failed to load directory."))
+                        return
+                    finally:
+                        if not table.is_deleted:
+                            table.props(remove="loading inert")
+                    if table.is_deleted:
+                        return
                     target_path = path
                     display_path = (
                         "."
@@ -801,9 +827,7 @@ class FileBrowserDialog(Dialog):
                         path=display_path
                     )
                     rows = []
-                    for meta in await finish_io(
-                        self.file_manager.list_files, str(path)
-                    ):
+                    for meta in entries:
                         rows.append(
                             {
                                 "name": meta.name,
@@ -888,6 +912,21 @@ class MoveDialog(Dialog):
                 nonlocal target_path
                 if parent:
                     path = path.parent
+                if dir_table.props.get("loading"):
+                    return
+                dir_table.props("loading inert")
+                confirm.disable()
+                try:
+                    entries = await finish_io(self.file_manager.list_files, str(path))
+                except Exception:
+                    notify.error(_("Failed to load directory."))
+                    return
+                finally:
+                    if not dir_table.is_deleted:
+                        dir_table.props(remove="loading inert")
+                        confirm.set_enabled(bool(self.title_label.text))
+                if dir_table.is_deleted:
+                    return
                 self.title_label.text = _("Move {items} to {path}").format(
                     items=(
                         f"{len(self.files)} items"
@@ -896,10 +935,9 @@ class MoveDialog(Dialog):
                     ),
                     path=str(path),
                 )
+                confirm.enable()
                 rows = []
-                for meta_data in await finish_io(
-                    self.file_manager.list_files, str(path)
-                ):
+                for meta_data in entries:
                     if meta_data.is_dir:
                         rows.append(
                             {
@@ -911,22 +949,24 @@ class MoveDialog(Dialog):
                 dir_table.rows = rows
                 target_path = path
 
-            await refresh_dir_table(target_path)
-
-            async def handle_row_double_click(e: events.GenericEventArguments):
+            async def choose_directory(e: events.GenericEventArguments):
                 click_event_params, click_row, click_index = e.args
                 if click_row in dir_table.rows:
                     await refresh_dir_table(Path(click_row["path"]))
 
-            dir_table.on("row-dblclick", handle_row_double_click)
+            dir_table.on("row-click", choose_directory)
 
             with ui.row().classes("w-full justify-end gap-2"):
                 ui.button(_("Cancel"), on_click=lambda: self.dialog.submit(None)).props(
                     "flat"
                 )
-                ui.button(
-                    _("Confirm"), on_click=lambda: self.dialog.submit(target_path)
+                confirm = ui.button(
+                    _("Confirm"),
+                    on_click=lambda: (
+                        self.dialog.submit(target_path) if confirm.enabled else None
+                    ),
                 )
+            await refresh_dir_table(target_path)
         return await Dialog.open(self)
 
 
@@ -1145,7 +1185,10 @@ class MetadataDialog(Dialog):
 
     async def on_share_button_click(self):
         expire_define = await ShareDialog(
-            file_name=self.metadata.name, current_user=self.current_user
+            file_name=self.metadata.name,
+            path=self.metadata.path,
+            current_user=self.current_user,
+            authorize=self.authorize,
         ).open()
         if expire_define and await self.authorize():
             download_url = await generate_download_url(
@@ -1810,7 +1853,7 @@ class MediaDialog(Dialog):
         if e.key.escape and getattr(self, "image_fullscreen_active", False):
             return  # The browser consumes Escape to leave fullscreen.
         if e.key.escape:
-            self.dialog.submit(None)
+            self.dialog.close()
         elif self.position and self.media_type == MediaType.IMAGE:
             if e.key.arrow_left:
                 self.dialog.submit("previous")
@@ -1830,7 +1873,12 @@ class MediaDialog(Dialog):
                 self.position and self.media_type == MediaType.IMAGE
             )
             if self.position:
-                with self.dialog, ui.card().classes("sd-preview-loading items-center"):
+                with (
+                    self.dialog,
+                    ui.card()
+                    .classes("sd-preview-loading items-center")
+                    .props(f"data-preview-id={self.dialog.id}"),
+                ):
                     ui.label(Path(self.remote_path).name).classes("break-all")
                     ui.spinner()
                     ui.label(_("Preparing preview…")).props("role=status")
@@ -1844,7 +1892,12 @@ class MediaDialog(Dialog):
                 if not self.dialog.value:
                     return
                 self.dialog.clear()
-                with self.dialog, ui.card().classes("sd-preview items-center"):
+                with (
+                    self.dialog,
+                    ui.card()
+                    .classes("sd-preview items-center")
+                    .props(f"data-preview-id={self.dialog.id}"),
+                ):
                     preview_bar(
                         self.dialog,
                         Path(self.remote_path).name,
@@ -1855,7 +1908,11 @@ class MediaDialog(Dialog):
                     ui.button(_("Retry"), on_click=lambda: self.dialog.submit("retry"))
                 return await self.dialog
             if self.position:
-                if not self.dialog.value or not await self.authorize():
+                if (
+                    not self.dialog.value
+                    or not await self.authorize()
+                    or not self.dialog.value
+                ):
                     return
                 self.dialog.clear()
             with (
@@ -1871,6 +1928,13 @@ class MediaDialog(Dialog):
                         Path(self.remote_path).name,
                         *self.position,
                         image=self.media_type == MediaType.IMAGE,
+                        retry=self.media_type
+                        in (
+                            MediaType.PDF,
+                            MediaType.OFFICE,
+                            MediaType.VIDEO,
+                            MediaType.AUDIO,
+                        ),
                     )
                 if self.media_type == MediaType.IMAGE:
                     self._render_image()

@@ -2,22 +2,59 @@
 // Keep the listener local to an open preview and detach it on teardown.
 export default {
   template: "<span hidden></span>",
-  props: { ignore:Array, dialogId:Number, navigate:Boolean },
+  props: { ignore: Array, dialogId: Number, navigate: Boolean },
   emits: ["key"],
-  mounted() { document.addEventListener("keydown",this.keydown); },
-  beforeUnmount() { document.removeEventListener("keydown",this.keydown); },
+  mounted() {
+    document.addEventListener("keydown", this.keydown);
+  },
+  beforeUnmount() {
+    document.removeEventListener("keydown", this.keydown);
+  },
   methods: {
     keydown(e) {
-      if (e.defaultPrevented || e.isComposing || e.repeat || e.ctrlKey || e.metaKey ||
-          e.altKey || e.shiftKey || document.fullscreenElement ||
-          e.target.closest("[contenteditable],input,textarea,select,audio,video,iframe") ||
-          this.ignore.includes(e.target.tagName.toLowerCase()) || document.querySelector(".q-menu")) return;
-      const card=document.querySelector('[data-preview-id="'+this.dialogId+'"]');
-      if (!card || (e.target!==document.body && !card.closest(".q-dialog")?.contains(e.target))) return;
-      if (e.key!=="Escape" && !(this.navigate && ["ArrowLeft","ArrowRight"].includes(e.key))) return;
+      if (
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.repeat ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        e.shiftKey ||
+        document.fullscreenElement ||
+        e.target.closest(
+          "[contenteditable],input,textarea,select,audio,video,iframe",
+        ) ||
+        (e.key !== "Escape" &&
+          this.ignore.includes(e.target.tagName.toLowerCase())) ||
+        document.querySelector(".q-menu")
+      )
+        return;
+      const card = document.querySelector(
+        '[data-preview-id="' + this.dialogId + '"]',
+      );
+      if (
+        !card ||
+        (e.target !== document.body &&
+          !card.closest(".q-dialog")?.contains(e.target))
+      )
+        return;
+      if (
+        e.key !== "Escape" &&
+        !(this.navigate && ["ArrowLeft", "ArrowRight"].includes(e.key))
+      )
+        return;
       e.preventDefault();
-      this.$emit("key",{action:"keydown",key:e.key,code:e.code,location:e.location,
-        repeat:false,ctrlKey:false,metaKey:false,shiftKey:false,altKey:false});
+      this.$emit("key", {
+        action: "keydown",
+        key: e.key,
+        code: e.code,
+        location: e.location,
+        repeat: false,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+        altKey: false,
+      });
     },
   },
 };

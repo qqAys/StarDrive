@@ -770,6 +770,7 @@ def test_real_ancestor_menu_navigation_and_home_recovery(monkeypatch, failure):
     manager.list_files.side_effect = listing
 
     async def click(element):
+        before = asyncio.all_tasks()
         for listener in list(element._event_listeners.values()):
             if listener.type == "click":
                 events.handle_event(
@@ -777,8 +778,9 @@ def test_real_ancestor_menu_navigation_and_home_recovery(monkeypatch, failure):
                     events.ClickEventArguments(sender=element, client=element.client),
                 )
         # Native events schedule async handlers as background tasks.
-        for _ in range(10):
-            await asyncio.sleep(0.005)
+        scheduled = asyncio.all_tasks() - before
+        if scheduled:
+            await asyncio.wait_for(asyncio.gather(*scheduled), timeout=3)
 
     def menus(client):
         return [
@@ -1022,6 +1024,10 @@ def test_snapshot_paging_complete_deterministic_and_bounded(field):
         assert len(batch) == (60 if page < 17 else 40)
         seen.extend(batch)
     assert len(set(r["path"] for r in seen)) == len(rows)
+    located, state = directory_page(
+        rows, dict(page=1, rowsPerPage=60, sortBy=field), None, locate=seen[742]["path"]
+    )
+    assert state["page"] == 13 and located[22] == seen[742]
     if field == "size":
         assert [r["metadata_size"] for r in seen] == sorted(
             r["metadata_size"] for r in rows
@@ -1041,3 +1047,91 @@ def test_batch_selection_uses_only_current_page_metadata(filter_table):
     ]
     filter_table.validate_selection()
     assert table.selected == [table.rows[0]]
+
+
+@pytest.mark.parametrize("fails", [True, False])
+def test_late_listing_cannot_replace_newer_navigation(monkeypatch, fails):
+    from zoneinfo import ZoneInfo
+
+    from nicegui import Client, ui
+
+    monkeypatch.setattr("app.ui.components.table.require_user", lambda fn: fn)
+    monkeypatch.setattr(
+        "app.ui.components.table.get_user_timezone", lambda: ZoneInfo("UTC")
+    )
+    monkeypatch.setattr("app.ui.components.table.get_user_last_path", lambda: ".")
+    monkeypatch.setattr("app.ui.components.table.set_user_last_path", Mock())
+    manager = Mock()
+    requested = asyncio.Event()
+    release = asyncio.Event()
+
+    async def listing(operation, *args):
+        if args[-1] == Path("slow"):
+            requested.set()
+            await release.wait()
+            if fails:
+                raise OSError("stale failure")
+        name = str(args[-1]) + "/report.txt"
+        return [
+            dict(
+                path=name,
+                type="file",
+                raw_name="report.txt",
+                metadata_size=0,
+                metadata_updated_at=None,
+                extension=".txt",
+            )
+        ]
+
+    monkeypatch.setattr("app.ui.components.table.finish_io", listing)
+
+    async def scenario():
+        monkeypatch.setattr("nicegui.core.loop", asyncio.get_running_loop())
+        with Client(ui.page("/superseded-listing-test")) as client:
+            try:
+                monkeypatch.setattr(
+                    "app.ui.components.table.app",
+                    SimpleNamespace(
+                        storage=SimpleNamespace(
+                            client=client, user={"user_id": manager.user_id}
+                        )
+                    ),
+                )
+                table = FileBrowserTable(manager, Mock(), footer_container=ui.row())
+                await table.refresh()
+                original = table.browser_table
+                published = []
+                show = table.show_page
+
+                def capture(requested):
+                    show(requested)
+                    published.append(table.browser_table.rows[0]["path"])
+
+                table.show_page = capture
+                slot = ui.context.slot
+
+                async def navigate(name):
+                    with slot:
+                        await table.goto_func(Path(name))
+
+                first = asyncio.create_task(navigate("slow"))
+                await asyncio.wait_for(requested.wait(), timeout=2)
+                second = asyncio.create_task(navigate("latest"))
+                await asyncio.sleep(0)
+                assert table.current_path == Path("latest")
+                release.set()
+                await asyncio.gather(first, second)
+                assert table.browser_table is original
+                assert published and set(published) == {"latest/report.txt"}
+                assert original.rows[0]["path"] == "latest/report.txt"
+                assert not table.busy
+                assert all(
+                    element._text != "Failed to load directory."
+                    for element in client.elements.values()
+                    if isinstance(element, ui.label)
+                )
+            finally:
+                release.set()
+                client.delete()
+
+    asyncio.run(scenario())

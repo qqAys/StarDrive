@@ -46,6 +46,8 @@ from app.storage.common.io import finish_io
 class FileBrowserTable:
     profile = None
     controls = None
+    count_label: Optional[ui.label] = None
+    pending_display_metadata_path: Optional[str] = None
     busy = False
     action_pending = False
     filter_panel: ui.grid | None = None
@@ -80,7 +82,6 @@ class FileBrowserTable:
         }
 
         self.is_select_mode = False
-        self.pending_display_metadata_path: Optional[str] = None
         self.filters_open = False
         self.search_input: Optional[ui.input] = None
         self.edit_button: Optional[ui.button] = None
@@ -100,7 +101,6 @@ class FileBrowserTable:
         self.browser_host = ui.element().classes("contents")
         self.loading = ui.linear_progress().props("indeterminate").classes("w-full")
         self.displayed_path = None
-        self.match_count = 0
         self.busy = False
         self.name_filter = ""
         self.directory_rows = []
@@ -174,9 +174,12 @@ class FileBrowserTable:
                         self.render_path(Path(initial_path))
                 if changed:
                     ui.run_javascript("window.scrollTo(0,0)")
-                    self.is_select_mode = False
-                    self.update_selection_mode()
+                    if self.is_select_mode:
+                        self.is_select_mode = False
+                        self.update_selection_mode()
+                    # reset_filters already sorts, paginates and publishes this snapshot.
                     await self.reset_filters()
+                    return
             self.browser_table.selected = []
             self.show_page(
                 {**self.browser_table.pagination, **({"page": 1} if changed else {})}
@@ -355,14 +358,22 @@ class FileBrowserTable:
     def show_page(self, requested):
         table = self.browser_table
         matches = self.filtered_rows()
-        self.match_count = len(matches)
+        if self.count_label is not None:
+            self.count_label.text = f"{len(matches)} / {len(self.directory_rows)}"
         table.rows, table.pagination = directory_page(
-            matches, requested, self.user_timezone
+            matches,
+            requested,
+            self.user_timezone,
+            locate=self.pending_display_metadata_path,
         )
         self.validate_selection()
         table.selected = [r for r in table.rows if r in table.selected]
         if self.controls:
             self.controls.props["revision"] += 1
+            if self.pending_display_metadata_path:
+                self.controls.run_method(
+                    "focusPath", self.pending_display_metadata_path
+                )
         table.update()
 
     def render_path(self, initial_path: Path):
@@ -486,7 +497,7 @@ class FileBrowserTable:
             with ui.row().classes("sd-toolbar-line"):
                 self.search_input = (
                     ui.input(
-                        _("Name in this folder"),
+                        _("This folder"),
                         value=self.name_filter,
                         on_change=self.handle_name_filter_change,
                     )
@@ -516,11 +527,9 @@ class FileBrowserTable:
                     _("Filters"), icon="tune", on_click=self.toggle_filters
                 ).props("flat no-caps")
                 match_label = _("Matching items")
-                ui.label().bind_text_from(
-                    self,
-                    "match_count",
-                    lambda count: f"{match_label}: {count} / {len(self.directory_rows)}",
-                ).classes("sd-count").props('role="status"')
+                self.count_label = ui.label().classes("sd-count").props('role="status"')
+                self.count_label.props["aria-label"] = match_label
+                self.count_label.tooltip(match_label)
                 with ui.row().classes("sd-tools"):
                     refresh = ui.button(icon="refresh", on_click=self.refresh).props(
                         "flat round"

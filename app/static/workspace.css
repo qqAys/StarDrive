@@ -47,7 +47,7 @@ body.body--dark {
   color: var(--stardrive-text);
   background: var(--sd-surface);
 }
-.sd-nav { gap: 6px; min-height: 64px; }
+.sd-nav { gap: 6px; min-height: 58px; }
 .sd-brand, .sd-nav-link {
   display: flex;
   align-items: center;
@@ -66,12 +66,14 @@ body.body--dark {
 }
 .sd-nav-link[aria-current], .sd-console-nav .q-btn[aria-pressed=true] { font-weight: 600; }
 .sd-footer.q-footer {
-  padding: 10px var(--sd-gutter);
+  padding: 8px var(--sd-gutter);
   background: var(--sd-surface);
   border-top: 1px solid var(--sd-line);
 }
 .sd-footer.bg-transparent { border: none; }
 .stardrive-footer-info { flex: 1; }
+/* Reserve the keyboard row before the async directory listing mounts. */
+.sd-footer:has(.sd-file-shortcuts) > .nicegui-row { min-height: 24px; }
 .sd-footer .stardrive-footer-info > *, .sd-footer .stardrive-footer-shortcuts .nicegui-row > * {
   color: var(--sd-secondary);
   font-size: 12px;
@@ -213,10 +215,9 @@ body.body--dark {
 }
 @media (max-width: 740px) {
   .nicegui-content:has(> :is(.sd-workspace, .sd-auth)) { padding: 14px var(--sd-gutter); }
-  .sd-nav { min-height: 58px; gap: 2px; }
+  .sd-nav { gap: 2px; }
   .sd-nav-link { font-size: 11px; flex-direction: column; gap: 1px; padding: 5px 8px; min-width: 48px; }
   .sd-brand { font-size: 16px; }
-  .sd-footer.q-footer { padding-block: 8px; }
   .stardrive-footer-info { justify-content: center; }
   .sd-auth { min-height: calc(100dvh - 72px); }
   .sd-profile, .sd-stats { grid-template-columns: minmax(0, 1fr); }

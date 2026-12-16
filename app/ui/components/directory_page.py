@@ -30,7 +30,7 @@ def list_directory(manager, path):
     ]
 
 
-def directory_page(rows, requested, timezone):
+def directory_page(rows, requested, timezone, *, locate=None):
     """Use raw values, a stable name tie-break and bounded pages, even for malformed requests."""
     field = requested.get("sortBy")
     if field not in ("name", "extension", "updated_at", "size"):
@@ -54,6 +54,11 @@ def directory_page(rows, requested, timezone):
 
     ordered = sorted(rows, key=key, reverse=descending)
     ordered.sort(key=lambda row: row["type"] != "dir")
+    if locate:
+        for index, row in enumerate(ordered):
+            if row["path"] == locate:
+                page = index // size + 1
+                break
     offset = (page - 1) * size
     visible = []
     for row in ordered[offset : offset + size]:

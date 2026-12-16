@@ -1,5 +1,7 @@
+import asyncio
+
 from fastapi.responses import RedirectResponse
-from nicegui import APIRouter, app, ui
+from nicegui import APIRouter, app, background_tasks, ui
 
 from app.core.i18n import _
 from app.security.guards import require_user
@@ -46,7 +48,7 @@ async def index():
         user_last_path = get_user_last_path()
         initial_path = "" if user_last_path is None else f"./{user_last_path}"
 
-        footer_container = footer.inject()
+        footer_container = footer.inject().classes("sd-file-shortcuts")
 
         # Initialize and render the file browser
         file_browser_component = FileBrowserTable(
@@ -55,4 +57,15 @@ async def index():
             target_path=initial_path,
             footer_container=footer_container,
         )
-        ui.timer(0, file_browser_component.refresh, once=True)
+        # Include fast listings in the first response without waiting for a
+        # WebSocket round trip. Slow I/O continues in the original page slot.
+        slot = ui.context.slot
+
+        async def first_page():
+            with slot:
+                await file_browser_component.refresh()
+
+        listing = background_tasks.create(first_page(), name="initial file listing")
+        done, _pending = await asyncio.wait({listing}, timeout=0.05)
+        if done:
+            listing.result()
