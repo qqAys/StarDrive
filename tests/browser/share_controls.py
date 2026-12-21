@@ -21,6 +21,7 @@ def check(page):
     )
     nested = root / "资料" / "资料" / "shared.txt"
     nested.write_text("nested sample")
+    (nested.parent / ".private").write_text("hidden")
 
     def click(name):
         dialog.get_by_role("button", name=name, exact=True).click()
@@ -162,6 +163,7 @@ def check(page):
     expect(
         guest.locator(".q-dialog").get_by_text("Archive", exact=True)
     ).to_be_visible()
+    expect(guest.locator(".q-dialog")).not_to_contain_text(".private")
     guest.locator(".q-dialog").get_by_text("shared.txt", exact=True).click()
     with guest.expect_download() as file:
         guest.get_by_role("button", name="Confirm", exact=True).click()

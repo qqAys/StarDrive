@@ -61,13 +61,14 @@ def destination_for(key: str, user: User) -> UploadDestination:
     return destination
 
 
-def upload_path(base: Path, relative: str) -> str:
+def upload_path(base: Path, relative: str, *, include_hidden: bool = False) -> str:
     # Check raw segments before pathlib can discard separators or dot segments.
     if base.is_absolute() or ".." in base.parts or "\\" in relative:
         raise UploadRejected("invalid")
     for part in relative.split("/"):
         if (
-            part.startswith(".")
+            part.strip() in {".", ".."}
+            or (part.startswith(".") and not include_hidden)
             or re.match(r"^[a-zA-Z]:", part)
             or any(ord(char) < 32 for char in part)
             or not validate_filename(part)[0]
@@ -133,8 +134,9 @@ async def save_upload(
     *,
     overwrite: bool = False,
     directory: bool = False,
+    include_hidden: bool = False,
 ):
-    path = upload_path(destination.directory, relative)
+    path = upload_path(destination.directory, relative, include_hidden=include_hidden)
     manager = destination.manager
     # Serialize the check and publish across tabs, without blocking other users.
     async with _locks.setdefault(user.id, asyncio.Lock()):
@@ -268,13 +270,16 @@ async def direct_upload(
     relative="",
     size=0,
     overwrite=False,
+    include_hidden=False,
 ):
     """Keep checks and final publication serialized with relay writes, never part PUTs."""
     async with _locks.setdefault(user.id, asyncio.Lock()):
         _check_owner(destination, user)
         pending = destination.pending
         if action == "start":
-            path = upload_path(destination.directory, relative)
+            path = upload_path(
+                destination.directory, relative, include_hidden=include_hidden
+            )
             await _check_target(destination, user, path, size, overwrite)
             begin = destination.manager.capabilities.direct_upload
             if not begin or not 0 < size <= 5 * 1024**4:

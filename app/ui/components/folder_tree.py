@@ -18,7 +18,7 @@ def list_folders(manager, parent: Path):
             not child.name
             or child.parent != parent
             or child.name != entry.name
-            or child.name.startswith(".")
+            or child.name == ".."
         ):
             raise ValueError("Invalid child folder")
         result.add(child)
@@ -42,11 +42,7 @@ class FolderTree:
                 self.partial.add(parent)
         # A malformed snapshot must never introduce a cycle or a foreign branch.
         self.children[current] = sorted(
-            (
-                p
-                for p in folders
-                if p.parent == current and p.name and not p.name.startswith(".")
-            ),
+            (p for p in folders if p.parent == current and p.name and p.name != ".."),
             key=lambda p: (p.name.casefold(), p.name),
         )
         if partial:

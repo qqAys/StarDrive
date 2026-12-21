@@ -81,7 +81,7 @@ ConfigField("token", _("Access token"), "password", sensitive=True)
 - 同步实现 `exists`、`get_file_metadata`、`list_files` 和增删改操作，返回 [FileMetadata 或 DirMetadata](../app/schemas/file_schema.py)，路径不能含宿主绝对路径或用户根前缀。区分空文件和空目录。目录删除是递归操作，移动先完成复制再删除，逐项确认删除结果并报告部分失败。
 - `upload_file` 异步消费字节迭代器。正常结束才发布文件，异常或取消应保留旧内容、关闭暂存资源并尝试终止未完成的分片。限制缓冲，阻塞 SDK 调用放入工作线程。取消等待不代表工作线程已经退出。
 - `download_file_with_stream` 返回同步字节迭代器，offset 从零开始，length 表示字节数，省略时读到末尾，零长度返回空，负值报错。迭代器在 `finally` 关闭响应体，调用方提前退出也要关闭流。历史 `download_file` 可返回字节或本地 Path，通用业务应使用流。无法提供路径时 `get_full_path` 抛 StorageError。仅有安全的本地预览路径时提供 `local_path(path)`。
-- `get_directory_size` 和 `search` 异步执行，前者按文件字节数递归统计，后者按名称递归匹配，跳过隐藏项，用 offset、limit 分页。不要在驱动中另算配额或覆盖规则。
+- `get_directory_size` 和 `search` 异步执行，前者按文件字节数递归统计，后者按名称递归匹配，用 offset、limit 分页。用户的点开头文件和目录参与列举、搜索和容量统计，驱动内部暂存文件除外。不要在驱动中另算配额或覆盖规则。
 - 区分不存在、权限、类型冲突、认证、配置和连接错误。统一转为 [StorageError 子类](../app/storage/base.py)，保留异常原因，禁止将权限或网络错误当成文件不存在。对外信息须脱敏。
 - 连接探测结束即释放客户端。实现幂等 `close()`，短期管理器用 `try/finally` 或 `contextlib.closing`。页面、流和分片可能比当前请求存活更久，驱动持有的长生命周期资源应在最后一个使用者释放后回收。参考 S3 的客户端清理，避免在档案切换时提前关闭仍在使用的句柄。
 

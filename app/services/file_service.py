@@ -366,6 +366,8 @@ class StorageManager:
         self,
         relative_paths: List[str],
         base_dir_path: str,
+        *,
+        include_hidden: bool = True,
     ) -> AsyncGenerator[bytes, None]:
         """
         Stream-compress and download multiple files as a tar.gz archive.
@@ -389,6 +391,8 @@ class StorageManager:
                 info.mtime = int(metadata.modified_at or time.time())
                 tar.addfile(info)
                 for child in self.list_files(path):
+                    if not include_hidden and child.name.startswith("."):
+                        continue
                     add_entry(tar, child.path, f"{arcname.rstrip('/')}/{child.name}")
                 return
             info = tarfile.TarInfo(arcname)

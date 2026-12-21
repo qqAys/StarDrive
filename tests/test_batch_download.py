@@ -112,7 +112,10 @@ def test_private_http_archive_contents_and_legacy_downloads(tmp_path, monkeypatc
     assert (
         asyncio.run(fetch(record(type=FileType.FILE, name="a", path="a"))) == b"alpha"
     )
-    asyncio.run(fetch(record(type=FileType.DIR, name="folder", path="folder")))
+    (tmp_path / "folder/.env").write_bytes(b"private")
+    data = asyncio.run(fetch(record(type=FileType.DIR, name="folder", path="folder")))
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
+        assert archive.extractfile("folder/.env").read() == b"private"
 
 
 @pytest.mark.parametrize("paths", [[], [1], ["../outside"], ["missing"]])
@@ -292,8 +295,16 @@ def test_share_directory_archive_keeps_existing_entry_path(tmp_path, monkeypatch
     from app.api import download
 
     (tmp_path / "folder").mkdir()
+    (tmp_path / "folder/.env").write_text("private")
+    (tmp_path / "folder/.config").mkdir()
+    (tmp_path / "folder/.config/file").write_text("private")
+    (tmp_path / "folder/public").write_text("visible")
     storage = manager(tmp_path)
     monkeypatch.setattr(download, "create_user_storage_manager", lambda owner: storage)
+    share = record(type=FileType.DIR, path="folder", source=FileSource.SHARE)
+    assert not share.allows_download("folder/.config/file", FileType.FILE)
+    assert not share.allows_download("folder/.env", FileType.FILE)
+    assert share.allows_download("folder/public", FileType.FILE)
 
     async def consume():
         response = await download_form_browser_api(
@@ -307,7 +318,9 @@ def test_share_directory_archive_keeps_existing_entry_path(tmp_path, monkeypatch
         )
         return b"".join([part async for part in response.body_iterator])
 
-    assert asyncio.run(asyncio.wait_for(consume(), 2))
+    data = asyncio.run(asyncio.wait_for(consume(), 2))
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
+        assert archive.getnames() == ["folder", "folder/public"]
 
 
 @pytest.mark.parametrize("general", [{}, {"service_url": "https://example.test"}])

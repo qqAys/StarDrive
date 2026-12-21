@@ -281,6 +281,8 @@ class FileBrowserDialog(Dialog):
                     )
                     rows = []
                     for meta in entries:
+                        if meta.name.startswith("."):
+                            continue
                         rows.append(
                             {
                                 "name": meta.name,

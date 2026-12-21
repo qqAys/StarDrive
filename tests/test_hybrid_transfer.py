@@ -430,3 +430,15 @@ def test_merge_progress_after_verification_is_best_effort(transfer):
     assert phases == [(token, 1, 0)]
     transfer.destination.on_merge.assert_called_once_with(token)
     transfer.handle.complete.assert_called_once_with(transfer.parts)
+
+
+def test_direct_upload_hidden_paths_require_opt_in(transfer):
+    headers = {"X-Upload-Path": ".config/.env"}
+    assert transfer.call(**headers).status_code == 400
+    headers["X-Upload-Include-Hidden"] = "1"
+    assert (
+        transfer.call(**{**headers, "X-Upload-Path": ".config/../x"}).status_code == 400
+    )
+    transfer.begin.assert_not_called()
+    assert transfer.call(**headers).json()["mode"] == "direct"
+    transfer.begin.assert_called_once_with(".config/.env")

@@ -148,6 +148,7 @@ def test_folder_tree_matches_local_across_s3_pages(storage, tmp_path):
         manager.set_current_backend(backend)
         assert list_folders(manager, Path(".")) == [Path("a")]
         assert list_folders(manager, Path("a")) == [
+            Path("a/.hidden"),
             Path("a/b"),
             Path("a/c"),
             Path("a/nested"),
