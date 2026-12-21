@@ -100,7 +100,7 @@ uv run --locked pytest -m external tests/test_s3_console_browser.py
   uv run --locked pytest -m external tests/test_text_preview_browser.py
   ```
 
-- 文本正文查找沿用精确节点 `tests/test_text_preview_browser.py::test_text_preview_browser`（保留 external）。在 1440×900 与 390×844、真实高亮成功与加载失败两种模式下，使用空文件、CRLF/Unicode 代码、密集换行和超限长行合成样本。使用三个相隔 60 个逻辑行、带长前缀的匹配，独立重建正文 DOM Range，核对首项、末项、双向循环及保持查询时切换换行和行号后的目标可见性与所有标记矩形位置。检查无匹配、空格查询、字面匹配、循环上下定位、Escape 清空、重开清空、原正文及剪贴板不变，并记录 `search_task_seconds`、打开等待和读取失败恢复耗时。浏览器结果写入 `text-preview-results.json`；本阶段开发侧未执行浏览器，成功率和交互耗时均未测，须以运行器本轮无跳过回执为准。组件夹具加文件列表入口回归不能替代完整登录入口、真实后端和移动设备验收。
+- 文本正文查找沿用精确节点 `tests/test_text_preview_browser.py::test_text_preview_browser`（保留 external）。在 1440×900 与 390×844、真实高亮成功与加载失败两种模式下，使用空文件、CRLF/Unicode 代码、密集换行和超限长行合成样本。使用三个相隔 60 个逻辑行、带长前缀的匹配，独立重建正文 DOM Range，核对首项、末项、双向循环及保持查询时切换换行后的目标可见性与所有标记矩形位置。检查无匹配、空格查询、字面匹配、循环上下定位、Escape 清空、重开清空、原正文及剪贴板不变，并记录 `search_task_seconds`、打开等待和读取失败恢复耗时。浏览器结果写入 `text-preview-results.json`；本阶段开发侧未执行浏览器，成功率和交互耗时均未测，须以运行器本轮无跳过回执为准。组件夹具加文件列表入口回归不能替代完整登录入口、真实后端和移动设备验收。
 
 - 文本查找回归还保持查询及自动换行，在同一弹窗切换 640/390/1440 像素视口，逐行校验行号和当前匹配标记；延迟提供真实高亮脚本，验证异步高亮后的坐标、关闭监听清理与重开查询重置。浏览器回执前，成功率、交互等待及失败恢复时间均为未测；运行器使用本轮隔离目录记录实际结果。
 

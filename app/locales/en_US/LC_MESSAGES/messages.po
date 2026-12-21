@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  0.1.0\n"
 "Report-Msgid-Bugs-To: me@qqays.xyz\n"
-"POT-Creation-Date: 2026-12-21 14:55+0800\n"
+"POT-Creation-Date: 2026-12-21 14:59+0800\n"
 "PO-Revision-Date: 2025-12-09 14:17+0800\n"
 "Last-Translator: Jinx <me@qqays.xyz>\n"
 "Language: en_US\n"
@@ -262,9 +262,9 @@ msgstr ""
 msgid "Date modified"
 msgstr ""
 
-#: app/services/file_service.py:1046 app/ui/components/media_preview.py:650
-#: app/ui/components/media_preview.py:657
-#: app/ui/components/media_preview.py:658
+#: app/services/file_service.py:1046 app/ui/components/media_preview.py:642
+#: app/ui/components/media_preview.py:649
+#: app/ui/components/media_preview.py:650
 msgid "GPS"
 msgstr ""
 
@@ -666,9 +666,9 @@ msgstr ""
 
 #: app/ui/components/dialog.py:469 app/ui/components/file_controls.py:33
 #: app/ui/components/media_preview.py:390
-#: app/ui/components/media_preview.py:487
-#: app/ui/components/media_preview.py:965
-#: app/ui/components/media_preview.py:981 app/ui/components/preview_shell.py:36
+#: app/ui/components/media_preview.py:478
+#: app/ui/components/media_preview.py:950
+#: app/ui/components/media_preview.py:966 app/ui/components/preview_shell.py:41
 #: app/ui/components/search_dialog.py:143 app/ui/components/share_dialog.py:245
 #: app/ui/components/upload_queue.py:40 app/ui/pages/admin/users.py:230
 msgid "Close"
@@ -739,12 +739,12 @@ msgid "Delete"
 msgstr ""
 
 #: app/ui/components/dialog.py:547 app/ui/components/file_controls.py:37
-#: app/ui/components/preview_shell.py:35 app/ui/pages/share.py:104
+#: app/ui/components/preview_shell.py:40 app/ui/pages/share.py:104
 msgid "Share"
 msgstr ""
 
 #: app/ui/components/dialog.py:552 app/ui/components/file_controls.py:36
-#: app/ui/components/file_view.py:277 app/ui/components/preview_shell.py:34
+#: app/ui/components/file_view.py:277 app/ui/components/preview_shell.py:39
 #: app/ui/pages/share.py:230
 msgid "Download"
 msgstr ""
@@ -1040,52 +1040,41 @@ msgid "Preparing preview…"
 msgstr "Preparing preview…"
 
 #: app/ui/components/media_preview.py:411
-#: app/ui/components/media_preview.py:631
+#: app/ui/components/media_preview.py:623
 msgid "Could not load preview."
 msgstr "Could not load preview."
 
 #: app/ui/components/media_preview.py:412
-#: app/ui/components/media_preview.py:633
-#: app/ui/components/media_preview.py:859 app/ui/components/preview_shell.py:33
+#: app/ui/components/media_preview.py:625
+#: app/ui/components/media_preview.py:844 app/ui/components/preview_shell.py:35
 #: app/ui/components/table.py:156
 msgid "Retry"
 msgstr "Retry"
 
-#: app/ui/components/media_preview.py:519
-msgid "Line numbers"
-msgstr "Line numbers"
-
-#: app/ui/components/media_preview.py:521
+#: app/ui/components/media_preview.py:483
 msgid "Wrap lines"
 msgstr ""
 
-#: app/ui/components/media_preview.py:532
-#: app/ui/components/media_preview.py:544
+#: app/ui/components/media_preview.py:496
+#: app/ui/components/media_preview.py:531
+msgid "Find in preview"
+msgstr "Find in preview"
+
+#: app/ui/components/media_preview.py:522
+#: app/ui/components/media_preview.py:541
 msgid "Enter text to find."
 msgstr "Enter text to find."
 
-#: app/ui/components/media_preview.py:533
+#: app/ui/components/media_preview.py:523
 msgid "No matches."
 msgstr "No matches."
 
-#: app/ui/components/media_preview.py:534
+#: app/ui/components/media_preview.py:524
 #, python-brace-format
 msgid "{current} of {total} matches"
 msgstr "{current} of {total} matches"
 
-#: app/ui/components/media_preview.py:539
-msgid "Find in preview"
-msgstr "Find in preview"
-
-#: app/ui/components/media_preview.py:568
-msgid "Previous match"
-msgstr "Previous match"
-
-#: app/ui/components/media_preview.py:569
-msgid "Next match"
-msgstr "Next match"
-
-#: app/ui/components/media_preview.py:576
+#: app/ui/components/media_preview.py:537
 msgid ""
 "Find searches only the loaded preview; matching is literal and case-"
 "sensitive (up to 1,000 characters)."
@@ -1093,109 +1082,113 @@ msgstr ""
 "Find searches only the loaded preview; matching is literal and case-"
 "sensitive (up to 1,000 characters)."
 
-#: app/ui/components/media_preview.py:600
-#: app/ui/components/media_preview.py:602
+#: app/ui/components/media_preview.py:565
+msgid "Previous match"
+msgstr "Previous match"
+
+#: app/ui/components/media_preview.py:566
+msgid "Next match"
+msgstr "Next match"
+
+#: app/ui/components/media_preview.py:592
+#: app/ui/components/media_preview.py:594
 msgid "Zoom out"
 msgstr "Zoom out"
 
-#: app/ui/components/media_preview.py:610
-#: app/ui/components/media_preview.py:612
+#: app/ui/components/media_preview.py:602
+#: app/ui/components/media_preview.py:604
 msgid "Zoom in"
 msgstr "Zoom in"
 
-#: app/ui/components/media_preview.py:614
+#: app/ui/components/media_preview.py:606
 msgid "Fit to window"
 msgstr "Fit to window"
 
-#: app/ui/components/media_preview.py:646
+#: app/ui/components/media_preview.py:638
 msgid "Image Information"
 msgstr ""
 
-#: app/ui/components/media_preview.py:660
+#: app/ui/components/media_preview.py:652
 msgid "Location"
 msgstr ""
 
-#: app/ui/components/media_preview.py:721
+#: app/ui/components/media_preview.py:713
 #, python-brace-format
 msgid "Preview is limited to the first {size} MB."
 msgstr ""
 
-#: app/ui/components/media_preview.py:752
-msgid "Line numbers are unavailable for this large preview."
-msgstr "Line numbers are unavailable for this large preview."
-
-#: app/ui/components/media_preview.py:816
+#: app/ui/components/media_preview.py:801
 msgid "This file is empty."
 msgstr ""
 
-#: app/ui/components/media_preview.py:867
+#: app/ui/components/media_preview.py:852
 #, python-brace-format
 msgid ""
 "Preview is not available for {suffix} files because LibreOffice is not "
 "installed."
 msgstr ""
 
-#: app/ui/components/media_preview.py:868
+#: app/ui/components/media_preview.py:853
 msgid "this file type"
 msgstr ""
 
-#: app/ui/components/media_preview.py:896
+#: app/ui/components/media_preview.py:881
 msgid "Preview conversion timed out."
 msgstr ""
 
-#: app/ui/components/media_preview.py:898
-#: app/ui/components/media_preview.py:904
+#: app/ui/components/media_preview.py:883
+#: app/ui/components/media_preview.py:889
 msgid "Failed to convert this file for preview."
 msgstr ""
 
-#: app/ui/components/media_preview.py:915
+#: app/ui/components/media_preview.py:900
 msgid "Office preview needs LibreOffice"
 msgstr ""
 
-#: app/ui/components/media_preview.py:920
+#: app/ui/components/media_preview.py:905
 msgid ""
 "LibreOffice is required on the StarDrive server to preview Word, Excel, "
 "and PowerPoint files."
 msgstr ""
 
-#: app/ui/components/media_preview.py:931
+#: app/ui/components/media_preview.py:916
 msgid ""
 "This is a server configuration step. Visitors do not need to install "
 "anything on their own computers."
 msgstr ""
 
-#: app/ui/components/media_preview.py:937
+#: app/ui/components/media_preview.py:922
 msgid "Ask a server administrator to install LibreOffice:"
 msgstr ""
 
-#: app/ui/components/media_preview.py:958
+#: app/ui/components/media_preview.py:943
 msgid ""
 "For Docker deployments, rebuild and redeploy using this project's "
 "Dockerfile; it already includes LibreOffice."
 msgstr ""
 
-#: app/ui/components/media_preview.py:963
+#: app/ui/components/media_preview.py:948
 msgid "After installation, restart StarDrive and reopen this file."
 msgstr ""
 
-#: app/ui/components/media_preview.py:970
+#: app/ui/components/media_preview.py:955
 msgid "unknown"
 msgstr ""
 
-#: app/ui/components/media_preview.py:974
+#: app/ui/components/media_preview.py:959
 msgid "Preview unavailable"
 msgstr ""
 
-#: app/ui/components/media_preview.py:977
+#: app/ui/components/media_preview.py:962
 #, python-brace-format
 msgid "Preview is not available for this file type: {suffix}"
 msgstr ""
 
-#: app/ui/components/preview_shell.py:24
+#: app/ui/components/preview_shell.py:26
 msgid "Previous file"
 msgstr "Previous file"
 
-#: app/ui/components/preview_shell.py:28
+#: app/ui/components/preview_shell.py:30
 msgid "Next file"
 msgstr "Next file"
 
@@ -3344,3 +3337,9 @@ msgstr ""
 
 #~ msgid "Toggle fullscreen"
 #~ msgstr "Toggle fullscreen"
+
+#~ msgid "Line numbers"
+#~ msgstr "Line numbers"
+
+#~ msgid "Line numbers are unavailable for this large preview."
+#~ msgstr "Line numbers are unavailable for this large preview."

@@ -47,10 +47,80 @@ TEXT_LAYOUT_WATCH_JS = r"""function watchTextLayout(root) {
         frame = requestAnimationFrame(() => {
             frame = 0;
             if (!root.isConnected) { dispose(); return; }
+            root._drawNumbers?.();
             if (root._refreshTextFind) root._refreshTextFind();
             else (__TEXT_LINE_LAYOUT__)(root);
         });
     };
+    // Above the mirror budget, index logical starts once. Read only visible
+    // positions, even when a megabyte of newlines is loaded.
+    const virtual = root.hasAttribute('data-virtual-lines');
+    let scrollFrame = 0;
+    if (virtual) {
+        const text = code.textContent;
+        const starts = new Uint32Array(Number(root.dataset.virtualLines));
+        for (let i = 0, n = 1; i < text.length; i++) {
+            if (text[i] === '\n') starts[n++] = i + 1;
+        }
+        // Highlighting can replace the source with nested spans after opening.
+        let nodes;
+        const indexNodes = () => {
+            const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+            nodes = [];
+            let offset = 0, node;
+            while ((node = walker.nextNode())) {
+                if (node.length) nodes.push({node, offset});
+                offset += node.length;
+            }
+        };
+        const gutter = root.querySelector('.stardrive-text-lines');
+        const draw = () => {
+            scrollFrame = 0;
+            const box = code.getBoundingClientRect(), view = root.getBoundingClientRect();
+            const style = getComputedStyle(code), lineHeight = parseFloat(style.lineHeight);
+            const padding = parseFloat(style.paddingTop);
+            const range = document.createRange();
+            const top = i => {
+                if (!root.classList.contains('stardrive-code-preview-wrap')) {
+                    return box.top + padding + i * lineHeight;
+                }
+                if (starts[i] === text.length) return box.bottom - padding - lineHeight;
+                if (!nodes || !nodes[0].node.isConnected) indexNodes();
+                let a = 0, b = nodes.length;
+                while (a + 1 < b) {
+                    const mid = (a + b) >>> 1;
+                    if (nodes[mid].offset <= starts[i]) a = mid;
+                    else b = mid;
+                }
+                const {node, offset} = nodes[a];
+                range.setStart(node, starts[i] - offset);
+                range.setEnd(node, starts[i] - offset + 1);
+                const rect = range.getBoundingClientRect();
+                return rect.top - (rect.height ? (lineHeight - rect.height) / 2 : 0);
+            };
+            let low = 0, high = starts.length;
+            while (low < high) {
+                const mid = (low + high) >>> 1;
+                if (top(mid) < view.top - lineHeight) low = mid + 1;
+                else high = mid;
+            }
+            const fragment = document.createDocumentFragment();
+            for (let i = low; i < starts.length && i < low + Math.ceil(view.height / lineHeight) + 3; i++) {
+                const y = top(i);
+                if (y > view.bottom) break;
+                const number = document.createElement('span');
+                number.className = 'stardrive-visible-number';
+                number.style.top = (y - box.top) + 'px';
+                number.textContent = i + 1;
+                fragment.appendChild(number);
+            }
+            gutter.replaceChildren(fragment);
+        };
+        root._drawNumbers = () => {
+            if (!scrollFrame) scrollFrame = requestAnimationFrame(draw);
+        };
+        root.addEventListener('scroll', root._drawNumbers, {passive:true});
+    }
     const resize = new ResizeObserver(refresh);
     resize.observe(root);
     resize.observe(code);
@@ -62,6 +132,11 @@ TEXT_LAYOUT_WATCH_JS = r"""function watchTextLayout(root) {
     const dispose = () => {
         disposed = true;
         cancelAnimationFrame(frame);
+        if (virtual) {
+            cancelAnimationFrame(scrollFrame);
+            root.removeEventListener('scroll', root._drawNumbers);
+            delete root._drawNumbers;
+        }
         resize.disconnect();
         source.disconnect();
         removal.disconnect();
@@ -155,6 +230,14 @@ CODE_PREVIEW_CSS = """
     pointer-events: none;
     user-select: none;
     counter-reset: preview-line;
+  }
+  .stardrive-visible-number {
+    position: absolute;
+    left: 1rem;
+    width: var(--line-number-width);
+    text-align: right;
+    color: #6b7280;
+    visibility: visible;
   }
   .stardrive-text-line {
     display: block;
