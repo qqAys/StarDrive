@@ -25,6 +25,8 @@ uv run --locked -m app.main
 docker compose -f docker-compose.build.yml up --build
 ```
 
+通过[版本标签工作流](AI_MAINTENANCE.md#发布一个版本)发布的新镜像同时提供 `linux/amd64` 和 `linux/arm64`。可选 `docker.io/qqays/stardrive` 或 `ghcr.io/qqays/stardrive`，两个仓库使用同一个版本号（不含 Git 标签前缀 `v`），Docker 拉取时自动选择架构。旧版本支持的平台以各自的 Release 为准。
+
 默认 Compose 使用 `qqays/stardrive:latest`，将 8080 端口映射到宿主机所有接口。启动前按部署范围调整端口绑定和[镜像标签](https://github.com/qqAys/StarDrive/releases)，需要可复现时固定版本或摘要。
 
 ```sh

@@ -1,0 +1,107 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    if: github.repository == 'qqAys/StarDrive' && github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check main history, release version and changelog
+        run: python3 scripts/release.py check
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - run: bash .github/scripts/quality.sh
+
+  docker-smoke:
+    needs: quality
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    outputs:
+      amd64: ${{ steps.image.outputs.amd64 }}
+      arm64: ${{ steps.image.outputs.arm64 }}
+    env:
+      ARCH: ${{ matrix.arch }}
+      IMAGE: ghcr.io/qqays/stardrive
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Log in to GHCR
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build without a public version tag and test the exact digest
+        id: image
+        run: |
+          docker buildx build --platform "linux/$ARCH" --provenance=false \
+            --build-arg "APP_VERSION=${GITHUB_REF_NAME#v}" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --output "type=image,name=$IMAGE,push-by-digest=true,name-canonical=true,push=true" \
+            --metadata-file "$RUNNER_TEMP/build.json" .
+          digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/build.json")
+          docker pull "$IMAGE@$digest"
+          bash .github/scripts/smoke.sh "$IMAGE@$digest"
+          echo "$ARCH=$digest" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: docker-smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: stardrive-publish
+      cancel-in-progress: false
+    environment: release
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install registry copy tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends skopeo
+      - name: Log in to both registries
+        env:
+          TOKEN: ${{ github.token }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          : "${DOCKERHUB_USERNAME:?Missing DOCKERHUB_USERNAME}" "${DOCKERHUB_TOKEN:?Missing DOCKERHUB_TOKEN}"
+          echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publish verified manifests, GitHub Release and latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AMD64_DIGEST: ${{ needs.docker-smoke.outputs.amd64 }}
+          ARM64_DIGEST: ${{ needs.docker-smoke.outputs.arm64 }}
+        run: python3 scripts/release.py publish
