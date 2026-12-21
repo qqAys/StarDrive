@@ -448,7 +448,7 @@ class FileBrowserDialog(Dialog):
     def __init__(self, file_service: StorageManager, target_path: Path, share_id: str):
         super().__init__()
         self.file_manager = file_service
-        self.target_path = target_path
+        self.target_root_path = target_path
         self.share_id = share_id
         self.title_label: Optional[ui.label] = None
 
@@ -502,8 +502,7 @@ class FileBrowserDialog(Dialog):
 
                 async def refresh_table(path: Path):
                     nonlocal target_path
-                    # Prevent navigating above root
-                    if (
+                    if ".." in path.parts or (
                         path != self.target_root_path
                         and self.target_root_path not in path.parents
                     ):
@@ -545,7 +544,6 @@ class FileBrowserDialog(Dialog):
                                 "icon": get_file_icon(meta.type, meta.extension),
                                 "raw_name": meta.name,
                                 "size": bytes_to_human_readable(meta.size),
-                                "path": meta.path,
                                 "is_dir": meta.is_dir,
                             }
                         )
@@ -555,8 +553,8 @@ class FileBrowserDialog(Dialog):
                     click_event_params, click_row, click_index = e.args
                     if click_row not in table.rows:
                         return
-                    click_path = click_row["path"]
                     file_name = click_row["raw_name"]
+                    click_path = str(target_path / file_name)
                     if click_row["is_dir"]:
                         await refresh_table(target_path / file_name)
                     else:
@@ -573,7 +571,7 @@ class FileBrowserDialog(Dialog):
                                 type_=FileType.FILE,
                                 source=FileSource.DOWNLOAD,
                                 share_id=self.share_id,
-                                base_path=str(self.target_path),
+                                base_path=str(self.target_root_path),
                             )
                             if download_url:
                                 ui.navigate.to(download_url)
