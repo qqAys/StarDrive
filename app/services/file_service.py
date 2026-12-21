@@ -522,6 +522,7 @@ async def generate_download_url(
     access_code: str = None,
     base_path: str = None,
     never_expires: bool = False,
+    anonymous: bool = False,
 ) -> str | None:
     """
     Generate a secure, time-limited download URL for a file or folder.
@@ -598,6 +599,7 @@ async def generate_download_url(
             user=owner_user_id,
             share_id=share_id,
             access_code=access_code,
+            anonymous=anonymous and source == FileSource.SHARE,
             source=source,
             expires_at=this_url_ttl,
         )

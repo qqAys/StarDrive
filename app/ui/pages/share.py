@@ -69,7 +69,7 @@ async def index(
             user = await UserCRUD.get_by_id(session, validated_data.user_id)
             return user.email if user else _("Unknown")
 
-    share_by = await get_share_by_user()
+    share_by = None if validated_data.anonymous else await get_share_by_user()
 
     access_key = f"share:{validated_data.id}:access"
     if validated_data.access_code:
@@ -226,12 +226,13 @@ async def index(
 
             # Share metadata
             with ui.column().classes("w-full gap-2"):
-                _kv(_("Shared by"), share_by)
-                _kv(_("Share ID"), validated_data.id)
-                _kv(
-                    _("Shared on"),
-                    datetime_to_human_readable(validated_data.created_at_utc),
-                )
+                if share_by:
+                    _kv(_("Shared by"), share_by)
+                    _kv(_("Share ID"), validated_data.id)
+                    _kv(
+                        _("Shared on"),
+                        datetime_to_human_readable(validated_data.created_at_utc),
+                    )
                 _kv(
                     _("Expires on"),
                     (

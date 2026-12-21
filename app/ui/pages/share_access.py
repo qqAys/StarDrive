@@ -60,7 +60,7 @@ async def render_share_access_page(
             ):
                 ui.label(_("Name: {name}").format(name=share_info.name))
 
-                if share_info.user_id and share_by:
+                if not share_info.anonymous and share_info.user_id and share_by:
                     ui.label(_("Shared by {user}").format(user=share_by))
 
                 ui.label(

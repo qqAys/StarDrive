@@ -26,6 +26,7 @@ class FileDownloadCRUD:
         user: str = None,
         share_id: str = None,
         access_code: str = None,
+        anonymous: bool = False,
     ) -> FileDownloadInfo:
         """
         Creates a new file download record.
@@ -53,6 +54,7 @@ class FileDownloadCRUD:
             user_id=user,
             share_id=share_id,
             access_code=access_code,
+            anonymous=anonymous,
             source=source,
             expires_at=expires_at,
         )

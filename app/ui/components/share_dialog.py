@@ -118,6 +118,8 @@ class ShareDialog(Dialog):
                     ),
                     color="positive" if link.active_share else "grey",
                 )
+                if link.anonymous:
+                    ui.badge(_("Anonymous share"), color="secondary")
                 ui.label(
                     _("Shared on")
                     + " "
@@ -247,6 +249,7 @@ class ShareDialog(Dialog):
             )
         )
 
+        anonymous = ui.switch(_("Anonymous share"))
         ui.label(_("Access code")).classes("text-base font-bold")
         with ui.row(wrap=False).classes("w-full justify-between"):
             access_enabled = ui.checkbox(_("Generate"), value=False)
@@ -336,6 +339,7 @@ class ShareDialog(Dialog):
                     ),
                     never_expires=expire_type.value == "never",
                     access_code=access_code,
+                    anonymous=anonymous.value,
                 )
                 if url and not self.dialog.is_deleted:
                     await self.refresh()
