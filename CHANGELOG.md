@@ -4,6 +4,8 @@
 
 ## 未发布
 
+## 2026.12.21.1
+
 - 发布改由 GitHub Actions 在推送 main 版本标签后执行。通过代码检查和双架构容器验证后，将 Linux AMD64、ARM64 镜像同步至 GHCR 和 Docker Hub，创建 GitHub Release。本机构建脚本不再提供 `--push`。
 
 ## 2026.12.21
