@@ -152,9 +152,15 @@
   gap: var(--sd-unit);
   height: calc(var(--sd-viewport,100dvh) - 138px);
   overflow: auto;
-  padding-inline-end: var(--sd-gap);
+  padding: var(--sd-gap);
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-line);
+  border-radius: var(--sd-panel-radius);
   color: var(--sd-secondary);
 }
+.sd-sidebar-top { display: flex; align-items: center; gap: var(--sd-unit); }
+.sd-sidebar-top .q-btn:first-child { flex: 1; min-width: 0; background: var(--stardrive-page); }
+.sd-sidebar-top .q-btn--round { padding: 0; justify-content: center; }
 .sd-sidebar-scroll {
   border-top: 1px solid var(--sd-line);
   padding-top: var(--sd-gap);
@@ -178,8 +184,15 @@
 .sd-sidebar .q-btn__content { min-width: 0; flex-wrap: nowrap; gap: var(--sd-space); }
 .sd-sidebar .q-icon { font-size: var(--sd-heading); margin: 0; }
 .sd-sidebar .q-btn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sd-sidebar .q-btn[aria-current] { background: var(--sd-tint); color: var(--sd-action); font-weight: var(--sd-weight); }
-.sd-sidebar strong { display: block; padding: var(--sd-section) var(--sd-space) var(--sd-gap); font-size: var(--sd-small); }
+.sd-folder:has([aria-current]) { background: var(--sd-tint); border-radius: var(--sd-radius); }
+.sd-sidebar .q-btn[aria-current] { color: var(--sd-action); font-weight: var(--sd-weight); }
+.sd-sidebar strong {
+  display: flex;
+  align-items: center;
+  gap: var(--sd-gap);
+  padding: var(--sd-space) var(--sd-space) 0;
+  color: var(--stardrive-text);
+}
 .sd-folder { display: flex; padding-inline-start: min(calc(var(--depth) * 12px), 32%); }
 .sd-folder .q-btn { padding-inline: var(--sd-unit); min-height: 36px; }
 .sd-folder .sd-branch { width: 30px; flex: none; }
@@ -189,9 +202,10 @@
 .sd-sidebar section { flex-shrink: 0; margin-top: auto; border-top: 1px solid var(--sd-line); font-size: var(--sd-caption); }
 .sd-sidebar section > div { display: flex; justify-content: space-between; margin: var(--sd-gap) var(--sd-space); }
 .sd-sidebar section .q-linear-progress { width: auto; }
-.sd-sidebar section .q-btn { font-size: inherit; color: var(--sd-action); }
+.sd-sidebar section .q-btn { width: 100%; min-height: 36px; font-size: inherit; color: var(--sd-action); }
 .q-dialog__inner > .sd-sidebar {
   background: var(--sd-surface);
+  border-radius: 0;
   width: min(84vw, 320px);
   height: var(--sd-viewport,100dvh);
   max-height: var(--sd-viewport,100dvh);
@@ -324,7 +338,6 @@
   .sd-workspace .q-field input { font-size: 16px; }
 }
 .q-dialog__inner:has(> .sd-sidebar) { padding: 0; }
-.sd-sidebar > .q-btn--round { align-self: flex-end; }
 .sd-files tbody .sd-entry small { font-variant-numeric: tabular-nums; }
 .sd-stage .sd-files .q-table__middle.q-virtual-scroll {
   max-height: max(240px, calc(var(--sd-viewport, 100dvh) - 312px));
