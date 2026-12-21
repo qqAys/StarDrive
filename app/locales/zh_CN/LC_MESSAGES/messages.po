@@ -627,7 +627,7 @@ msgid "Already at the share root directory. Cannot go back further."
 msgstr "已位于根目录，无法继续返回。"
 
 #: app/ui/components/dialog.py:266 app/ui/components/dialog.py:374
-#: app/ui/components/table.py:155 app/ui/components/table.py:276
+#: app/ui/components/table.py:154 app/ui/components/table.py:271
 msgid "Failed to load directory."
 msgstr "目录加载失败。"
 
@@ -662,7 +662,7 @@ msgstr "将 {items} 移动到 {path}"
 msgid "Metadata"
 msgstr "元数据"
 
-#: app/ui/components/dialog.py:469 app/ui/components/file_controls.py:35
+#: app/ui/components/dialog.py:469 app/ui/components/file_controls.py:33
 #: app/ui/components/media_preview.py:392
 #: app/ui/components/media_preview.py:498
 #: app/ui/components/media_preview.py:1054
@@ -720,39 +720,39 @@ msgstr "计算目录大小"
 msgid "Directory is empty"
 msgstr "目录为空"
 
-#: app/ui/components/dialog.py:530 app/ui/components/file_controls.py:41
+#: app/ui/components/dialog.py:530 app/ui/components/file_controls.py:39
 #: app/ui/components/file_view.py:283
 msgid "Move"
 msgstr "移动"
 
-#: app/ui/components/dialog.py:535 app/ui/components/file_controls.py:40
+#: app/ui/components/dialog.py:535 app/ui/components/file_controls.py:38
 #: app/ui/components/file_view.py:163
 msgid "Rename"
 msgstr "重命名"
 
-#: app/ui/components/dialog.py:540 app/ui/components/file_controls.py:44
+#: app/ui/components/dialog.py:540 app/ui/components/file_controls.py:42
 #: app/ui/components/file_view.py:289 app/ui/components/share_dialog.py:223
 #: app/ui/pages/admin/storage.py:294 app/ui/pages/admin/users.py:83
 #: app/ui/pages/admin/users.py:402
 msgid "Delete"
 msgstr "删除"
 
-#: app/ui/components/dialog.py:547 app/ui/components/file_controls.py:39
+#: app/ui/components/dialog.py:547 app/ui/components/file_controls.py:37
 #: app/ui/components/preview_shell.py:35 app/ui/pages/share.py:104
 msgid "Share"
 msgstr "分享"
 
-#: app/ui/components/dialog.py:552 app/ui/components/file_controls.py:38
+#: app/ui/components/dialog.py:552 app/ui/components/file_controls.py:36
 #: app/ui/components/file_view.py:277 app/ui/components/preview_shell.py:34
 #: app/ui/pages/share.py:230
 msgid "Download"
 msgstr "下载"
 
-#: app/ui/components/dialog.py:563 app/ui/components/file_controls.py:32
+#: app/ui/components/dialog.py:563 app/ui/components/file_controls.py:30
 msgid "Calculating..."
 msgstr "正在计算..."
 
-#: app/ui/components/dialog.py:570 app/ui/components/table.py:316
+#: app/ui/components/dialog.py:570 app/ui/components/table.py:311
 msgid "Could not calculate usage."
 msgstr "无法统计用量。"
 
@@ -770,8 +770,8 @@ msgid "Deleted successfully"
 msgstr "删除成功"
 
 #: app/ui/components/dialog.py:596 app/ui/components/dialog.py:619
-#: app/ui/components/dialog.py:647 app/ui/components/table.py:1059
-#: app/ui/components/table.py:1097
+#: app/ui/components/dialog.py:647 app/ui/components/table.py:1048
+#: app/ui/components/table.py:1086
 msgid ""
 "Operation may be partially complete. Check remaining source items and "
 "destination copies before retrying."
@@ -806,76 +806,72 @@ msgstr "您选择了一个文件夹。它将被压缩成单个 tar.gz 文件。�
 msgid "Download **`{name}`**?"
 msgstr "下载 **`{name}`** 吗？"
 
-#: app/ui/components/file_controls.py:21 app/ui/components/file_view.py:172
+#: app/ui/components/file_controls.py:20 app/ui/components/file_view.py:172
 #: app/ui/components/header.py:43 app/ui/components/search_dialog.py:131
 #: app/ui/components/search_dialog.py:151 app/ui/components/upload_queue.py:27
 msgid "My files"
 msgstr "我的文件"
 
-#: app/ui/components/file_controls.py:22
+#: app/ui/components/file_controls.py:21
 msgid "Search all files"
 msgstr "搜索全部文件"
 
-#: app/ui/components/file_controls.py:23 app/ui/components/share_dialog.py:235
+#: app/ui/components/file_controls.py:22 app/ui/components/share_dialog.py:235
 msgid "Share history"
 msgstr "分享历史"
 
-#: app/ui/components/file_controls.py:24
-msgid "Recent folders"
-msgstr "最近访问的文件夹"
-
-#: app/ui/components/file_controls.py:25
+#: app/ui/components/file_controls.py:23
 msgid "Expand folder"
 msgstr "展开文件夹"
 
-#: app/ui/components/file_controls.py:26
+#: app/ui/components/file_controls.py:24
 msgid "Collapse folder"
 msgstr "收起文件夹"
 
-#: app/ui/components/file_controls.py:27
+#: app/ui/components/file_controls.py:25
 msgid "Load more folders"
 msgstr "加载更多文件夹"
 
-#: app/ui/components/file_controls.py:28
+#: app/ui/components/file_controls.py:26
 msgid "Storage"
 msgstr "存储空间"
 
-#: app/ui/components/file_controls.py:29 app/ui/pages/admin/users.py:100
+#: app/ui/components/file_controls.py:27 app/ui/pages/admin/users.py:100
 #: app/ui/pages/admin/users.py:247
 msgid "Quota"
 msgstr "配额"
 
-#: app/ui/components/file_controls.py:30 app/ui/pages/admin/users.py:101
+#: app/ui/components/file_controls.py:28 app/ui/pages/admin/users.py:101
 #: app/ui/pages/admin/users.py:248
 msgid "Used"
 msgstr "已使用"
 
-#: app/ui/components/file_controls.py:31
+#: app/ui/components/file_controls.py:29
 msgid "Calculate usage"
 msgstr "统计用量"
 
-#: app/ui/components/file_controls.py:33
+#: app/ui/components/file_controls.py:31
 msgid "List view"
 msgstr "列表视图"
 
-#: app/ui/components/file_controls.py:34 app/ui/components/file_view.py:361
+#: app/ui/components/file_controls.py:32 app/ui/components/file_view.py:361
 msgid "Grid view"
 msgstr "网格视图"
 
-#: app/ui/components/file_controls.py:36 app/ui/components/share_dialog.py:214
+#: app/ui/components/file_controls.py:34 app/ui/components/share_dialog.py:214
 msgid "Open"
 msgstr "打开"
 
-#: app/ui/components/file_controls.py:37 app/ui/components/file_view.py:121
+#: app/ui/components/file_controls.py:35 app/ui/components/file_view.py:121
 #: app/ui/components/search_dialog.py:250
 msgid "Preview file"
 msgstr "预览文件"
 
-#: app/ui/components/file_controls.py:42
+#: app/ui/components/file_controls.py:40
 msgid "Copy path"
 msgstr "复制路径"
 
-#: app/ui/components/file_controls.py:43 app/ui/pages/share.py:235
+#: app/ui/components/file_controls.py:41 app/ui/pages/share.py:235
 msgid "Details"
 msgstr "详情"
 
@@ -922,12 +918,12 @@ msgstr "快速查看"
 msgid "Search"
 msgstr "搜索"
 
-#: app/ui/components/file_view.py:180 app/ui/components/table.py:161
+#: app/ui/components/file_view.py:180 app/ui/components/table.py:160
 #: app/ui/pages/browser.py:45 app/ui/pages/error_page.py:69
 msgid "Home"
 msgstr "首页"
 
-#: app/ui/components/file_view.py:182 app/ui/components/table.py:163
+#: app/ui/components/file_view.py:182 app/ui/components/table.py:162
 msgid "Navigate to home directory"
 msgstr "导航到主目录"
 
@@ -935,7 +931,7 @@ msgstr "导航到主目录"
 msgid "Toggle sidebar"
 msgstr "切换侧边栏"
 
-#: app/ui/components/file_view.py:242 app/ui/components/table.py:873
+#: app/ui/components/file_view.py:242 app/ui/components/table.py:862
 msgid "New Directory"
 msgstr "新建目录"
 
@@ -972,7 +968,7 @@ msgstr "包含子目录"
 msgid "All my files"
 msgstr "我的全部文件"
 
-#: app/ui/components/file_view.py:330 app/ui/components/table.py:522
+#: app/ui/components/file_view.py:330 app/ui/components/table.py:511
 msgid "Filters"
 msgstr "筛选"
 
@@ -1048,7 +1044,7 @@ msgstr "无法加载预览。"
 #: app/ui/components/media_preview.py:415
 #: app/ui/components/media_preview.py:722
 #: app/ui/components/media_preview.py:948 app/ui/components/preview_shell.py:33
-#: app/ui/components/table.py:157
+#: app/ui/components/table.py:156
 msgid "Retry"
 msgstr "重试"
 
@@ -1416,7 +1412,7 @@ msgstr "过期时间"
 msgid "Open limit"
 msgstr "打开次数"
 
-#: app/ui/components/share_dialog.py:331 app/ui/components/table.py:231
+#: app/ui/components/share_dialog.py:331 app/ui/components/table.py:226
 #: app/ui/pages/admin/rows.py:64
 msgid "Unlimited"
 msgstr "无限制"
@@ -1494,51 +1490,51 @@ msgstr "留空以保留已保存的密钥"
 msgid "Action"
 msgstr "操作"
 
-#: app/ui/components/table.py:143
+#: app/ui/components/table.py:142
 msgid "Path does not exist. Navigating to home directory."
 msgstr "路径不存在。正在跳转到主目录。"
 
-#: app/ui/components/table.py:456
+#: app/ui/components/table.py:446
 msgid "Storage order · sort or filter to scan all"
 msgstr "按存储顺序显示，排序或筛选将读取整个目录"
 
-#: app/ui/components/table.py:462
+#: app/ui/components/table.py:452
 msgid "Listing changed or unavailable. Refresh to retry."
 msgstr "目录已变化或无法读取，请刷新重试。"
 
-#: app/ui/components/table.py:636
+#: app/ui/components/table.py:625
 msgid "Minimum size must not exceed maximum size."
 msgstr "下限不能高于上限。"
 
-#: app/ui/components/table.py:638
+#: app/ui/components/table.py:627
 msgid "Enter a finite, non-negative size in MiB."
 msgstr "请输入以 MiB 为单位的有限非负大小。"
 
-#: app/ui/components/table.py:663
+#: app/ui/components/table.py:652
 msgid "Start date must not exceed end date."
 msgstr "起始日期不能晚于结束日期。"
 
-#: app/ui/components/table.py:665
+#: app/ui/components/table.py:654
 msgid "Enter a valid date in YYYY-MM-DD format."
 msgstr "请输入 YYYY-MM-DD 格式的有效日期。"
 
-#: app/ui/components/table.py:717 app/ui/components/table.py:718
+#: app/ui/components/table.py:706 app/ui/components/table.py:707
 msgid "Navigate to ancestor directory"
 msgstr "跳转到祖先目录"
 
-#: app/ui/components/table.py:748
+#: app/ui/components/table.py:737
 msgid "Already at the root directory. Cannot go back further."
 msgstr "已位于根目录，无法继续返回。"
 
-#: app/ui/components/table.py:761 app/ui/components/table.py:851
+#: app/ui/components/table.py:750 app/ui/components/table.py:840
 msgid "Path copied to clipboard."
 msgstr "路径已复制到剪贴板。"
 
-#: app/ui/components/table.py:779 app/ui/components/upload_queue.py:65
+#: app/ui/components/table.py:768 app/ui/components/upload_queue.py:65
 msgid "Account or storage changed. Reload this page."
 msgstr "账号或存储已变更，请刷新页面。"
 
-#: app/ui/components/table.py:875
+#: app/ui/components/table.py:864
 msgid ""
 "Please enter the name of the new directory.\n"
 "\n"
@@ -1548,79 +1544,79 @@ msgstr ""
 "\n"
 "可以使用 `/` 创建多级目录，例如 `parent/child`。"
 
-#: app/ui/components/table.py:878
+#: app/ui/components/table.py:867
 msgid "Directory Name"
 msgstr "目录名称"
 
-#: app/ui/components/table.py:893
+#: app/ui/components/table.py:882
 msgid "A directory with the same name already exists. Please choose another name."
 msgstr "同名目录已存在，请尝试其他名称。"
 
-#: app/ui/components/table.py:901
+#: app/ui/components/table.py:890
 #, python-brace-format
 msgid "Failed to create new directory: {error}"
 msgstr "创建新目录失败：{error}"
 
-#: app/ui/components/table.py:907
+#: app/ui/components/table.py:896
 #, python-brace-format
 msgid "New directory created successfully: {path}"
 msgstr "新目录创建成功：{path}"
 
-#: app/ui/components/table.py:948 app/ui/components/table.py:951
+#: app/ui/components/table.py:937 app/ui/components/table.py:940
 #: app/ui/components/upload_queue.py:76 app/ui/pages/admin/users.py:89
 msgid "Done"
 msgstr "完成"
 
-#: app/ui/components/table.py:948 app/ui/components/table.py:951
+#: app/ui/components/table.py:937 app/ui/components/table.py:940
 #: app/ui/pages/admin/users.py:61
 msgid "Batch select"
 msgstr "批量选择"
 
-#: app/ui/components/table.py:986
+#: app/ui/components/table.py:975
 msgid "Selection changed. Refresh and select again."
 msgstr "所选项目已变化，请刷新后重新选择。"
 
-#: app/ui/components/table.py:995 app/ui/components/table.py:1025
-#: app/ui/components/table.py:1072
+#: app/ui/components/table.py:984 app/ui/components/table.py:1014
+#: app/ui/components/table.py:1061
 msgid "Please select at least one file"
 msgstr "请至少选择一个文件"
 
-#: app/ui/components/table.py:999
+#: app/ui/components/table.py:988
 msgid "Download Files"
 msgstr "下载文件"
 
-#: app/ui/components/table.py:1001
+#: app/ui/components/table.py:990
 msgid ""
 "You selected multiple items or a folder. They will be compressed into a "
 "**single tar.gz file** for download. Do you want to continue?"
 msgstr "您选择了多个项目或文件夹。它们将被打包为 **tar.gz 文件**供下载。是否继续？"
 
-#: app/ui/components/table.py:1038
+#: app/ui/components/table.py:1027
 msgid ""
 "Cannot move items to the same folder. Please select a different "
 "destination."
 msgstr "无法将项目移动到原所在文件夹。请选择其他目标位置。"
 
-#: app/ui/components/table.py:1055
+#: app/ui/components/table.py:1044
 #, python-brace-format
 msgid "Moved {count} items"
 msgstr "已移动 {count} 个项目"
 
-#: app/ui/components/table.py:1076
+#: app/ui/components/table.py:1065
 #, python-brace-format
 msgid "Delete {count} items"
 msgstr "删除 {count} 个项目"
 
-#: app/ui/components/table.py:1092
+#: app/ui/components/table.py:1081
 #, python-brace-format
 msgid "Deleted {count} items"
 msgstr "已删除 {count} 个项目"
 
-#: app/ui/components/table.py:1151
+#: app/ui/components/table.py:1140
 msgid "Failed to get file metadata"
 msgstr "获取文件元数据失败"
 
-#: app/ui/components/table.py:1201
+#: app/ui/components/table.py:1190
 #, python-brace-format
 msgid "Failed to open preview: {error}"
 msgstr "无法打开预览：{error}"
@@ -2985,3 +2981,6 @@ msgstr "已启用多选模式"
 
 #~ msgid "It may have expired or the item was removed."
 #~ msgstr "链接可能已过期，或者项目已被所有者移除。"
+
+#~ msgid "Recent folders"
+#~ msgstr "最近访问的文件夹"

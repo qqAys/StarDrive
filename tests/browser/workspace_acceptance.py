@@ -38,6 +38,7 @@ def check(p):
     expect(branch("资料/资料").locator("[aria-current]")).to_be_visible()
     expect(p.locator(".sd-path")).to_contain_text("资料")
     assert quota.bounding_box() == bottom
+    expect(sidebar).not_to_contain_text("Recent folders")
     snap("tree")
     p.reload()
     expect(branch("资料/资料").locator("[aria-current]")).to_be_visible()

@@ -2,7 +2,6 @@
 export default {
   props: {
     grid: Boolean,
-    recent: Array,
     folders: Array,
     loadingFolder: String,
     current: String,
@@ -45,13 +44,6 @@ export default {
                 </div>
               </template>
             </div>
-            <template v-if="recent.length">
-              <strong>{{labels.recent}}</strong>
-              <q-btn v-for="path in recent" :key="path" flat align="left" icon="history"
-                :aria-current="current===path?'page':null" :title="path" @click="navigate('path:'+path)">
-                <span dir="auto">{{path}}</span>
-              </q-btn>
-            </template>
           </div>
           <section>
             <strong>{{labels.storage}}</strong>
