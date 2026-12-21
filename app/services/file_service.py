@@ -24,7 +24,7 @@ from typing import (
 from PIL import Image
 from PIL.ExifTags import TAGS, GPSTAGS
 from nicegui import app
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 
 from app.api import download_form_browser_url_prefix
 from app.config import settings
@@ -619,43 +619,46 @@ async def get_download_info(download_id: str) -> Optional[FileDownloadInfo]:
         return await FileDownloadCRUD.get(session=session, file_download_id=download_id)
 
 
-async def delete_download_link(download_id: str):
-    """Delete a download or share link by its ID."""
-    async with get_db_context() as session:
-        share_objs = await FileDownloadCRUD.get_share(
-            session=session, share_id=download_id
-        )
-        if share_objs:
-            for share_obj in share_objs:
-                await session.delete(share_obj)
-            await session.commit()
+def owned_shares(user: User):
+    return (
+        FileDownloadInfo.user_id == user.id,
+        FileDownloadInfo.source == FileSource.SHARE,
+    )
 
-        obj = await FileDownloadCRUD.get(session=session, file_download_id=download_id)
-        if obj:
-            await session.delete(obj)
-            await session.commit()
-            return True
-        return False
+
+async def delete_share_link(user: User, share_id: str) -> bool:
+    async with get_db_context() as session:
+        match = (*owned_shares(user), FileDownloadInfo.id == share_id)
+        owned = select(FileDownloadInfo.id).where(*match)
+        await session.execute(
+            delete(FileDownloadInfo).where(FileDownloadInfo.share_id.in_(owned))
+        )
+        result = await session.execute(delete(FileDownloadInfo).where(*match))
+        await session.commit()
+        return result.rowcount == 1
+
+
+SHARES_PER_PAGE = 10
 
 
 async def get_user_share_links(
-    current_user: User, file_name: str | None = None
-) -> list[FileDownloadInfo]:
-    """Fetch all share links created by the current user, optionally filtered by file name."""
+    user: User, path: str | None = None, *, search: str = "", page: int = 1
+) -> tuple[list[FileDownloadInfo], int]:
     async with get_db_context() as session:
-        query = select(FileDownloadInfo).where(
-            FileDownloadInfo.user_id == current_user.id,
-            FileDownloadInfo.source == FileSource.SHARE,
-        )
-        if file_name:
-            query = query.where(FileDownloadInfo.name == file_name)
-
-        share_links_db = await session.execute(
+        query = select(FileDownloadInfo).where(*owned_shares(user))
+        if path is not None:
+            query = query.where(FileDownloadInfo.path == path)
+        if search:
+            query = query.where(FileDownloadInfo.path.contains(search, autoescape=True))
+        total = await session.scalar(select(func.count()).select_from(query.subquery()))
+        rows = await session.scalars(
             query.order_by(
                 FileDownloadInfo.created_at.desc(), FileDownloadInfo.id.desc()
             )
+            .offset((page - 1) * SHARES_PER_PAGE)
+            .limit(SHARES_PER_PAGE)
         )
-        return share_links_db.scalars().all()
+        return list(rows), total
 
 
 def set_user_last_path(path):

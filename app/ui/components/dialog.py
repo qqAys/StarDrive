@@ -1,4 +1,3 @@
-from datetime import date, datetime, time, timezone
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -13,21 +12,17 @@ from app.schemas.file_schema import (
     FileSource,
     FileType,
 )
-from app.security.access_code import generate_access_code
 from app.services.file_service import (
     StorageManager,
-    delete_download_link,
     generate_download_url,
     get_file_icon,
-    get_user_share_links,
 )
 from app.services.user_service import get_user_timezone
 from app.storage.common.io import finish_io
-from app.ui.components.clipboard import copy_to_clipboard
 from app.ui.components.download import download_file
 from app.ui.components.notify import notify
 from app.utils.size import bytes_to_human_readable
-from app.utils.time import timestamp_to_human_readable, utc_now
+from app.utils.time import timestamp_to_human_readable
 
 FILE_NAME_SLOT = """
 <q-td :props="props" class="sd-name">
@@ -180,285 +175,6 @@ class RenameDialog(InputDialog):
                     "flat"
                 )
                 ui.button(_("Confirm"), on_click=on_confirm)
-        return await Dialog.open(self)
-
-
-class ShareDialog(Dialog):
-    def __init__(
-        self,
-        metadata: FileMetadata | DirMetadata,
-        current_user: User,
-        authorize: Callable,
-    ):
-        super().__init__()
-        self.title = _("Share {file}").format(file=metadata.name)
-        self.metadata = metadata
-        self.authorize = authorize
-        self.current_user = current_user
-
-    async def open(self):
-        with self.dialog, ui.card().classes("w-full"):
-            ui.label(self.title).classes(self.title_class)
-
-            @ui.refreshable
-            async def links():
-                # Load existing share links
-                user_share_links = await get_user_share_links(
-                    self.current_user, self.metadata.name
-                )
-                user_share_links = [
-                    link for link in user_share_links if link.path == self.metadata.path
-                ]
-                share_links = {link.id: link for link in user_share_links}
-                links_section = ui.column().classes("w-full")
-                links_section.set_visibility(bool(share_links))
-
-                with links_section:
-                    ui.separator()
-                    count_label = ui.label().classes("text-base font-bold")
-
-                    def update_count_and_visibility():
-                        count = len(share_links)
-                        count_label.text = _("{count} sharing links").format(
-                            count=count
-                        )
-                        links_section.set_visibility(count > 0)
-
-                    update_count_and_visibility()
-
-                    all_share_link_cards: dict[str, ui.card] = {}
-
-                    async def delete_share_link(download_id: str) -> bool:
-                        confirm = await ConfirmDialog(
-                            title=_("Confirm Delete"),
-                            message=_(
-                                "Are you sure you want to delete this share link?"
-                            ),
-                            warning=True,
-                        ).open()
-                        if (
-                            not confirm
-                            or download_id not in share_links
-                            or not await self.authorize()
-                        ):
-                            return False
-                        try:
-                            await delete_download_link(download_id)
-                            # The clicked button lives inside the card being deleted.
-                            # Send feedback from the surviving dialog slot.
-                            with self.dialog:
-                                card = all_share_link_cards.pop(download_id, None)
-                                if card:
-                                    card.delete()
-                                share_links.pop(download_id, None)
-                                update_count_and_visibility()
-                                notify.success(_("Share link deleted"))
-                            return True
-                        except Exception as e:
-                            notify.error(
-                                _("Failed to delete share link: {error}").format(
-                                    error=str(e)
-                                )
-                            )
-                            return False
-
-                    # List share links
-                    with ui.scroll_area().classes("w-full"):
-                        for link in user_share_links:
-                            link_url = link.url
-                            expire_local = link.expires_at_utc.astimezone(
-                                get_user_timezone()
-                            ).strftime("%Y-%m-%d %H:%M:%S %Z")
-                            with ui.card().classes("w-full") as share_card:
-                                ui.input(label=_("Share link"), value=link_url).props(
-                                    "readonly dense"
-                                ).classes("w-full")
-                                with ui.row().classes("w-full items-center gap-3"):
-                                    if link.access_code:
-                                        ui.label(link.access_code).classes(
-                                            "text-sm font-semibold px-3 py-1 rounded bg-blue-100 text-blue-700 select-all"
-                                        )
-                                    else:
-                                        ui.label(_("Public Access")).classes(
-                                            "text-xs font-semibold text-green-700 bg-green-100 rounded-full px-3 py-1"
-                                        )
-                                    ui.label(
-                                        _("Expired")
-                                        if utc_now() > link.expires_at_utc
-                                        else _("Valid")
-                                    ).classes(
-                                        "text-xs text-white font-semibold bg-red-500 rounded-full px-2 py-0.5"
-                                        if utc_now() > link.expires_at_utc
-                                        else "text-xs text-white font-semibold bg-green-500 rounded-full px-2 py-0.5"
-                                    )
-                                    ui.label(
-                                        _("Expires at {time}").format(time=expire_local)
-                                    ).classes("text-xs text-gray-500")
-                                with ui.row().classes("w-full justify-end gap-2"):
-                                    ui.button(
-                                        _("Copy"),
-                                        icon="content_copy",
-                                        on_click=lambda url=link_url: copy_to_clipboard(
-                                            url, _("Share link copied to clipboard.")
-                                        ),
-                                    ).props("flat dense")
-                                    ui.button(
-                                        _("Open"),
-                                        icon="open_in_new",
-                                        on_click=lambda url=link_url: ui.navigate.to(
-                                            url, new_tab=True
-                                        ),
-                                    ).props("flat dense")
-                                    ui.button(
-                                        _("Delete"),
-                                        icon="delete",
-                                        color="red",
-                                        on_click=lambda d_id=link.id: delete_share_link(
-                                            d_id
-                                        ),
-                                    ).props("flat dense")
-                                all_share_link_cards[link.id] = share_card
-
-            await links()
-
-            # Create new share link
-            ui.separator()
-            ui.label(_("Create new sharing link")).classes("text-base font-bold")
-            user_tz = get_user_timezone()
-            now_local = datetime.now(user_tz)
-            expire_type = ui.toggle(
-                [_("Expire after"), _("Expire after days")], value=_("Expire after")
-            )
-
-            with ui.row().classes("w-full justify-between") as datetime_picker:
-                date_input = ui.date_input(
-                    _("Expire date"), value=now_local.strftime("%Y-%m-%d")
-                ).classes("md:w-auto w-full")
-                date_input.picker.props[":options"] = (
-                    f'date => date >= "{now_local.strftime("%Y/%m/%d")}"'
-                )
-                time_input = ui.time_input(_("Expire time"), value="00:00").classes(
-                    "md:w-auto w-full"
-                )
-                datetime_picker.set_visibility(True)
-
-            with ui.row().classes("w-full justify-between") as days_picker:
-                days = ui.number(
-                    _("Expire days"),
-                    value=1,
-                    min=1,
-                    max=365,
-                    precision=0,
-                    format="%.0f",
-                ).classes("w-full")
-                days_picker.set_visibility(False)
-
-            expire_type.on_value_change(
-                lambda e: (
-                    days_picker.set_visibility(e.value == _("Expire after days")),
-                    datetime_picker.set_visibility(e.value == _("Expire after")),
-                )
-            )
-
-            ui.label(_("Access code")).classes("text-base font-bold")
-            with ui.row(wrap=False).classes("w-full justify-between"):
-                access_enabled = ui.checkbox(_("Generate"), value=False)
-                access_input = (
-                    ui.input(
-                        label=_("Access code"),
-                        placeholder=_("Will be generated automatically"),
-                    )
-                    .props("readonly dense")
-                    .classes("w-full")
-                )
-                with access_input.add_slot("append"):
-                    regen_btn = ui.button(_("Regenerate"), icon="refresh").props(
-                        "flat dense"
-                    )
-                    ui.button(
-                        _("Copy"),
-                        icon="content_copy",
-                        on_click=lambda: copy_to_clipboard(
-                            access_code, _("Access code copied.")
-                        ),
-                    ).props("flat dense")
-                access_input.set_visibility(False)
-                regen_btn.set_visibility(False)
-                access_code: str | None = None
-
-                def update_access_ui(enabled: bool):
-                    nonlocal access_code
-                    access_input.set_visibility(enabled)
-                    regen_btn.set_visibility(enabled)
-                    if enabled:
-                        access_code = generate_access_code()
-                        access_input.value = access_code
-                    else:
-                        access_code = None
-                        access_input.value = ""
-
-                def regen_access_code():
-                    nonlocal access_code
-                    access_code = generate_access_code()
-                    access_input.value = access_code
-
-                access_enabled.on_value_change(lambda e: update_access_ui(e.value))
-                regen_btn.on_click(regen_access_code)
-
-            async def on_confirm():
-                if not create.enabled or not await self.authorize():
-                    return
-                existing = await get_user_share_links(
-                    self.current_user, self.metadata.name
-                )
-                if sum(link.path == self.metadata.path for link in existing) >= 10:
-                    notify.error(
-                        _(
-                            "Maximum number of share links reached. Delete some before creating a new one."
-                        )
-                    )
-                    return
-                if expire_type.value == _("Expire after"):
-                    if not date_input.value or not time_input.value:
-                        notify.warning(_("Please select a valid expire time"))
-                        return
-                    selected_dt = (
-                        datetime.combine(
-                            date.fromisoformat(date_input.value),
-                            time(*map(int, time_input.value.split(":"))),
-                        )
-                        .replace(tzinfo=user_tz)
-                        .astimezone(timezone.utc)
-                    )
-                    if selected_dt < utc_now():
-                        notify.warning(_("Expire date cannot be before now"))
-                        return
-                else:
-                    selected_dt = None
-                create.disable()
-                try:
-                    url = await generate_download_url(
-                        current_user=self.current_user,
-                        target_path=self.metadata.path,
-                        name=self.metadata.name,
-                        type_=self.metadata.type,
-                        source=FileSource.SHARE,
-                        expire_datetime_utc=selected_dt,
-                        expire_days=None if selected_dt else int(days.value),
-                        access_code=access_code,
-                    )
-                    if url and not self.dialog.is_deleted:
-                        await links.refresh()
-                        await copy_to_clipboard(url, message=_("Share link copied."))
-                finally:
-                    if not create.is_deleted:
-                        create.enable()
-
-            with ui.row().classes("w-full justify-end gap-2"):
-                ui.button(_("Cancel"), on_click=lambda: self.dialog.submit(None)).props(
-                    "flat"
-                )
-                create = ui.button(_("Confirm"), on_click=on_confirm)
         return await Dialog.open(self)
 
 
@@ -927,7 +643,9 @@ class MetadataDialog(Dialog):
             await self.refresh_browser()
 
     async def on_share_button_click(self):
-        await ShareDialog(self.metadata, self.current_user, self.authorize).open()
+        from app.ui.components.share_dialog import ShareDialog
+
+        await ShareDialog(self.current_user, self.authorize, self.metadata).open()
 
     async def on_download_button_click(self):
         if self.metadata.is_dir:

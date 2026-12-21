@@ -679,3 +679,42 @@ def test_batch_record_backup_isolation_and_restore(tmp_path):
             ["a", "b", "folder"],
         ]
     engine.dispose()
+
+
+def test_history_is_scoped_and_delete_revokes_downloads(download_http):
+    open_client, general, user, current_user = download_http
+    general["service_url"] = "https://files.example.test"
+    other = SimpleNamespace(id="another-owner")
+
+    async def check():
+        async with open_client() as (client, database):
+            for owner in (user, other):
+                for path in ("nested/a.txt", "a.txt"):
+                    await file_service.generate_download_url(
+                        path, "a.txt", FileType.FILE, FileSource.SHARE, owner
+                    )
+            links, total = await file_service.get_user_share_links(user)
+            assert total == 2 and [item.path for item in links] == [
+                "a.txt",
+                "nested/a.txt",
+            ]
+            assert all(item.user_id == user.id for item in links)
+            assert (await file_service.get_user_share_links(user, "a.txt"))[1] == 1
+            assert (await file_service.get_user_share_links(user, search="%"))[1] == 0
+            share = links[0]
+            url = await file_service.generate_download_url(
+                share.path,
+                share.name,
+                share.type,
+                FileSource.DOWNLOAD,
+                share_id=share.id,
+                base_path=share.path,
+            )
+            assert not await file_service.delete_share_link(other, share.id)
+            assert (await client.get(url)).status_code == 200
+            assert (await file_service.get_user_share_links(user))[1] == 2
+            assert await file_service.delete_share_link(user, share.id)
+            assert (await client.get(url)).status_code == 401
+            assert (await file_service.get_user_share_links(other))[1] == 2
+
+    asyncio.run(check())

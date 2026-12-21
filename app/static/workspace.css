@@ -156,6 +156,8 @@
   color: var(--sd-secondary);
 }
 .sd-sidebar-scroll {
+  border-top: 1px solid var(--sd-line);
+  padding-top: var(--sd-gap);
   display: flex;
   flex-direction: column;
   flex: 1;
