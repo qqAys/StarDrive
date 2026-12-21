@@ -106,17 +106,26 @@ class ShareDialog(Dialog):
                 await self.refresh()
 
         expired = link.expired
+        available = link.active_share and not link.exhausted
         with ui.card().props("flat bordered").classes("w-full gap-2"):
             if not self.metadata:
                 ui.label(link.path).classes("font-medium break-all")
             with ui.row().classes("w-full items-center gap-2 text-xs"):
-                ui.badge(
-                    (
-                        _("Expired")
-                        if expired
-                        else _("Valid") if link.enabled else _("Disabled")
-                    ),
-                    color="positive" if link.active_share else "grey",
+                if expired:
+                    status = _("Expired")
+                elif link.exhausted:
+                    status = _("Limit reached")
+                elif not link.enabled:
+                    status = _("Disabled")
+                else:
+                    status = _("Valid")
+                ui.badge(status, color="positive" if available else "grey")
+                ui.label(
+                    _("Opens: {count}").format(count=link.open_count)
+                    if link.max_opens is None
+                    else _("Opens: {count} / {limit}").format(
+                        count=link.open_count, limit=link.max_opens
+                    )
                 )
                 if link.anonymous:
                     ui.badge(_("Anonymous share"), color="secondary")
@@ -153,7 +162,7 @@ class ShareDialog(Dialog):
                 ).set_enabled(bool(link.url))
                 ui.button(_("Open"), icon="open_in_new", on_click=visit).props(
                     "flat dense"
-                ).set_enabled(bool(link.url) and link.active_share)
+                ).set_enabled(bool(link.url) and available)
                 ui.button(
                     _("Disable") if link.enabled else _("Enable"),
                     icon="pause" if link.enabled else "play_arrow",
@@ -249,6 +258,16 @@ class ShareDialog(Dialog):
             )
         )
 
+        mode = ui.toggle(
+            {
+                "unlimited": _("Unlimited"),
+                "once": _("One time"),
+                "custom": _("Custom limit"),
+            },
+            value="unlimited",
+        )
+        limit = ui.number(_("Maximum opens"), min=1, value=2, step=1).classes("w-full")
+        limit.bind_visibility_from(mode, "value", lambda value: value == "custom")
         anonymous = ui.switch(_("Anonymous share"))
         ui.label(_("Access code")).classes("text-base font-bold")
         with ui.row(wrap=False).classes("w-full justify-between"):
@@ -298,6 +317,16 @@ class ShareDialog(Dialog):
         async def on_confirm():
             if not create.enabled or not await self.authorize():
                 return
+            max_opens = 1 if mode.value == "once" else None
+            if mode.value == "custom":
+                if (
+                    not limit.value
+                    or not 1 <= limit.value <= 2**53 - 1
+                    or not float(limit.value).is_integer()
+                ):
+                    notify.warning(_("Enter a positive whole number."))
+                    return
+                max_opens = int(limit.value)
             records, total = await get_user_share_links(
                 self.current_user, self.metadata.path
             )
@@ -340,6 +369,7 @@ class ShareDialog(Dialog):
                     never_expires=expire_type.value == "never",
                     access_code=access_code,
                     anonymous=anonymous.value,
+                    max_opens=max_opens,
                 )
                 if url and not self.dialog.is_deleted:
                     await self.refresh()

@@ -41,6 +41,7 @@ from app.storage.transfer import StorageCapabilities
 from app.storage.builtin import default_provider
 from app.services.storage_config_service import storage_config
 from app.ui.components.notify import notify
+from app.utils.time import utc_now
 from app.utils.size import bytes_to_human_readable
 
 
@@ -523,6 +524,7 @@ async def generate_download_url(
     base_path: str = None,
     never_expires: bool = False,
     anonymous: bool = False,
+    max_opens: int | None = None,
 ) -> str | None:
     """
     Generate a secure, time-limited download URL for a file or folder.
@@ -546,6 +548,13 @@ async def generate_download_url(
         or type_ == FileType.MIXED
     ):
         raise ValueError("Invalid download selection")
+
+    if max_opens is not None and (
+        source != FileSource.SHARE
+        or type(max_opens) is not int
+        or not 1 <= max_opens <= 2**53 - 1
+    ):
+        raise ValueError("Invalid share open limit")
 
     if source == FileSource.SHARE and not app.storage.general.get("service_url"):
         notify.error(
@@ -600,6 +609,7 @@ async def generate_download_url(
             share_id=share_id,
             access_code=access_code,
             anonymous=anonymous and source == FileSource.SHARE,
+            max_opens=max_opens,
             source=source,
             expires_at=this_url_ttl,
         )
@@ -644,6 +654,26 @@ def owned_shares(user: User):
         FileDownloadInfo.user_id == user.id,
         FileDownloadInfo.source == FileSource.SHARE,
     )
+
+
+async def record_share_open(share_id: str) -> bool:
+    """Admit a page once. Descendant operations reuse this admission."""
+    info = FileDownloadInfo
+    async with get_db_context() as session:
+        result = await session.execute(
+            update(info)
+            .where(
+                info.id == share_id,
+                info.source == FileSource.SHARE,
+                info.user_id.is_not(None),
+                info.enabled.is_(True),
+                info.expires_at.is_(None) | (info.expires_at > utc_now()),
+                info.max_opens.is_(None) | (info.open_count < info.max_opens),
+            )
+            .values(open_count=info.open_count + 1)
+        )
+        await session.commit()
+        return result.rowcount == 1
 
 
 async def set_share_enabled(user: User, share_id: str, enabled: bool) -> bool:

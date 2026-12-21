@@ -108,6 +108,10 @@ class FileDownloadInfo(SQLModel, table=True):
             and not self.expired
         )
 
+    @property
+    def exhausted(self) -> bool:
+        return self.max_opens is not None and self.open_count >= self.max_opens
+
     def allows_download(self, path: str, kind: FileType) -> bool:
         if not self.active_share or ".." in Path(path).parts:
             return False

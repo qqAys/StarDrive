@@ -16,8 +16,10 @@ from app.services.file_service import (
     create_user_storage_manager,
     get_file_icon,
     get_download_info,
+    record_share_open,
     generate_download_url,
 )
+from app.storage.base import StorageError
 from app.ui.components.base import BaseLayout
 from app.ui.components.dialog import ConfirmDialog, FileBrowserDialog
 from app.ui.components.notify import notify
@@ -50,17 +52,24 @@ async def index(
     If an access code is required and hasn't been entered, redirect to the access prompt.
     Otherwise, display metadata and download/browse options for the shared item.
     """
-    if not validated_data or not validated_data.active_share:
+
+    def unavailable():
         render_404(
             request.state.request_uuid,
             _("This share link is no longer available"),
             _("It may have expired or the item was removed."),
             back_button=False,
         )
-        return
+
+    if (
+        not validated_data
+        or not validated_data.active_share
+        or validated_data.exhausted
+    ):
+        return unavailable()
+
     from app import globals
 
-    file_manager = create_user_storage_manager(validated_data.user_id)
     user_manager = globals.get_user_manager()
 
     async def get_share_by_user():
@@ -72,12 +81,20 @@ async def index(
     share_by = None if validated_data.anonymous else await get_share_by_user()
 
     access_key = f"share:{validated_data.id}:access"
-    if validated_data.access_code:
-        if not app.storage.user.get(access_key, False):
-            return await render_share_access_page(validated_data, share_by)
+    if validated_data.access_code and not app.storage.user.pop(access_key, False):
+        return await render_share_access_page(validated_data, share_by)
 
-    # Clear access key after successful validation to avoid stale state
-    app.storage.user.pop(access_key, None)
+    try:
+        file_manager = create_user_storage_manager(validated_data.user_id)
+        file_info: FileMetadata | DirMetadata = await asyncio.to_thread(
+            file_manager.get_file_metadata, validated_data.path
+        )
+    except (OSError, StorageError):
+        return unavailable()
+    if file_info.type != validated_data.type or not await record_share_open(
+        validated_data.id
+    ):
+        return unavailable()
 
     async with BaseLayout().render(
         header=True,
@@ -86,9 +103,6 @@ async def index(
     ):
         size_ui = {"label": None, "btn": None}
 
-        file_info: FileMetadata | DirMetadata = await asyncio.to_thread(
-            file_manager.get_file_metadata, validated_data.path
-        )
         file_path = Path(file_info.path)
 
         async def still_active():

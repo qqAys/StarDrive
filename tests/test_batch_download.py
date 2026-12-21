@@ -794,3 +794,47 @@ def test_permanent_share_does_not_extend_download_ttl(download_http):
             assert not await download.verify_download_token(url.rsplit("/", 1)[1])
 
     asyncio.run(check())
+
+
+@pytest.mark.parametrize("limit", [1, 3, None])
+def test_share_admission_is_atomic_and_last_page_can_download(download_http, limit):
+    open_client, general, user, current_user = download_http
+    general["service_url"] = "https://files.example.test"
+
+    async def check():
+        async with open_client() as (client, database):
+            args = ("a.txt", "a.txt", FileType.FILE)
+            for bad in [True, 0, -1, 1.5, 2**53]:
+                with pytest.raises(ValueError):
+                    await file_service.generate_download_url(
+                        *args, FileSource.SHARE, user, max_opens=bad
+                    )
+            await file_service.generate_download_url(
+                *args, FileSource.SHARE, user, max_opens=limit, never_expires=limit == 1
+            )
+            share = (await file_service.get_user_share_links(user))[0][0]
+
+            async def enter():
+                return await file_service.record_share_open(share.id)
+
+            assert sum(await asyncio.gather(*(enter() for i in range(8)))) == (
+                limit or 8
+            )
+            derived = await file_service.generate_download_url(
+                *args, FileSource.DOWNLOAD, share_id=share.id
+            )
+            assert (await client.get(derived)).content == b"alpha"
+            assert (
+                await client.get(derived, headers={"range": "bytes=1-2"})
+            ).content == b"lp"
+            assert await file_service.set_share_enabled(user, share.id, False)
+            assert not await enter()
+            assert await file_service.set_share_enabled(user, share.id, True)
+            latest = await file_service.get_download_info(share.id)
+            assert latest.open_count == (limit or 8)
+            assert latest.exhausted == (limit is not None)
+            assert await enter() == (limit is None)
+            assert await file_service.delete_share_link(user, share.id)
+            assert not await enter()
+
+    asyncio.run(check())
