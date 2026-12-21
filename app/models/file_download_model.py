@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from datetime import datetime, timezone
 
 from sqlalchemy import Column, DateTime, Enum, false, true
@@ -91,6 +92,30 @@ class FileDownloadInfo(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True), index=True),
         description="UTC timestamp when this download record was created.",
     )
+
+    @property
+    def expired(self) -> bool:
+        return self.expires_at_utc <= utc_now()
+
+    @property
+    def active_share(self) -> bool:
+        return bool(
+            self.source == FileSource.SHARE
+            and self.user_id
+            and self.enabled
+            and not self.expired
+        )
+
+    def allows_download(self, path: str, kind: FileType) -> bool:
+        if not self.active_share or ".." in Path(path).parts:
+            return False
+        if path == self.path:
+            return kind == self.type
+        return (
+            self.type == FileType.DIR
+            and kind == FileType.FILE
+            and Path(path).is_relative_to(self.path)
+        )
 
     @property
     def archive_paths(self) -> list[str]:

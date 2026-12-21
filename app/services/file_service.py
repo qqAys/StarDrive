@@ -24,7 +24,7 @@ from typing import (
 from PIL import Image
 from PIL.ExifTags import TAGS, GPSTAGS
 from nicegui import app
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 
 from app.api import download_form_browser_url_prefix
 from app.config import settings
@@ -566,11 +566,18 @@ async def generate_download_url(
 
     async with get_db_context() as session:
         owner_user_id = current_user.id if current_user else None
-        if owner_user_id is None and share_id:
+        if share_id:
             source_download = await FileDownloadCRUD.get(
                 session=session, file_download_id=share_id
             )
-            owner_user_id = source_download.user_id if source_download else None
+            if (
+                source != FileSource.DOWNLOAD
+                or not source_download
+                or not source_download.allows_download(target_path, type_)
+            ):
+                return None
+            owner_user_id = source_download.user_id
+            base_path = source_download.path
 
         download_info = await FileDownloadCRUD.create(
             session=session,
@@ -624,6 +631,17 @@ def owned_shares(user: User):
         FileDownloadInfo.user_id == user.id,
         FileDownloadInfo.source == FileSource.SHARE,
     )
+
+
+async def set_share_enabled(user: User, share_id: str, enabled: bool) -> bool:
+    async with get_db_context() as session:
+        result = await session.execute(
+            update(FileDownloadInfo)
+            .where(*owned_shares(user), FileDownloadInfo.id == share_id)
+            .values(enabled=enabled)
+        )
+        await session.commit()
+        return result.rowcount == 1
 
 
 async def delete_share_link(user: User, share_id: str) -> bool:

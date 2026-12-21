@@ -10,6 +10,7 @@ from app.schemas.file_schema import FileSource, FileMetadata, DirMetadata
 from app.security.access_code import generate_access_code
 from app.services.file_service import (
     SHARES_PER_PAGE,
+    set_share_enabled,
     delete_share_link,
     generate_download_url,
     get_user_share_links,
@@ -99,14 +100,23 @@ class ShareDialog(Dialog):
             if await self.authorize():
                 ui.navigate.to(link.url, new_tab=True)
 
-        expired = link.expires_at_utc <= utc_now()
+        async def toggle():
+            if await self.authorize():
+                await set_share_enabled(self.current_user, link.id, not link.enabled)
+                await self.refresh()
+
+        expired = link.expired
         with ui.card().props("flat bordered").classes("w-full gap-2"):
             if not self.metadata:
                 ui.label(link.path).classes("font-medium break-all")
             with ui.row().classes("w-full items-center gap-2 text-xs"):
                 ui.badge(
-                    _("Expired") if expired else _("Valid"),
-                    color="grey" if expired else "positive",
+                    (
+                        _("Expired")
+                        if expired
+                        else _("Valid") if link.enabled else _("Disabled")
+                    ),
+                    color="positive" if link.active_share else "grey",
                 )
                 ui.label(
                     _("Shared on")
@@ -139,7 +149,12 @@ class ShareDialog(Dialog):
                 ).set_enabled(bool(link.url))
                 ui.button(_("Open"), icon="open_in_new", on_click=visit).props(
                     "flat dense"
-                ).set_enabled(bool(link.url) and not expired)
+                ).set_enabled(bool(link.url) and link.active_share)
+                ui.button(
+                    _("Disable") if link.enabled else _("Enable"),
+                    icon="pause" if link.enabled else "play_arrow",
+                    on_click=toggle,
+                ).props("flat dense").set_enabled(not expired)
                 ui.button(
                     _("Delete"),
                     icon="delete",

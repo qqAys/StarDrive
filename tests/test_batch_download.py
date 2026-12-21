@@ -718,3 +718,44 @@ def test_history_is_scoped_and_delete_revokes_downloads(download_http):
             assert (await file_service.get_user_share_links(other))[1] == 2
 
     asyncio.run(check())
+
+
+def test_share_toggle_checks_parent_and_preserves_expiry(download_http):
+    open_client, general, user, current_user = download_http
+    general["service_url"] = "https://files.example.test"
+
+    async def check():
+        async with open_client() as (client, database):
+            url = await file_service.generate_download_url(
+                "folder", "folder", FileType.DIR, FileSource.SHARE, user
+            )
+            share = (await file_service.get_user_share_links(user))[0][0]
+            current_user.return_value = None
+
+            async def child(path):
+                return await file_service.generate_download_url(
+                    path, "b.txt", FileType.FILE, FileSource.DOWNLOAD, share_id=share.id
+                )
+
+            assert not await child("a.txt")
+            assert not await child("folder/../a.txt")
+            download_url = await child("folder/b.txt")
+            assert (await client.get(download_url)).content == b"beta"
+            assert not await file_service.set_share_enabled(
+                SimpleNamespace(id="other"), share.id, False
+            )
+            assert await file_service.set_share_enabled(user, share.id, False)
+            assert not await child("folder/b.txt")
+            assert (await client.get(download_url)).status_code == 401
+            assert (await client.post(download_url)).status_code == 401
+            assert await file_service.set_share_enabled(user, share.id, True)
+            assert (await client.get(download_url)).content == b"beta"
+            refreshed = await file_service.get_download_info(share.id)
+            assert (refreshed.expires_at, refreshed.url) == (share.expires_at, url)
+            async with database() as session:
+                refreshed.expires_at = utc_now() - timedelta(minutes=1)
+                session.add(refreshed)
+                await session.commit()
+            assert (await client.get(download_url)).status_code == 401
+
+    asyncio.run(check())

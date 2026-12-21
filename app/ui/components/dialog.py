@@ -181,11 +181,18 @@ class RenameDialog(InputDialog):
 class FileBrowserDialog(Dialog):
     """File browser dialog for viewing shared folder contents."""
 
-    def __init__(self, file_service: StorageManager, target_path: Path, share_id: str):
+    def __init__(
+        self,
+        file_service: StorageManager,
+        target_path: Path,
+        share_id: str,
+        authorize: Callable,
+    ):
         super().__init__()
         self.file_manager = file_service
         self.target_root_path = target_path
         self.share_id = share_id
+        self.authorize = authorize
         self.title_label: Optional[ui.label] = None
 
     async def open(self):
@@ -248,7 +255,7 @@ class FileBrowserDialog(Dialog):
                             )
                         )
                         return
-                    if table.props.get("loading"):
+                    if table.props.get("loading") or not await self.authorize():
                         return
                     table.props("loading inert")
                     try:
@@ -261,7 +268,7 @@ class FileBrowserDialog(Dialog):
                     finally:
                         if not table.is_deleted:
                             table.props(remove="loading inert")
-                    if table.is_deleted:
+                    if table.is_deleted or not await self.authorize():
                         return
                     target_path = path
                     display_path = (
@@ -300,7 +307,7 @@ class FileBrowserDialog(Dialog):
                                 name=file_name
                             ),
                         ).open()
-                        if confirm:
+                        if confirm and await self.authorize():
                             download_url = await generate_download_url(
                                 target_path=click_path,
                                 name=file_name,

@@ -15,10 +15,12 @@ from app.services.download_service import verify_download_token
 from app.services.file_service import (
     create_user_storage_manager,
     get_file_icon,
+    get_download_info,
     generate_download_url,
 )
 from app.ui.components.base import BaseLayout
 from app.ui.components.dialog import ConfirmDialog, FileBrowserDialog
+from app.ui.components.notify import notify
 from app.ui.pages.error_page import render_404
 from app.ui.pages.share_access import render_share_access_page
 from app.utils.size import bytes_to_human_readable
@@ -48,7 +50,7 @@ async def index(
     If an access code is required and hasn't been entered, redirect to the access prompt.
     Otherwise, display metadata and download/browse options for the shared item.
     """
-    if not validated_data:
+    if not validated_data or not validated_data.active_share:
         render_404(
             request.state.request_uuid,
             _("This share link is no longer available"),
@@ -56,15 +58,6 @@ async def index(
             back_button=False,
         )
         return
-    if not validated_data.user_id:
-        render_404(
-            request.state.request_uuid,
-            _("This share link is no longer available"),
-            _("It may have expired or the item was removed."),
-            back_button=False,
-        )
-        return
-
     from app import globals
 
     file_manager = create_user_storage_manager(validated_data.user_id)
@@ -97,6 +90,13 @@ async def index(
             file_manager.get_file_metadata, validated_data.path
         )
         file_path = Path(file_info.path)
+
+        async def still_active():
+            latest = await get_download_info(validated_data.id)
+            if latest and latest.active_share:
+                return True
+            notify.error(_("This share link is no longer available"))
+            return False
 
         def _kv(label: str, value: str | Callable[[], ui.element]):
             """Helper to render a key-value row in the metadata section."""
@@ -133,7 +133,7 @@ async def index(
             """Recursively compute and display the total size of a directory."""
             label = size_ui.get("label")
             btn = size_ui.get("btn")
-            if not label or not btn:
+            if not label or not btn or not await still_active():
                 return
 
             label.text = _("Calculating…")
@@ -146,7 +146,10 @@ async def index(
 
         async def on_browse_button_click():
             """Open a file browser dialog for shared directories."""
-            await FileBrowserDialog(file_manager, file_path, validated_data.id).open()
+            if await still_active():
+                await FileBrowserDialog(
+                    file_manager, file_path, validated_data.id, still_active
+                ).open()
 
         async def on_download_button_click():
             """Prompt confirmation and initiate download for file or folder."""
@@ -166,7 +169,7 @@ async def index(
                     _("Continue downloading **{name}**?").format(name=file_info.name),
                 ).open()
 
-            if not confirm:
+            if not confirm or not await still_active():
                 return
 
             download_url = await generate_download_url(
@@ -179,6 +182,8 @@ async def index(
             )
             if download_url:
                 ui.navigate.to(download_url)
+            else:
+                notify.error(_("This share link is no longer available"))
 
         icon = get_file_icon(file_info.type, file_info.extension)
 
