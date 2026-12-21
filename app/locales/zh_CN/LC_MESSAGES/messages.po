@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  0.1.0\n"
 "Report-Msgid-Bugs-To: me@qqays.xyz\n"
-"POT-Creation-Date: 2026-12-21 14:53+0800\n"
+"POT-Creation-Date: 2026-12-21 14:54+0800\n"
 "PO-Revision-Date: 2025-12-31 09:28+0000\n"
 "Last-Translator: Jinx <me@qqays.xyz>\n"
 "Language: zh_CN\n"
@@ -668,7 +668,7 @@ msgstr "元数据"
 #: app/ui/components/media_preview.py:1054
 #: app/ui/components/media_preview.py:1070
 #: app/ui/components/preview_shell.py:51 app/ui/components/search_dialog.py:143
-#: app/ui/components/share_dialog.py:242 app/ui/components/upload_queue.py:40
+#: app/ui/components/share_dialog.py:245 app/ui/components/upload_queue.py:40
 #: app/ui/pages/admin/users.py:230
 msgid "Close"
 msgstr "关闭"
@@ -731,7 +731,7 @@ msgid "Rename"
 msgstr "重命名"
 
 #: app/ui/components/dialog.py:540 app/ui/components/file_controls.py:44
-#: app/ui/components/file_view.py:289 app/ui/components/share_dialog.py:220
+#: app/ui/components/file_view.py:289 app/ui/components/share_dialog.py:223
 #: app/ui/pages/admin/storage.py:294 app/ui/pages/admin/users.py:83
 #: app/ui/pages/admin/users.py:402
 msgid "Delete"
@@ -816,7 +816,7 @@ msgstr "我的文件"
 msgid "Search all files"
 msgstr "搜索全部文件"
 
-#: app/ui/components/file_controls.py:23 app/ui/components/share_dialog.py:232
+#: app/ui/components/file_controls.py:23 app/ui/components/share_dialog.py:235
 msgid "Share history"
 msgstr "分享历史"
 
@@ -862,7 +862,7 @@ msgstr "列表视图"
 msgid "Grid view"
 msgstr "网格视图"
 
-#: app/ui/components/file_controls.py:36 app/ui/components/share_dialog.py:211
+#: app/ui/components/file_controls.py:36 app/ui/components/share_dialog.py:214
 msgid "Open"
 msgstr "打开"
 
@@ -917,7 +917,7 @@ msgstr "移动所选项"
 msgid "Quick Look"
 msgstr "快速查看"
 
-#: app/ui/components/file_view.py:164 app/ui/components/share_dialog.py:272
+#: app/ui/components/file_view.py:164 app/ui/components/share_dialog.py:275
 #: app/ui/pages/admin/users.py:52
 msgid "Search"
 msgstr "搜索"
@@ -985,7 +985,7 @@ msgid "Sort"
 msgstr "排序"
 
 #: app/ui/components/file_view.py:365 app/ui/components/file_view.py:366
-#: app/ui/components/share_dialog.py:238 app/ui/components/share_dialog.py:239
+#: app/ui/components/share_dialog.py:241 app/ui/components/share_dialog.py:242
 #: app/ui/pages/admin/storage.py:33
 msgid "Refresh"
 msgstr "刷新"
@@ -1262,7 +1262,7 @@ msgstr "部分文件无法核实，已保留对应链接。"
 msgid "No invalid links found."
 msgstr "没有失效的分享链接。"
 
-#: app/ui/components/share_dialog.py:103 app/ui/components/share_dialog.py:274
+#: app/ui/components/share_dialog.py:103 app/ui/components/share_dialog.py:277
 msgid "Clear invalid links"
 msgstr "清理失效链接"
 
@@ -1294,7 +1294,7 @@ msgstr "分享链接已删除"
 msgid "Share link copied to clipboard."
 msgstr "分享链接已复制到剪贴板。"
 
-#: app/ui/components/share_dialog.py:142 app/ui/components/share_dialog.py:360
+#: app/ui/components/share_dialog.py:142 app/ui/components/share_dialog.py:363
 msgid "Access code copied."
 msgstr "访问码已复制。"
 
@@ -1324,7 +1324,7 @@ msgstr "已打开 {count} 次"
 msgid "Opens: {count} / {limit}"
 msgstr "已打开 {count} / {limit} 次"
 
-#: app/ui/components/share_dialog.py:179 app/ui/components/share_dialog.py:353
+#: app/ui/components/share_dialog.py:179 app/ui/components/share_dialog.py:356
 msgid "Anonymous share"
 msgstr "匿名分享"
 
@@ -1332,7 +1332,7 @@ msgstr "匿名分享"
 msgid "Shared on"
 msgstr "分享于"
 
-#: app/ui/components/share_dialog.py:186 app/ui/components/share_dialog.py:298
+#: app/ui/components/share_dialog.py:186 app/ui/components/share_dialog.py:301
 #: app/ui/pages/share.py:220 app/ui/pages/share_access.py:67
 msgid "Never expires"
 msgstr "永不过期"
@@ -1346,139 +1346,142 @@ msgstr "有效期至 {time}"
 msgid "Share link"
 msgstr "分享链接"
 
-#: app/ui/components/share_dialog.py:199 app/ui/components/share_dialog.py:363
+#: app/ui/components/share_dialog.py:200 app/ui/components/share_dialog.py:366
 #: app/ui/pages/share_access.py:77
 msgid "Access code"
 msgstr "访问码"
 
-#: app/ui/components/share_dialog.py:204 app/ui/components/share_dialog.py:208
-#: app/ui/components/share_dialog.py:377
-msgid "Copy"
-msgstr "复制"
+#: app/ui/components/share_dialog.py:205 app/ui/components/share_dialog.py:206
+msgid "Copy access code"
+msgstr "复制访问码"
 
-#: app/ui/components/share_dialog.py:206
+#: app/ui/components/share_dialog.py:209
 msgid "Public Access"
 msgstr "公共访问"
 
-#: app/ui/components/share_dialog.py:215
+#: app/ui/components/share_dialog.py:211 app/ui/components/share_dialog.py:383
+msgid "Copy"
+msgstr "复制"
+
+#: app/ui/components/share_dialog.py:218
 msgid "Disable"
 msgstr "停用"
 
-#: app/ui/components/share_dialog.py:215
+#: app/ui/components/share_dialog.py:218
 msgid "Enable"
 msgstr "启用"
 
-#: app/ui/components/share_dialog.py:230
+#: app/ui/components/share_dialog.py:233
 #, python-brace-format
 msgid "Share {file}"
 msgstr "分享 {file}"
 
-#: app/ui/components/share_dialog.py:249
+#: app/ui/components/share_dialog.py:252
 msgid "New link"
 msgstr "新建链接"
 
-#: app/ui/components/share_dialog.py:250
+#: app/ui/components/share_dialog.py:253
 msgid "Share links"
 msgstr "分享链接"
 
-#: app/ui/components/share_dialog.py:264
+#: app/ui/components/share_dialog.py:267
 msgid "Search by path"
 msgstr "搜索文件名或路径"
 
-#: app/ui/components/share_dialog.py:292
+#: app/ui/components/share_dialog.py:295
 msgid "Validity"
 msgstr "有效期"
 
-#: app/ui/components/share_dialog.py:296
+#: app/ui/components/share_dialog.py:299
 msgid "Days"
 msgstr "按天数"
 
-#: app/ui/components/share_dialog.py:297
+#: app/ui/components/share_dialog.py:300
 msgid "Date and time"
 msgstr "指定时间"
 
-#: app/ui/components/share_dialog.py:306
+#: app/ui/components/share_dialog.py:309
 msgid "Expire days"
 msgstr "有效天数"
 
-#: app/ui/components/share_dialog.py:313
+#: app/ui/components/share_dialog.py:316
 msgid "Expire date"
 msgstr "过期日期"
 
-#: app/ui/components/share_dialog.py:318
+#: app/ui/components/share_dialog.py:321
 msgid "Expire time"
 msgstr "过期时间"
 
-#: app/ui/components/share_dialog.py:324
+#: app/ui/components/share_dialog.py:327
 msgid "Open limit"
 msgstr "打开次数"
 
-#: app/ui/components/share_dialog.py:328 app/ui/components/table.py:231
+#: app/ui/components/share_dialog.py:331 app/ui/components/table.py:231
 #: app/ui/pages/admin/rows.py:64
 msgid "Unlimited"
 msgstr "无限制"
 
-#: app/ui/components/share_dialog.py:329
+#: app/ui/components/share_dialog.py:332
 msgid "One time"
 msgstr "一次性"
 
-#: app/ui/components/share_dialog.py:330 app/ui/pages/admin/appearance.py:24
+#: app/ui/components/share_dialog.py:333 app/ui/pages/admin/appearance.py:24
 msgid "Custom"
 msgstr "自定义"
 
-#: app/ui/components/share_dialog.py:338
+#: app/ui/components/share_dialog.py:341
 msgid "Maximum opens"
 msgstr "最多打开次数"
 
-#: app/ui/components/share_dialog.py:345
+#: app/ui/components/share_dialog.py:348
 msgid ""
 "Opening or refreshing the page counts once. Browsing and downloading do "
 "not count."
 msgstr "每次打开或刷新分享页计一次，页内浏览和下载不重复计次。"
 
-#: app/ui/components/share_dialog.py:352
+#: app/ui/components/share_dialog.py:355
 msgid "Require access code"
 msgstr "设置访问码"
 
-#: app/ui/components/share_dialog.py:354
+#: app/ui/components/share_dialog.py:357
 msgid "Visitors will not see your email address."
 msgstr "访客看不到你的邮箱。"
 
-#: app/ui/components/share_dialog.py:374
+#: app/ui/components/share_dialog.py:380
 msgid "Regenerate"
 msgstr "重新生成"
 
-#: app/ui/components/share_dialog.py:387
+#: app/ui/components/share_dialog.py:397
 msgid "Could not save the share link. Refresh and try again."
 msgstr "无法保存分享链接，请刷新后重试。"
 
-#: app/ui/components/share_dialog.py:400
+#: app/ui/components/share_dialog.py:410
 msgid "Enter a positive whole number."
 msgstr "请输入正整数。"
 
-#: app/ui/components/share_dialog.py:409
+#: app/ui/components/share_dialog.py:419
 msgid ""
 "Maximum number of share links reached. Delete some before creating a new "
 "one."
 msgstr "已达到分享链接的最大数量。请删除一些链接后再创建新的链接。"
 
-#: app/ui/components/share_dialog.py:421
+#: app/ui/components/share_dialog.py:431
 msgid "Enter a whole number from 1 to 365."
 msgstr "请输入 1 到 365 之间的整数。"
 
-#: app/ui/components/share_dialog.py:434
+#: app/ui/components/share_dialog.py:444
 msgid "Please select a valid expire time"
 msgstr "请选择有效的过期时间"
 
-#: app/ui/components/share_dialog.py:437
+#: app/ui/components/share_dialog.py:447
 msgid "Expire date cannot be before now"
 msgstr "过期日期不能早于当前时间"
 
-#: app/ui/components/share_dialog.py:461
+#: app/ui/components/share_dialog.py:471
 msgid "Share link copied."
 msgstr "分享链接已复制。"
 
-#: app/ui/components/share_dialog.py:464
+#: app/ui/components/share_dialog.py:474
 msgid "Create link"
 msgstr "创建链接"
 
@@ -2261,7 +2264,7 @@ msgstr "名称：{name}"
 msgid "Shared by {user}"
 msgstr "由 {user} 分享"
 
-#: app/ui/pages/share_access.py:86
+#: app/ui/pages/share_access.py:91
 msgid "Continue"
 msgstr "继续"
 

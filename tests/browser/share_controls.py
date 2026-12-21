@@ -59,6 +59,7 @@ def check(page):
     field = dialog.get_by_label("Access code", exact=True)
     expect(field).to_be_visible()
     expect(field).not_to_have_value("")
+    expect(dialog.locator("input.sd-access-code")).to_be_visible()
     code = field.input_value()
     assert code
     for width in (1440, 390, 320):
@@ -69,6 +70,10 @@ def check(page):
     if chromium:
         expect(page.get_by_text("Share link copied.", exact=True)).to_be_visible()
         assert page.evaluate("navigator.clipboard.readText()") == url
+        expect(dialog.locator(".sd-share-record .sd-access-code")).to_have_text(code)
+        dialog.locator(".sd-share-record button[aria-label='Copy access code']").click()
+        expect(page.get_by_text("Access code copied.", exact=True)).to_be_visible()
+        assert page.evaluate("navigator.clipboard.readText()") == code
         click("Copy")
         expect(
             page.get_by_text("Share link copied to clipboard.", exact=True)
@@ -80,6 +85,7 @@ def check(page):
     access = guest.get_by_label("Access code", exact=True)
     expect(access).to_be_visible()
     assert "browser-admin@example.com" not in guest.content()
+    expect(guest.locator("input.sd-access-code")).to_be_visible()
     access.fill("wrong-code")
     access.press("Enter")
     expect(guest.get_by_text("Invalid access code", exact=True)).to_be_visible()

@@ -196,13 +196,16 @@ class ShareDialog(Dialog):
             ).classes("w-full")
             with ui.row().classes("w-full items-center gap-2"):
                 if link.access_code:
-                    ui.label(_("Access code") + " " + link.access_code).classes(
-                        "select-all"
-                    )
-                    ui.button(icon="content_copy", on_click=copy_code).props(
-                        "flat dense"
-                    ).tooltip(_("Copy"))
+                    ui.icon("key").classes("sd-muted")
+                    ui.label(_("Access code")).classes("sd-count")
+                    ui.label(link.access_code).classes("sd-access-code select-all")
+                    copy_button = ui.button(
+                        icon="content_copy", on_click=copy_code
+                    ).props("flat dense round")
+                    copy_button.tooltip(_("Copy access code"))
+                    copy_button.props["aria-label"] = _("Copy access code")
                 else:
+                    ui.icon("public").classes("sd-muted")
                     ui.label(_("Public Access")).classes("sd-count")
             with ui.row().classes("sd-share-actions w-full justify-end gap-2"):
                 ui.button(_("Copy"), icon="content_copy", on_click=copy).props(
@@ -361,20 +364,27 @@ class ShareDialog(Dialog):
 
         code = (
             ui.input(_("Access code"))
-            .props("readonly dense outlined")
+            .props("readonly dense outlined input-class=sd-access-code")
             .classes("w-full")
         )
         code.bind_visibility_from(access, "value")
         access.on_value_change(
             lambda e: code.set_value(generate_access_code() if e.value else "")
         )
+        with code.add_slot("prepend"):
+            ui.icon("key")
         with code.add_slot("append"):
-            ui.button(
-                icon="refresh", on_click=lambda: code.set_value(generate_access_code())
-            ).props("flat round dense").tooltip(_("Regenerate"))
-            ui.button(icon="content_copy", on_click=copy_code).props(
-                "flat round dense"
-            ).tooltip(_("Copy"))
+            for icon, title, action in (
+                (
+                    "refresh",
+                    _("Regenerate"),
+                    lambda: code.set_value(generate_access_code()),
+                ),
+                ("content_copy", _("Copy"), copy_code),
+            ):
+                button = ui.button(icon=icon, on_click=action).props("flat round dense")
+                button.tooltip(title)
+                button.props["aria-label"] = title
 
         async def on_confirm():
             if not create.enabled:

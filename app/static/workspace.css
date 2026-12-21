@@ -266,6 +266,16 @@
 .sd-share-dialog .q-btn-toggle .q-btn { min-width: 0; flex: 1; padding: 6px; min-height: 40px; }
 .sd-share-dialog .q-field { min-width: 0; }
 .sd-share-record { border-color: var(--sd-line); padding: var(--sd-space); }
+.sd-share-record .sd-access-code, .q-field input.sd-access-code {
+  font: var(--sd-weight) 1rem ui-monospace, monospace;
+  letter-spacing: .14em;
+  color: var(--sd-action);
+}
+.sd-share-record .sd-access-code {
+  background: var(--sd-tint);
+  border-radius: var(--sd-radius);
+  padding: var(--sd-unit) var(--sd-gap);
+}
 .sd-share-actions .q-btn { min-height: 36px; }
 @media (max-width: 540px) {
   .q-dialog__inner:has(> .sd-share-dialog) { padding: 10px; }
