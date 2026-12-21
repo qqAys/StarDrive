@@ -31,7 +31,7 @@ docker compose -f docker-compose.build.yml up --build
 docker compose up -d
 ```
 
-两份 Compose 都将宿主机 `./app_data` 映射到 `/opt/stardrive/app_data`，默认只向容器传递应用密钥和安装凭据。其他设置需在 Compose 的 `environment` 中显式添加。使用独立数据卷，确认容器可写。
+两份 Compose 都将宿主机 `./app_data` 映射到 `/opt/stardrive/app_data`，将应用密钥、安装凭据和可信反代地址传入容器。使用 HTTPS 反代时，先[配置可信反向代理](#可信反向代理)，再进行首装。其他设置需在 Compose 的 `environment` 中显式添加。使用独立数据卷，确认容器可写。
 
 ## 首次管理员登录
 
@@ -55,7 +55,31 @@ uv run --locked -m app.recover_initial_admin
 
 ## 对外访问与分享地址
 
-经反代远程访问时使用 HTTPS，支持 WebSocket 升级并保留原始 Host。仅信任已知代理转发的协议，使应用识别的地址与浏览器一致。按单个文件大小设置请求体和代理超时限制。中转上传使用同源 `PUT /api/upload`，普通中转队列中 1 MiB 及以上的文件会先用 `POST /api/upload/check` 检查冲突和配额。允许这些方法和 `X-Upload-*` 请求头，按需关闭上传请求缓冲以保持流式传输。安装凭据通过表单输入，避免把凭据放入 URL 或日志。
+### 可信反向代理
+
+直接访问时保留默认值。经反代远程访问时，在 `.env` 设置应用实际看到的**直连代理来源 IP**。例如代理容器有固定地址 `172.30.0.5` 时，填写 `FORWARDED_ALLOW_IPS=172.30.0.5`。多个来源用逗号分隔。仅在整个网段都由可信代理独占时使用 CIDR。不要填写 `*`、浏览器地址或站点域名。宿主机反代经 Docker 转发后来源可能是网桥地址，需先确认来源，并确保没有其他客户端能从同一地址绕过反代直连应用。
+
+宿主机反代可把默认 Compose 的端口映射改为 `127.0.0.1:8080:8080`。同网络容器反代可移除宿主机端口映射，直连 `stardrive:8080`。在公网入口限制允许的域名，由终止 HTTPS 的代理覆盖转发头。以下是宿主机 Nginx 单层 HTTPS 反代的示例，放在对应站点内。
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 3600s;
+    proxy_request_buffering off;
+}
+```
+
+修改后用原 Compose 文件重新创建服务（例如 `docker compose up -d --force-recreate stardrive`）。用外部 HTTPS 地址重新打开安装页，确认安装 Cookie 带有 `Secure`，提交后返回登录页。登录后检查 WebSocket 连接及上传。访问日志使用 Uvicorn 按可信来源解析的客户端地址。详见 [Uvicorn 配置](https://uvicorn.dev/settings/#http)。
+
+### 上传和分享
+
+按单个文件大小设置请求体和代理超时限制。中转上传使用同源 `PUT /api/upload`，普通中转队列中 1 MiB 及以上的文件会先用 `POST /api/upload/check` 检查冲突和配额。允许这些方法和 `X-Upload-*` 请求头，按需关闭上传请求缓冲以保持流式传输。安装凭据通过表单输入，避免把凭据放入 URL 或日志。
 
 在 **控制台 → Overview** 配置收件人可访问的完整 Service URL，再创建对外分享。站内单文件、目录和多选下载使用同源地址，对 Service URL 无依赖。密码重置优先使用显式配置的外部地址。
 
@@ -67,6 +91,7 @@ uv run --locked -m app.recover_initial_admin
 | --- | --- |
 | `STARDRIVE_APP_SECRET` | 必填，旧名 `APP_SECRET` 兼容。用于会话、链接签名和档案凭据解密。 |
 | `STARDIVE_APP_DATA_DIR` | 实际运行目录，变量名少一个 R。仅从进程环境读取，默认项目根下 `app_data`。可使用绝对路径或项目根相对路径。 |
+| `FORWARDED_ALLOW_IPS` | 默认 `127.0.0.1`。源码和两份 Compose 均支持，按[可信反向代理](#可信反向代理)配置。 |
 | `STARDRIVE_APP_HOST`、`STARDRIVE_APP_PORT` | 默认 `0.0.0.0` 和 `8080`。本机试用使用回环地址。 |
 | `STARDRIVE_APP_SETUP_TOKEN`、`STARDRIVE_APP_INIT_USER` | 空实例安装凭据和离线恢复的目标邮箱。恢复目标默认 `admin@stardrive.abc`。 |
 | `STARDRIVE_APP_ALLOW_REGISTRATION` | 注册策略的初始化默认值，默认开启，随后由控制台管理。未完成首装时关闭注册。 |
@@ -135,7 +160,9 @@ OSS 批量删除每批最多 1000 项并逐项核对结果。移动在复制完�
 | 现象 | 检查与处理 |
 | --- | --- |
 | `/api/healthz` 正常，登录页仍不可用 | HTTP 存活与初始化分开检查。核对服务日志、密钥、数据目录权限和数据库结构。 |
-| 首装提交失败 | 检查凭据、代理 Host 和协议，重新加载表单后重试。 |
+| 首装提示访问协议不一致 | 检查 HTTPS 入口是否覆盖 `X-Forwarded-Proto`，核对应用看到的代理来源与 `FORWARDED_ALLOW_IPS`，重建容器后重新加载。 |
+| 首装提示来源不匹配 | 从原站点重新打开表单，确认代理保留外部 Host 和非默认端口，浏览器发送原始 Origin。 |
+| 安装会话失效或过期 | 允许 Cookie，关闭重复的安装页，刷新后在 30 分钟内提交。检查实例时间与应用密钥是否稳定。 |
 | 分享链接无法创建 | 检查控制台的 Service URL。 |
 | 切换后列表变空 | 检查账号、活跃档案、Bucket 和前缀，必要时切回原档案。 |
 | Office 预览失败 | 检查 LibreOffice、CJK 字体、临时磁盘和转换日志。 |

@@ -429,6 +429,22 @@ def upload_folder(page, width):
     verify()
     card.get_by_role("button", name="Done", exact=True).click()
 
+    def tree():
+        if width <= 940:
+            page.locator(".sd-nav-toggle").click()
+        return page.locator(".sd-folder-tree")
+
+    sidebar = tree()
+    child = sidebar.locator(f'[data-path="{folder.name}/甲"]')
+    expect(child).to_have_count(0)
+    sidebar.locator(f'[data-path="{folder.name}"] .sd-branch').click()
+    expect(child).to_be_visible()
+    expect(sidebar).not_to_contain_text("test #%.txt")
+    child.locator(".sd-folder-link").click()
+    expect(page.locator("tbody")).to_contain_text("同名.txt")
+    tree().locator('[data-path="."] .sd-folder-link').click()
+    expect(page.locator("tbody")).to_contain_text(folder.name)
+
 
 try:
     with sync_playwright() as pw:

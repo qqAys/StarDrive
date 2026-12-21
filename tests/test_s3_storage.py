@@ -2,6 +2,7 @@
 
 import asyncio
 import io
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -14,6 +15,7 @@ from app.storage.base import (
     StorageFileNotFoundError,
 )
 from app.services.file_service import StorageManager
+from app.ui.components.folder_tree import list_folders
 from test_archive_backends import archive_manifest
 
 
@@ -130,6 +132,29 @@ def storage():
 async def chunks(*values):
     for value in values:
         yield value
+
+
+def test_folder_tree_matches_local_across_s3_pages(storage, tmp_path):
+    manager = StorageManager(root_path=tmp_path)
+    for path in ["a/nested/file", "a/b/file", "a/c/file", "a/.hidden/file", "a/file"]:
+        storage.client.objects[storage._path(path)] = b"sample"
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).touch()
+    storage.create_directory("a/空目录")
+    (tmp_path / "a/空目录").mkdir()
+    storage.client.objects["prefix/users/other/a/private/file"] = b"private"
+    manager.register_backend(storage.name, storage)
+    for backend in (LocalStorage.name, storage.name):
+        manager.set_current_backend(backend)
+        assert list_folders(manager, Path(".")) == [Path("a")]
+        assert list_folders(manager, Path("a")) == [
+            Path("a/b"),
+            Path("a/c"),
+            Path("a/nested"),
+            Path("a/空目录"),
+        ]
+        assert not list_folders(manager, Path("a/空目录"))
+    assert any(storage.client.pages)
 
 
 def test_shared_archive_range_and_user_isolation(storage, tmp_path):

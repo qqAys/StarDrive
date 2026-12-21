@@ -44,6 +44,9 @@ class Config(BaseSettings):
 
     APP_HOST: str = "0.0.0.0"
     APP_PORT: int = 8080
+    FORWARDED_ALLOW_IPS: str = Field(
+        "127.0.0.1", validation_alias="FORWARDED_ALLOW_IPS"
+    )
 
     APP_SECRET: str = Field(
         validation_alias=AliasChoices("STARDRIVE_APP_SECRET", "APP_SECRET")

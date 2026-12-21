@@ -20,6 +20,33 @@ def check(p):
 
     cmd = p.locator(".sd-command-list")
     snap("start")
+    sidebar = p.locator(".sd-sidebar")
+    quota = sidebar.locator("section")
+    bottom = quota.bounding_box()
+    assert bottom["y"] + bottom["height"] >= p.viewport_size["height"] - 65
+
+    def branch(path):
+        return sidebar.locator(f'.sd-folder[data-path="{path}"]')
+
+    expect(branch("资料/资料")).to_have_count(0)
+    branch("资料").locator(".sd-branch").click()
+    expect(branch("资料/资料")).to_be_visible()
+    expect(branch("资料/资料/Archive")).to_have_count(0)
+    expect(p.locator(".sd-title")).to_have_text("My files")
+    branch("资料/资料").get_by_text("资料", exact=True).click()
+    expect(branch("资料/资料/Archive")).to_be_visible()
+    expect(branch("资料/资料").locator("[aria-current]")).to_be_visible()
+    expect(p.locator(".sd-path")).to_contain_text("资料")
+    assert quota.bounding_box() == bottom
+    snap("tree")
+    p.reload()
+    expect(branch("资料/资料").locator("[aria-current]")).to_be_visible()
+    expect(branch("资料/资料/Archive")).to_be_visible()
+    branch(".").get_by_text("My files").click()
+    expect(p.locator("tbody tr")).to_have_count(12)
+    branch("Offline").locator(".sd-branch").click()
+    expect(p.get_by_text("Failed to load directory.")).to_be_visible()
+    expect(p.locator("tbody tr")).to_have_count(12)
     row("original.txt").click(button="right")
     expect(cmd).to_be_visible()
     expect(cmd.locator("button").first).to_be_focused()
@@ -40,13 +67,24 @@ def check(p):
     expect(p.locator(".q-dialog")).to_contain_text("original-admin")
     expect(p.locator(".sd-preview-bar")).to_contain_text("original.txt")
     snap("preview")
+    field = p.get_by_label("Find in preview", exact=True)
+    field.press("ArrowDown")
+    expect(field).to_be_focused()
+    expect(p.locator(".sd-preview-name")).to_have_text("original.txt")
     button("Previous file").click()
     expect(p.locator(".sd-preview-bar")).to_contain_text("Notes.md")
     button("Next file").click()
     expect(p.locator(".sd-preview-bar")).to_contain_text("original.txt")
     expect(p.locator(".sd-preview-bar")).to_have_count(1)
+    p.keyboard.press("ArrowUp")
+    expect(p.locator(".sd-preview-name")).to_have_text("Notes.md")
+    p.keyboard.press("ArrowDown")
+    expect(p.locator(".sd-preview-name")).to_have_text("original.txt")
+    p.keyboard.press("ArrowUp")
+    expect(p.locator(".sd-preview-name")).to_have_text("Notes.md")
     p.keyboard.press("Escape")
     expect(p.locator(".q-dialog")).to_have_count(0)
+    expect(p.locator("tbody tr:focus .sd-entry")).to_contain_text("Notes.md")
     row("original.txt").locator(".sd-entry").click()
     p.keyboard.press("Control+k")
     search = p.locator(".sd-name-filter input")
@@ -64,7 +102,7 @@ def check(p):
     expect(p.locator(".q-dialog")).to_have_count(0)
     search.fill("")
     expect(p.locator("tbody tr")).to_have_count(12)
-    p.get_by_text("Local100", exact=True).click()
+    p.locator("tbody").get_by_text("Local100", exact=True).click()
     rows = p.locator("tbody tr")
     expect(rows).to_have_count(15)
     rows.first.click()
@@ -90,7 +128,7 @@ def check(p):
     p.locator(".sd-files th").filter(has_text="Name").first.click()
     expect(rows.first).to_contain_text("item-00099")
     p.get_by_text("Home", exact=True).click()
-    p.get_by_text("Remote100", exact=True).click()
+    p.locator("tbody").get_by_text("Remote100", exact=True).click()
     expect(p.locator(".sd-files")).to_have_attribute("inert", "")
     expect(rows.first).to_contain_text("item-00099")  # Keep descending sort.
     p.reload()  # Slow initial listing must survive the initial response.
@@ -107,7 +145,7 @@ def check(p):
     expect(p.locator(".q-dialog")).to_have_count(0)
     expect(p.locator("tbody tr[aria-selected=true]")).to_contain_text("item-00087.txt")
     p.get_by_text("Home", exact=True).click()
-    p.get_by_text("Offline", exact=True).click()
+    p.locator("tbody").get_by_text("Offline", exact=True).click()
     expect(p.get_by_text("Failed to load directory.")).to_be_visible()
     button("Retry").click()
     p.get_by_text("Home", exact=True).click()
@@ -121,6 +159,8 @@ def check(p):
     # Hold the real PUT until a different directory is visible, then verify disk contents.
     uploads = []
     p.route("**/api/upload", lambda route: uploads.append(route))
+    footer = p.locator(".stardrive-footer-info")
+    footer_box = footer.bounding_box()
     button("Upload").click()
     queue = p.locator(".sd-upload")
     queue.locator("input:not([webkitdirectory])").first.set_input_files(
@@ -133,12 +173,39 @@ def check(p):
     p.locator("tbody").get_by_text("Local100", exact=True).click()
     expect(rows).to_have_count(15)
     expect(p.locator(".sd-transfer-toggle")).to_contain_text("0/1")
+    toggle = p.locator(".sd-transfer-toggle")
+    box = toggle.bounding_box()
+    assert footer.bounding_box() == footer_box
+    assert box["y"] + box["height"] < footer_box["y"]
+    expect(footer.get_by_text("GitHub")).to_be_visible()
     snap("minimized")
-    button("Upload").click()
+    toggle.click()
     expect(queue.locator(".sd-upload-path")).not_to_contain_text("Local100")
     expect(queue).to_contain_text("background.txt")
     assert len(uploads) == 1
+    button("Minimize").click()
     uploads.pop().continue_()
+    expect(toggle).to_contain_text("1/1")
+    assert toggle.bounding_box() == box
+    assert footer.bounding_box() == footer_box
+    for width in [1024, 768]:
+        p.set_viewport_size(dict(width=width, height=800))
+        expect(toggle).to_be_in_viewport()
+        expect(p.locator(".q-table__bottom button").last).to_be_visible()
+        assert toggle.evaluate(
+            """e => {
+            const box=e.getBoundingClientRect();
+            return [...document.querySelectorAll('.q-table__bottom .q-table__control')].every(c=>{
+                const b=c.getBoundingClientRect();
+                return b.left>=box.right || b.top>=box.bottom || b.bottom<=box.top;
+            });
+        }"""
+        )
+    p.set_viewport_size(dict(width=320, height=568))
+    expect(toggle).to_be_in_viewport()
+    snap("floating-phone")
+    p.set_viewport_size(dict(width=1440, height=900))
+    button("Upload").click()
     expect(queue).to_contain_text("Saved 1")
     snap("saved")
     queue.get_by_role("button", name="Done", exact=True).click()

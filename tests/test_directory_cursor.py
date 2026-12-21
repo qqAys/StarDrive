@@ -126,3 +126,26 @@ def test_batch_checks_replacement_after_confirmation(tmp_path, monkeypatch):
     (tmp_path / "a.txt").write_bytes(b"second")
     assert not asyncio.run(controller.confirm_batch(rows))
     table.notify.warning.assert_called_once()
+
+
+def test_tree_keeps_current_branch_visible_without_reading_ahead():
+    from pathlib import Path
+    from app.ui.components.folder_tree import FolderTree
+
+    stream = Listing()
+    cursor = open_directory(stream, ".")
+    try:
+        tree = FolderTree()
+        tree.reveal(Path("."), map(Path, cursor.initial_folders), partial=True)
+        rows = tree.rows()
+        assert rows[0]["more"] and stream.read == 101
+        assert set(tree.visible) == {".", *cursor.initial_folders}
+        tree.reveal(Path("z/z"), [Path("z/z/folder"), Path("z/z"), Path("../escape")])
+        tree.load(Path("."), [Path(str(i)) for i in range(250)] + [Path("z")])
+        rows = tree.rows()
+        assert len(rows) == 104
+        assert {"z", "z/z", "z/z/folder"} <= tree.visible.keys()
+        assert "150" not in tree.visible
+        assert stream.read == 101
+    finally:
+        cursor.close()

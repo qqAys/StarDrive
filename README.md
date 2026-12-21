@@ -32,7 +32,7 @@ StarDrive is a self-hosted web file manager for individuals and small teams.
 
 4. 打开 [登录页](http://127.0.0.1:8080/login/)，用安装凭据创建管理员。登录后上传一个测试文件，再下载并核对内容。完成首装后从配置移除安装凭据并重启。
 
-也可使用 Docker Compose 启动。镜像选择、数据卷和端口见 [部署与运维](docs/OPERATIONS.md#docker-部署)。
+也可使用 Docker Compose 启动。通过 HTTPS 反代首装前先[配置可信反向代理](docs/OPERATIONS.md#可信反向代理)。镜像选择、数据卷和端口见 [部署与运维](docs/OPERATIONS.md#docker-部署)。
 
 ## 文档
 

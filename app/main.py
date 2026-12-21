@@ -28,6 +28,7 @@ if __name__ in {"__main__", "__mp_main__"}:
         storage_secret=settings.APP_SECRET,
         host=settings.APP_HOST,
         port=settings.APP_PORT,
+        forwarded_allow_ips=settings.FORWARDED_ALLOW_IPS,
         title=settings.APP_NAME,
         favicon=Path(STATIC_DIR / "favicon.ico"),
         language=settings.APP_DEFAULT_LANGUAGE,

@@ -33,10 +33,12 @@ export default {
   emits: ["finished","closed"],
   template: `
     <div class="sd-transfer">
-    <teleport v-if="minimized" to=".stardrive-footer-info">
+    <teleport v-if="minimized" to="body">
     <q-btn @click="restore" no-caps unelevated class="sd-transfer-toggle" icon="cloud_upload">
-      <span role="status">{{ labels.transfers }} · {{ counts.saved || 0 }}/{{ items.length }}
-        {{ active ? labels[active.state] : counts.failed ? labels.failed : counts.cancelled ? labels.cancelled : counts.exists ? labels.exists : "" }}</span>
+      <span role="status" class="sd-transfer-summary">
+        <span>{{ labels.transfers }} {{ counts.saved || 0 }}/{{ items.length }}</span>
+        <small>{{ transferStatus }}</small>
+      </span>
       <q-linear-progress v-if="running" :value="progress" class="absolute-bottom" />
     </q-btn>
     </teleport>
@@ -136,6 +138,13 @@ export default {
     };
   },
   computed: {
+    transferStatus() {
+      if (this.reading) return this.labels.reading;
+      if (this.active) return this.labels[this.active.state];
+      for (const state of ["failed", "cancelled", "exists", "queued"])
+        if (this.counts[state]) return this.labels[state];
+      return this.labels.saved;
+    },
     busy() { return this.reading || this.running; },
     counts() {
       const counts = {};

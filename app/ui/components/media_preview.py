@@ -356,10 +356,14 @@ class MediaDialog(Dialog):
             return  # The browser consumes Escape to leave fullscreen.
         if e.key.escape:
             self.dialog.close()
-        elif self.position and self.media_type == MediaType.IMAGE:
-            if e.key.arrow_left:
+        elif self.position:
+            index, count = self.position
+            image = self.media_type == MediaType.IMAGE
+            if index > 0 and (e.key.arrow_up or (image and e.key.arrow_left)):
                 self.dialog.submit("previous")
-            elif e.key.arrow_right:
+            elif index + 1 < count and (
+                e.key.arrow_down or (image and e.key.arrow_right)
+            ):
                 self.dialog.submit("next")
 
     # -------------------------
@@ -371,8 +375,9 @@ class MediaDialog(Dialog):
             self.dialog.props("no-esc-dismiss")
         try:
             self.dialog.clear()
-            self.keyboard.props["navigate"] = bool(
-                self.position and self.media_type == MediaType.IMAGE
+            self.keyboard.props.update(
+                navigate=bool(self.position and self.position[1] > 1),
+                image=self.media_type == MediaType.IMAGE,
             )
             if self.position:
                 with (

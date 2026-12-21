@@ -2,7 +2,7 @@
 // Keep the listener local to an open preview and detach it on teardown.
 export default {
   template: "<span hidden></span>",
-  props: { ignore: Array, dialogId: Number, navigate: Boolean },
+  props: { ignore: Array, dialogId: Number, navigate: Boolean, image: Boolean },
   emits: ["key"],
   mounted() {
     document.addEventListener("keydown", this.keydown);
@@ -24,7 +24,7 @@ export default {
         e.target.closest(
           "[contenteditable],input,textarea,select,audio,video,iframe",
         ) ||
-        (e.key !== "Escape" &&
+        (!["Escape", "ArrowUp", "ArrowDown"].includes(e.key) &&
           this.ignore.includes(e.target.tagName.toLowerCase())) ||
         document.querySelector(".q-menu")
       )
@@ -40,7 +40,9 @@ export default {
         return;
       if (
         e.key !== "Escape" &&
-        !(this.navigate && ["ArrowLeft", "ArrowRight"].includes(e.key))
+        !(this.navigate && card.classList.contains("sd-preview") &&
+          (["ArrowUp", "ArrowDown"].includes(e.key) ||
+            (this.image && ["ArrowLeft", "ArrowRight"].includes(e.key))))
       )
         return;
       e.preventDefault();

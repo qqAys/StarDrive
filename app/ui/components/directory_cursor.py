@@ -47,6 +47,8 @@ def open_directory(manager, path):
 class DirectoryCursor:
     # Connection and iterator are accessed serially under the page refresh lock.
     def __init__(self, stream, head, directory, stamp):
+        # Share the bounded initial read with the sidebar without consuming the cursor.
+        self.initial_folders = [item.path for item in head if item.type == "dir"]
         self.directory = directory
         self.stamp = stamp
         self.stream = stream
