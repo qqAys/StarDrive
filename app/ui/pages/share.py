@@ -57,7 +57,9 @@ async def index(
         render_404(
             request.state.request_uuid,
             _("This share link is no longer available"),
-            _("It may have expired or the item was removed."),
+            _(
+                "The link may have expired, reached its open limit, or been disabled or removed."
+            ),
             back_button=False,
         )
 
@@ -201,52 +203,15 @@ async def index(
 
         icon = get_file_icon(file_info.type, file_info.extension)
 
-        with ui.card().classes("sd-share w-full mx-auto max-w-3xl"):
-            # Header: icon + filename
-            with ui.row().classes("items-center gap-3"):
-                ui.icon(icon).classes("text-4xl text-primary")
-                ui.label(file_info.name).classes("text-xl font-bold break-all")
+        with ui.card().classes("sd-share w-full mx-auto max-w-2xl"):
+            with ui.row(wrap=False).classes("w-full items-center gap-3"):
+                ui.icon(icon).classes("text-4xl text-primary shrink-0")
+                ui.label(file_info.name).classes("text-xl font-bold break-all min-w-0")
 
-            ui.separator()
-
-            # Basic info
             with ui.column().classes("w-full gap-2"):
-                _kv(_("Type"), _(file_info.type.value))
                 _kv(_("Size"), size_value)
-                _kv(_("Extension"), file_info.extension or "-")
-
-            ui.separator()
-
-            # Timestamps
-            with ui.column().classes("w-full gap-2"):
-                _kv(_("Created"), timestamp_to_human_readable(file_info.created_at))
-                _kv(_("Modified"), timestamp_to_human_readable(file_info.modified_at))
-                _kv(
-                    _("Last accessed"),
-                    timestamp_to_human_readable(file_info.accessed_at),
-                )
-                _kv(
-                    _("Status updated"),
-                    timestamp_to_human_readable(file_info.status_changed_at),
-                )
-
-            # Directory-specific info
-            if isinstance(file_info, DirMetadata):
-                ui.separator()
-                with ui.column().classes("w-full gap-2"):
-                    _kv(_("Direct children"), str(file_info.num_children))
-
-            ui.separator()
-
-            # Share metadata
-            with ui.column().classes("w-full gap-2"):
                 if share_by:
                     _kv(_("Shared by"), share_by)
-                    _kv(_("Share ID"), validated_data.id)
-                    _kv(
-                        _("Shared on"),
-                        datetime_to_human_readable(validated_data.created_at_utc),
-                    )
                 _kv(
                     _("Expires on"),
                     (
@@ -256,16 +221,39 @@ async def index(
                     ),
                 )
 
-            ui.separator()
-
-            # Action buttons
-            with ui.row().classes("w-full justify-end gap-2"):
+            with ui.row().classes("w-full gap-2"):
                 if file_info.is_dir:
                     ui.button(
                         _("Browse"), icon="folder_open", on_click=on_browse_button_click
-                    )
+                    ).props("outline").classes("grow")
                 ui.button(
                     _("Download"), icon="download", on_click=on_download_button_click
-                )
+                ).classes("grow")
+
+            ui.separator()
+            with (
+                ui.expansion(_("Details"), icon="info_outline")
+                .props("dense")
+                .classes("w-full")
+            ):
+                _kv(_("Type"), _("Folder") if file_info.is_dir else _("File"))
+                if isinstance(file_info, DirMetadata):
+                    _kv(_("Direct children"), str(file_info.num_children))
+                else:
+                    _kv(_("Extension"), file_info.extension or "-")
+                for label, stamp in (
+                    (_("Created"), file_info.created_at),
+                    (_("Modified"), file_info.modified_at),
+                    (_("Last accessed"), file_info.accessed_at),
+                    (_("Status updated"), file_info.status_changed_at),
+                ):
+                    if stamp:
+                        _kv(label, timestamp_to_human_readable(stamp))
+                if share_by:
+                    _kv(_("Share ID"), validated_data.id)
+                    _kv(
+                        _("Shared on"),
+                        datetime_to_human_readable(validated_data.created_at_utc),
+                    )
 
     return None

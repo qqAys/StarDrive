@@ -204,7 +204,7 @@ class FileBrowserDialog(Dialog):
                     icon="close", on_click=lambda: self.dialog.submit(None)
                 ).props("flat dense")
 
-            with ui.scroll_area().classes("w-full h-[600px]"):
+            with ui.scroll_area().classes("w-full").style("height: min(60dvh, 600px)"):
                 columns = [
                     {"name": "name", "label": _("Name"), "field": "name"},
                     {
@@ -292,7 +292,7 @@ class FileBrowserDialog(Dialog):
                         )
                     table.rows = rows
 
-                async def handle_row_double_click(e: events.GenericEventArguments):
+                async def handle_row_click(e: events.GenericEventArguments):
                     click_event_params, click_row, click_index = e.args
                     if click_row not in table.rows:
                         return
@@ -319,7 +319,7 @@ class FileBrowserDialog(Dialog):
                             if download_url:
                                 ui.navigate.to(download_url)
 
-                table.on("row-dblclick", handle_row_double_click)
+                table.on("row-click", handle_row_click)
                 await refresh_table(target_path)
         return await Dialog.open(self)
 

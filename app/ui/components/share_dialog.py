@@ -1,7 +1,8 @@
-from datetime import date, datetime, time, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Callable
 
 from nicegui import ui
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.i18n import _
 from app.models.file_download_model import FileDownloadInfo
@@ -36,6 +37,7 @@ class ShareDialog(Dialog):
         self.authorize = authorize
         self.metadata = metadata
         self.page = 1
+        self.total = 0
         self.search = ""
         self.timezone = get_user_timezone()
 
@@ -54,6 +56,7 @@ class ShareDialog(Dialog):
             return await self.refresh()
         if self.dialog.is_deleted:
             return
+        self.total = total
         self.results.clear()
         with self.results:
             with ui.row().classes("w-full items-center justify-between"):
@@ -64,7 +67,7 @@ class ShareDialog(Dialog):
                     ui.pagination(
                         1, pages, value=self.page, on_change=self.change_page
                     ).props("max-pages=5")
-            if not links and not self.metadata:
+            if not links:
                 ui.label(_("No share links found.")).classes("sd-count")
             for link in links:
                 self.render_link(link)
@@ -102,14 +105,17 @@ class ShareDialog(Dialog):
 
         async def toggle():
             if await self.authorize():
-                await set_share_enabled(self.current_user, link.id, not link.enabled)
-                await self.refresh()
+                with self.dialog:
+                    await set_share_enabled(
+                        self.current_user, link.id, not link.enabled
+                    )
+                    await self.refresh()
 
         expired = link.expired
         available = link.active_share and not link.exhausted
-        with ui.card().props("flat bordered").classes("w-full gap-2"):
+        with ui.card().props("flat bordered").classes("sd-share-record w-full gap-2"):
             if not self.metadata:
-                ui.label(link.path).classes("font-medium break-all")
+                ui.label(link.path).classes("font-semibold break-all")
             with ui.row().classes("w-full items-center gap-2 text-xs"):
                 if expired:
                     status = _("Expired")
@@ -156,7 +162,7 @@ class ShareDialog(Dialog):
                     ).tooltip(_("Copy"))
                 else:
                     ui.label(_("Public Access")).classes("sd-count")
-                ui.space()
+            with ui.row().classes("sd-share-actions w-full justify-end gap-2"):
                 ui.button(_("Copy"), icon="content_copy", on_click=copy).props(
                     "flat dense"
                 ).set_enabled(bool(link.url))
@@ -167,7 +173,7 @@ class ShareDialog(Dialog):
                     _("Disable") if link.enabled else _("Enable"),
                     icon="pause" if link.enabled else "play_arrow",
                     on_click=toggle,
-                ).props("flat dense").set_enabled(not expired)
+                ).props("flat dense").set_enabled(not expired and not link.exhausted)
                 ui.button(
                     _("Delete"),
                     icon="delete",
@@ -176,7 +182,7 @@ class ShareDialog(Dialog):
                 ).props("flat dense")
 
     async def open(self):
-        with self.dialog, ui.card().classes("w-full").style("max-width: 680px"):
+        with self.dialog, ui.card().classes("sd-share-dialog w-full"):
             with ui.row(wrap=False).classes("w-full items-center"):
                 title = (
                     _("Share {file}").format(file=self.metadata.name)
@@ -184,13 +190,28 @@ class ShareDialog(Dialog):
                     else _("Share history")
                 )
                 ui.label(title).classes("text-lg font-bold break-all flex-1")
-                ui.button(icon="refresh", on_click=self.refresh).props(
+                reload = ui.button(icon="refresh", on_click=self.refresh).props(
                     "flat dense round"
-                ).tooltip(_("Refresh"))
+                )
+                reload.tooltip(_("Refresh"))
+                reload.props["aria-label"] = _("Refresh")
                 ui.button(icon="close", on_click=self.dialog.close).props(
                     "flat dense round"
                 ).props["aria-label"] = _("Close")
-            if not self.metadata:
+            if self.metadata:
+                with (
+                    ui.tabs()
+                    .props("dense no-caps align=left")
+                    .classes("w-full") as self.tabs
+                ):
+                    ui.tab("create", _("New link"))
+                    ui.tab("links", _("Share links"))
+                with ui.column().classes("w-full gap-3") as form:
+                    self.render_form()
+                form.bind_visibility_from(
+                    self.tabs, "value", lambda value: value == "create"
+                )
+            else:
 
                 async def search():
                     self.search = (query.value or "").strip()
@@ -207,116 +228,121 @@ class ShareDialog(Dialog):
                     ui.button(icon="search", on_click=search).props(
                         "flat dense round"
                     ).tooltip(_("Search"))
-            self.results = ui.column().classes("w-full gap-2")
+            self.results = ui.column().classes("w-full gap-3")
             await self.refresh()
             if self.metadata:
-                self.render_form()
+                self.tabs.value = "links" if self.total else "create"
+                self.results.bind_visibility_from(
+                    self.tabs, "value", lambda value: value == "links"
+                )
+                reload.bind_visibility_from(
+                    self.tabs, "value", lambda value: value == "links"
+                )
         return await super().open()
 
     def render_form(self):
-        # Create new share link
-        ui.separator()
-        ui.label(_("Create new sharing link")).classes("text-base font-bold")
-        user_tz = get_user_timezone()
-        now_local = datetime.now(user_tz)
-        expire_type = ui.toggle(
-            {
-                "days": _("Expire after days"),
-                "date": _("Expire after"),
-                "never": _("Never expires"),
-            },
-            value="days",
-        )
-
-        with ui.row().classes("w-full justify-between") as datetime_picker:
-            date_input = ui.date_input(
-                _("Expire date"), value=now_local.strftime("%Y-%m-%d")
-            ).classes("md:w-auto w-full")
-            date_input.picker.props[":options"] = (
-                f'date => date >= "{now_local.strftime("%Y/%m/%d")}"'
+        tomorrow = datetime.now(self.timezone) + timedelta(days=1)
+        ui.label(_("Validity")).classes("font-semibold")
+        expiry = (
+            ui.toggle(
+                {
+                    "days": _("Days"),
+                    "date": _("Date and time"),
+                    "never": _("Never expires"),
+                },
+                value="days",
             )
-            time_input = ui.time_input(_("Expire time"), value="00:00").classes(
-                "md:w-auto w-full"
-            )
-            datetime_picker.set_visibility(False)
-
-        with ui.row().classes("w-full justify-between") as days_picker:
-            days = ui.number(
-                _("Expire days"),
-                value=1,
-                min=1,
-                max=365,
-                precision=0,
-                format="%.0f",
-            ).classes("w-full")
-            days_picker.set_visibility(True)
-
-        expire_type.on_value_change(
-            lambda e: (
-                days_picker.set_visibility(e.value == "days"),
-                datetime_picker.set_visibility(e.value == "date"),
-            )
+            .props("spread unelevated")
+            .classes("w-full")
         )
-
-        mode = ui.toggle(
-            {
-                "unlimited": _("Unlimited"),
-                "once": _("One time"),
-                "custom": _("Custom limit"),
-            },
-            value="unlimited",
+        days = (
+            ui.number(_("Expire days"), value=1, min=1, max=365, step=1)
+            .props("outlined dense")
+            .classes("w-full")
         )
-        limit = ui.number(_("Maximum opens"), min=1, value=2, step=1).classes("w-full")
+        days.bind_visibility_from(expiry, "value", lambda v: v == "days")
+        with ui.row().classes("w-full gap-2") as picker:
+            date_input = (
+                ui.date_input(_("Expire date"), value=tomorrow.strftime("%Y-%m-%d"))
+                .props("outlined dense")
+                .classes("w-full sm:flex-1")
+            )
+            time_input = (
+                ui.time_input(_("Expire time"), value=tomorrow.strftime("%H:%M"))
+                .props("outlined dense")
+                .classes("w-full sm:flex-1")
+            )
+        picker.bind_visibility_from(expiry, "value", lambda v: v == "date")
+
+        ui.label(_("Open limit")).classes("font-semibold")
+        mode = (
+            ui.toggle(
+                {
+                    "unlimited": _("Unlimited"),
+                    "once": _("One time"),
+                    "custom": _("Custom"),
+                },
+                value="unlimited",
+            )
+            .props("spread unelevated")
+            .classes("w-full")
+        )
+        limit = (
+            ui.number(_("Maximum opens"), min=1, value=2, step=1)
+            .props("outlined dense")
+            .classes("w-full")
+        )
         limit.bind_visibility_from(mode, "value", lambda value: value == "custom")
-        anonymous = ui.switch(_("Anonymous share"))
-        ui.label(_("Access code")).classes("text-base font-bold")
-        with ui.row(wrap=False).classes("w-full justify-between"):
-            access_enabled = ui.checkbox(_("Generate"), value=False)
-            access_input = (
-                ui.input(
-                    label=_("Access code"),
-                    placeholder=_("Will be generated automatically"),
-                )
-                .props("readonly dense")
-                .classes("w-full")
+        ui.label(
+            _(
+                "Opening or refreshing the page counts once. Browsing and downloading do not count."
             )
-            with access_input.add_slot("append"):
-                regen_btn = ui.button(_("Regenerate"), icon="refresh").props(
-                    "flat dense"
-                )
-                ui.button(
-                    _("Copy"),
-                    icon="content_copy",
-                    on_click=lambda: copy_to_clipboard(
-                        access_code, _("Access code copied.")
-                    ),
-                ).props("flat dense")
-            access_input.set_visibility(False)
-            regen_btn.set_visibility(False)
-            access_code: str | None = None
+        ).classes("sd-count").bind_visibility_from(
+            mode, "value", lambda v: v != "unlimited"
+        )
+        ui.separator()
+        with ui.row().classes("w-full gap-2 items-center justify-between"):
+            access = ui.switch(_("Require access code"))
+            anonymous = ui.switch(_("Anonymous share"))
+        ui.label(_("Visitors will not see your email address.")).classes(
+            "sd-count"
+        ).bind_visibility_from(anonymous, "value")
 
-            def update_access_ui(enabled: bool):
-                nonlocal access_code
-                access_input.set_visibility(enabled)
-                regen_btn.set_visibility(enabled)
-                if enabled:
-                    access_code = generate_access_code()
-                    access_input.value = access_code
-                else:
-                    access_code = None
-                    access_input.value = ""
+        async def copy_code():
+            if await self.authorize():
+                await copy_to_clipboard(code.value, _("Access code copied."))
 
-            def regen_access_code():
-                nonlocal access_code
-                access_code = generate_access_code()
-                access_input.value = access_code
-
-            access_enabled.on_value_change(lambda e: update_access_ui(e.value))
-            regen_btn.on_click(regen_access_code)
+        code = (
+            ui.input(_("Access code"))
+            .props("readonly dense outlined")
+            .classes("w-full")
+        )
+        code.bind_visibility_from(access, "value")
+        access.on_value_change(
+            lambda e: code.set_value(generate_access_code() if e.value else "")
+        )
+        with code.add_slot("append"):
+            ui.button(
+                icon="refresh", on_click=lambda: code.set_value(generate_access_code())
+            ).props("flat round dense").tooltip(_("Regenerate"))
+            ui.button(icon="content_copy", on_click=copy_code).props(
+                "flat round dense"
+            ).tooltip(_("Copy"))
 
         async def on_confirm():
-            if not create.enabled or not await self.authorize():
+            if not create.enabled:
                 return
+            create.disable()
+            try:
+                if await self.authorize():
+                    await submit()
+            except SQLAlchemyError:
+                notify.error(_("Could not save the share link. Refresh and try again."))
+            finally:
+                if not create.is_deleted:
+                    create.enable()
+
+        async def submit():
             max_opens = 1 if mode.value == "once" else None
             if mode.value == "custom":
                 if (
@@ -327,7 +353,7 @@ class ShareDialog(Dialog):
                     notify.warning(_("Enter a positive whole number."))
                     return
                 max_opens = int(limit.value)
-            records, total = await get_user_share_links(
+            _links, total = await get_user_share_links(
                 self.current_user, self.metadata.path
             )
             if total >= 10:
@@ -337,49 +363,55 @@ class ShareDialog(Dialog):
                     )
                 )
                 return
-            if expire_type.value == "date":
-                if not date_input.value or not time_input.value:
+            selected_dt = None
+            duration = None
+            if expiry.value == "days":
+                if (
+                    not days.value
+                    or not 1 <= days.value <= 365
+                    or not float(days.value).is_integer()
+                ):
+                    notify.warning(_("Enter a whole number from 1 to 365."))
+                    return
+                duration = int(days.value)
+            elif expiry.value == "date":
+                try:
+                    selected_dt = (
+                        datetime.strptime(
+                            f"{date_input.value} {time_input.value}", "%Y-%m-%d %H:%M"
+                        )
+                        .replace(tzinfo=self.timezone)
+                        .astimezone(timezone.utc)
+                    )
+                except ValueError:
                     notify.warning(_("Please select a valid expire time"))
                     return
-                selected_dt = (
-                    datetime.combine(
-                        date.fromisoformat(date_input.value),
-                        time(*map(int, time_input.value.split(":"))),
-                    )
-                    .replace(tzinfo=user_tz)
-                    .astimezone(timezone.utc)
-                )
-                if selected_dt < utc_now():
+                if selected_dt <= utc_now():
                     notify.warning(_("Expire date cannot be before now"))
                     return
-            else:
-                selected_dt = None
-            create.disable()
-            try:
-                url = await generate_download_url(
-                    current_user=self.current_user,
-                    target_path=self.metadata.path,
-                    name=self.metadata.name,
-                    type_=self.metadata.type,
-                    source=FileSource.SHARE,
-                    expire_datetime_utc=selected_dt,
-                    expire_days=(
-                        int(days.value) if expire_type.value == "days" else None
-                    ),
-                    never_expires=expire_type.value == "never",
-                    access_code=access_code,
-                    anonymous=anonymous.value,
-                    max_opens=max_opens,
-                )
-                if url and not self.dialog.is_deleted:
-                    await self.refresh()
-                    await copy_to_clipboard(url, message=_("Share link copied."))
-            finally:
-                if not create.is_deleted:
-                    create.enable()
-
-        with ui.row().classes("w-full justify-end gap-2"):
-            ui.button(_("Cancel"), on_click=lambda: self.dialog.submit(None)).props(
-                "flat"
+            if self.dialog.is_deleted or not await self.authorize():
+                return
+            url = await generate_download_url(
+                current_user=self.current_user,
+                target_path=self.metadata.path,
+                name=self.metadata.name,
+                type_=self.metadata.type,
+                source=FileSource.SHARE,
+                expire_datetime_utc=selected_dt,
+                expire_days=duration,
+                never_expires=expiry.value == "never",
+                access_code=code.value if access.value else None,
+                anonymous=anonymous.value,
+                max_opens=max_opens,
             )
-            create = ui.button(_("Confirm"), on_click=on_confirm)
+            if url and not self.dialog.is_deleted:
+                await self.refresh()
+                if self.dialog.is_deleted:
+                    return
+                self.tabs.value = "links"
+                if access.value:
+                    code.set_value(generate_access_code())
+                await copy_to_clipboard(url, message=_("Share link copied."))
+
+        with ui.row().classes("w-full justify-end"):
+            create = ui.button(_("Create link"), icon="add_link", on_click=on_confirm)
