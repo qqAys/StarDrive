@@ -22,8 +22,9 @@ export default {
         position="left" :model-value="expanded" @update:model-value="setExpanded">
         <div role="navigation" class="sd-sidebar" :aria-label="labels.files">
           <q-btn v-if="mobile" icon="close" round flat :aria-label="labels.close" @click="setExpanded(false)" />
+          <q-btn flat align="left" icon="search" :label="labels.search" @click="navigate('search')" />
+          <q-btn flat align="left" icon="link" :label="labels.history" @click="navigate('shares')" />
           <div class="sd-sidebar-scroll">
-            <q-btn flat align="left" icon="search" :label="labels.search" @click="navigate('search')" />
             <div class="sd-folder-tree">
               <template v-for="node in folders" :key="node.path">
                 <div class="sd-folder" :style="{'--depth':node.depth}" :data-path="node.path">

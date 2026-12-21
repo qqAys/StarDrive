@@ -33,6 +33,19 @@ def create_token(data: dict, expires_delta: timedelta) -> str:
     )
 
 
+def create_permanent_share_token(download_id: str) -> str:
+    """Only a public share can omit exp. Access still requires the live record."""
+    return jwt.encode(
+        {
+            "download_id": download_id,
+            "iss": settings._PROJECT_NAME_CODE,
+            "iat": utc_now(),
+        },
+        settings.APP_SECRET,
+        algorithm=JWT_ALGORITHM,
+    )
+
+
 def decode_token(token: str) -> dict | None:
     """
     Decode and validate a JWT token.

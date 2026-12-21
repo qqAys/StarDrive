@@ -679,3 +679,162 @@ def test_batch_record_backup_isolation_and_restore(tmp_path):
             ["a", "b", "folder"],
         ]
     engine.dispose()
+
+
+def test_history_is_scoped_and_delete_revokes_downloads(download_http):
+    open_client, general, user, current_user = download_http
+    general["service_url"] = "https://files.example.test"
+    other = SimpleNamespace(id="another-owner")
+
+    async def check():
+        async with open_client() as (client, database):
+            for owner in (user, other):
+                for path in ("nested/a.txt", "a.txt"):
+                    await file_service.generate_download_url(
+                        path, "a.txt", FileType.FILE, FileSource.SHARE, owner
+                    )
+            links, total = await file_service.get_user_share_links(user)
+            assert total == 2 and [item.path for item in links] == [
+                "a.txt",
+                "nested/a.txt",
+            ]
+            assert all(item.user_id == user.id for item in links)
+            assert (await file_service.get_user_share_links(user, "a.txt"))[1] == 1
+            assert (await file_service.get_user_share_links(user, search="%"))[1] == 0
+            share = links[0]
+            url = await file_service.generate_download_url(
+                share.path,
+                share.name,
+                share.type,
+                FileSource.DOWNLOAD,
+                share_id=share.id,
+                base_path=share.path,
+            )
+            assert not await file_service.delete_share_link(other, share.id)
+            assert (await client.get(url)).status_code == 200
+            assert (await file_service.get_user_share_links(user))[1] == 2
+            assert await file_service.delete_share_link(user, share.id)
+            assert (await client.get(url)).status_code == 401
+            assert (await file_service.get_user_share_links(other))[1] == 2
+
+    asyncio.run(check())
+
+
+def test_share_toggle_checks_parent_and_preserves_expiry(download_http):
+    open_client, general, user, current_user = download_http
+    general["service_url"] = "https://files.example.test"
+
+    async def check():
+        async with open_client() as (client, database):
+            url = await file_service.generate_download_url(
+                "folder", "folder", FileType.DIR, FileSource.SHARE, user
+            )
+            share = (await file_service.get_user_share_links(user))[0][0]
+            current_user.return_value = None
+
+            async def child(path):
+                return await file_service.generate_download_url(
+                    path, "b.txt", FileType.FILE, FileSource.DOWNLOAD, share_id=share.id
+                )
+
+            assert not await child("a.txt")
+            assert not await child("folder/../a.txt")
+            download_url = await child("folder/b.txt")
+            assert (await client.get(download_url)).content == b"beta"
+            assert not await file_service.set_share_enabled(
+                SimpleNamespace(id="other"), share.id, False
+            )
+            assert await file_service.set_share_enabled(user, share.id, False)
+            assert not await child("folder/b.txt")
+            assert (await client.get(download_url)).status_code == 401
+            assert (await client.post(download_url)).status_code == 401
+            assert await file_service.set_share_enabled(user, share.id, True)
+            assert (await client.get(download_url)).content == b"beta"
+            refreshed = await file_service.get_download_info(share.id)
+            assert (refreshed.expires_at, refreshed.url) == (share.expires_at, url)
+            async with database() as session:
+                refreshed.expires_at = utc_now() - timedelta(minutes=1)
+                session.add(refreshed)
+                await session.commit()
+            assert (await client.get(download_url)).status_code == 401
+
+    asyncio.run(check())
+
+
+def test_permanent_share_does_not_extend_download_ttl(download_http):
+    open_client, general, user, current_user = download_http
+    general["service_url"] = "https://files.example.test"
+
+    async def check():
+        async with open_client() as (client, database):
+            args = ("a.txt", "a.txt", FileType.FILE)
+            for source, days in [
+                (FileSource.DOWNLOAD, None),
+                (FileSource.SHARE, 1),
+                (FileSource.SHARE, 0),
+            ]:
+                with pytest.raises(ValueError):
+                    await file_service.generate_download_url(
+                        *args, source, user, never_expires=True, expire_days=days
+                    )
+            url = await file_service.generate_download_url(
+                *args, FileSource.SHARE, user, never_expires=True
+            )
+            payload = decode_token(url.rsplit("/", 1)[1])
+            assert "exp" not in payload
+            share = await download.verify_download_token(url.rsplit("/", 1)[1])
+            assert share.active_share and share.expires_at_utc is None
+            derived = await file_service.generate_download_url(
+                *args, FileSource.DOWNLOAD, share_id=share.id
+            )
+            assert "exp" in decode_token(derived.rsplit("/", 1)[1])
+            assert (await client.get(derived)).content == b"alpha"
+            assert await file_service.set_share_enabled(user, share.id, False)
+            assert (await client.get(derived)).status_code == 401
+            assert not await download.verify_download_token(url.rsplit("/", 1)[1])
+
+    asyncio.run(check())
+
+
+@pytest.mark.parametrize("limit", [1, 3, None])
+def test_share_admission_is_atomic_and_last_page_can_download(download_http, limit):
+    open_client, general, user, current_user = download_http
+    general["service_url"] = "https://files.example.test"
+
+    async def check():
+        async with open_client() as (client, database):
+            args = ("a.txt", "a.txt", FileType.FILE)
+            for bad in [True, 0, -1, 1.5, 2**53]:
+                with pytest.raises(ValueError):
+                    await file_service.generate_download_url(
+                        *args, FileSource.SHARE, user, max_opens=bad
+                    )
+            await file_service.generate_download_url(
+                *args, FileSource.SHARE, user, max_opens=limit, never_expires=limit == 1
+            )
+            share = (await file_service.get_user_share_links(user))[0][0]
+
+            async def enter():
+                return await file_service.record_share_open(share.id)
+
+            assert sum(await asyncio.gather(*(enter() for i in range(8)))) == (
+                limit or 8
+            )
+            derived = await file_service.generate_download_url(
+                *args, FileSource.DOWNLOAD, share_id=share.id
+            )
+            assert (await client.get(derived)).content == b"alpha"
+            assert (
+                await client.get(derived, headers={"range": "bytes=1-2"})
+            ).content == b"lp"
+            assert await file_service.set_share_enabled(user, share.id, False)
+            assert not await enter()
+            assert await file_service.set_share_enabled(user, share.id, True)
+            latest = await file_service.get_download_info(share.id)
+            assert latest.open_count == (limit or 8)
+            assert latest.exhausted == (limit is not None)
+            assert await enter() == (limit is None)
+            assert await file_service.delete_share_link(user, share.id)
+            assert not await enter()
+
+    asyncio.run(check())

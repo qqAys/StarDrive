@@ -21,7 +21,7 @@ async def render_share_access_page(
     ):
 
         async def verify_access_code():
-            code = access_code.value.strip()
+            code = (access_code.value or "").strip()
             if not code:
                 notify.warning(_("Access code is required"))
                 return
@@ -56,15 +56,17 @@ async def render_share_access_page(
 
             # Share info (lightweight)
             with ui.column().classes(
-                "stardrive-auth-description w-full text-xs text-gray-500 mb-4 gap-1"
+                "stardrive-auth-description w-full text-xs text-gray-500 mb-4 gap-1 break-all"
             ):
                 ui.label(_("Name: {name}").format(name=share_info.name))
 
-                if share_info.user_id and share_by:
+                if not share_info.anonymous and share_info.user_id and share_by:
                     ui.label(_("Shared by {user}").format(user=share_by))
 
                 ui.label(
-                    _("Expires at {time}").format(
+                    _("Never expires")
+                    if share_info.expires_at is None
+                    else _("Expires at {time}").format(
                         time=share_info.expires_at_utc.strftime("%Y-%m-%d %H:%M:%S %Z")
                     )
                 )

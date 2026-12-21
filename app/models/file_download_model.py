@@ -1,7 +1,8 @@
 import json
+from pathlib import Path
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, DateTime, Enum
+from sqlalchemy import Column, DateTime, Enum, false, true
 from sqlmodel import SQLModel, Field
 
 from app.schemas.file_schema import FileType, FileSource
@@ -76,7 +77,12 @@ class FileDownloadInfo(SQLModel, table=True):
         description="Public or temporary URL for direct access (if applicable).",
     )
 
-    expires_at: datetime = Field(
+    enabled: bool = Field(default=True, sa_column_kwargs={"server_default": true()})
+    anonymous: bool = Field(default=False, sa_column_kwargs={"server_default": false()})
+    open_count: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
+    max_opens: int | None = Field(default=None)
+
+    expires_at: datetime | None = Field(
         sa_column=Column(DateTime(timezone=True), index=True),
         description="UTC timestamp after which the download link is no longer valid.",
     )
@@ -86,6 +92,36 @@ class FileDownloadInfo(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True), index=True),
         description="UTC timestamp when this download record was created.",
     )
+
+    @property
+    def expired(self) -> bool:
+        if self.expires_at is None:
+            return self.source != FileSource.SHARE
+        return self.expires_at_utc <= utc_now()
+
+    @property
+    def active_share(self) -> bool:
+        return bool(
+            self.source == FileSource.SHARE
+            and self.user_id
+            and self.enabled
+            and not self.expired
+        )
+
+    @property
+    def exhausted(self) -> bool:
+        return self.max_opens is not None and self.open_count >= self.max_opens
+
+    def allows_download(self, path: str, kind: FileType) -> bool:
+        if not self.active_share or ".." in Path(path).parts:
+            return False
+        if path == self.path:
+            return kind == self.type
+        return (
+            self.type == FileType.DIR
+            and kind == FileType.FILE
+            and Path(path).is_relative_to(self.path)
+        )
 
     @property
     def archive_paths(self) -> list[str]:
@@ -105,13 +141,15 @@ class FileDownloadInfo(SQLModel, table=True):
         return paths
 
     @property
-    def expires_at_utc(self) -> datetime:
+    def expires_at_utc(self) -> datetime | None:
         """
         Returns the expiration time as a timezone-aware datetime in UTC.
 
         Ensures compatibility by attaching UTC timezone if missing.
         """
         dt = self.expires_at
+        if dt is None:
+            return None
         if dt.tzinfo is None:
             return dt.replace(tzinfo=timezone.utc)
         return dt

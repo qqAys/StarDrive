@@ -156,6 +156,8 @@
   color: var(--sd-secondary);
 }
 .sd-sidebar-scroll {
+  border-top: 1px solid var(--sd-line);
+  padding-top: var(--sd-gap);
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -245,6 +247,30 @@
   & .sd-entry-text small { display: block; color: var(--sd-secondary); font-size: var(--sd-small); }
   & .sd-thumb[src] { display: block; width: 100%; height: 86px; object-fit: contain; }
   & .sd-thumb[src] + .q-icon { display: none; }
+}
+.q-dialog__inner > .sd-share-dialog {
+  width: min(640px, 100%);
+  max-width: 100%;
+  max-height: calc(var(--sd-viewport, 100dvh) - 48px);
+  flex-wrap: nowrap;
+  padding: clamp(14px, 3vw, 24px);
+}
+.sd-share-dialog > * { flex-shrink: 0; }
+.sd-share-dialog > .nicegui-row:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--sd-surface);
+}
+.sd-share-dialog .q-btn-toggle { background: var(--stardrive-page); border-radius: var(--sd-radius); }
+.sd-share-dialog .q-btn-toggle .q-btn { min-width: 0; flex: 1; padding: 6px; min-height: 40px; }
+.sd-share-dialog .q-field { min-width: 0; }
+.sd-share-record { border-color: var(--sd-line); padding: var(--sd-space); }
+.sd-share-actions .q-btn { min-height: 36px; }
+@media (max-width: 540px) {
+  .q-dialog__inner:has(> .sd-share-dialog) { padding: 10px; }
+  .sd-share-dialog .q-btn-toggle .q-btn { font-size: 13px; }
+  .sd-share-actions { display: grid; grid-template-columns: 1fr 1fr; }
 }
 .sd-details .q-item { padding-inline: 0; overflow-wrap: anywhere; }
 .sd-details .q-item .font-bold { color: var(--sd-secondary); font-weight: 500; }

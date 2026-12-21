@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional, Sequence
+from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
@@ -22,10 +22,12 @@ class FileDownloadCRUD:
         path: str,
         base_path: str,
         source: FileSource,
-        expires_at: datetime,
+        expires_at: datetime | None,
         user: str = None,
         share_id: str = None,
         access_code: str = None,
+        anonymous: bool = False,
+        max_opens: int | None = None,
     ) -> FileDownloadInfo:
         """
         Creates a new file download record.
@@ -53,6 +55,8 @@ class FileDownloadCRUD:
             user_id=user,
             share_id=share_id,
             access_code=access_code,
+            anonymous=anonymous,
+            max_opens=max_opens,
             source=source,
             expires_at=expires_at,
         )
@@ -104,21 +108,3 @@ class FileDownloadCRUD:
         stmt = select(FileDownloadInfo).where(FileDownloadInfo.id == file_download_id)
         result = await session.execute(stmt)
         return result.scalar_one_or_none()
-
-    @staticmethod
-    async def get_share(
-        session: AsyncSession, *, share_id: str
-    ) -> Sequence[FileDownloadInfo]:
-        """
-        Retrieves all file download records associated with a given share ID.
-
-        Args:
-            session: The asynchronous database session.
-            share_id: Identifier of the shared resource.
-
-        Returns:
-            A sequence of FileDownloadInfo instances linked to the share.
-        """
-        stmt = select(FileDownloadInfo).where(FileDownloadInfo.share_id == share_id)
-        result = await session.execute(stmt)
-        return result.scalars().all()

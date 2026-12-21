@@ -45,3 +45,43 @@ def test_partial_legacy_database_is_rejected_without_backup(tmp_path):
         migrate_database(database_url(path))
 
     assert not list(tmp_path.glob("local.db.bak.*"))
+
+
+def test_share_controls_upgrade_and_restore_0003(tmp_path):
+    # Snapshot of the two affected tables from 2026.12.21.1, independent of current metadata.
+    path = tmp_path / "local.db"
+    backup = tmp_path / "before.db"
+    with sqlite3.connect(path) as db, sqlite3.connect(backup) as saved:
+        db.executescript(
+            """
+            CREATE TABLE alembic_version (version_num VARCHAR(32) PRIMARY KEY);
+            INSERT INTO alembic_version VALUES ('0003_initial_admin_password');
+            CREATE TABLE file_downloads (
+                id VARCHAR(26) PRIMARY KEY, name VARCHAR(256) NOT NULL,
+                type VARCHAR(5) NOT NULL, path VARCHAR(512) NOT NULL, base_path VARCHAR(512) NOT NULL,
+                user_id VARCHAR(26) REFERENCES users(id), share_id VARCHAR(26) REFERENCES file_downloads(id),
+                access_code VARCHAR(16), source VARCHAR(8) NOT NULL, url VARCHAR(256),
+                expires_at DATETIME, created_at DATETIME);
+            INSERT INTO file_downloads VALUES
+              ('old','a','FILE','a','.','owner',NULL,'code','SHARE','old-url','2030-01-01','2026-01-01');
+        """
+        )
+        db.backup(saved)
+        original = db.execute("SELECT * FROM file_downloads").fetchone()
+    migrate_database(database_url(path))
+    migrate_database(database_url(path))
+    with sqlite3.connect(path) as db, sqlite3.connect(backup) as saved:
+        assert db.execute("SELECT * FROM file_downloads").fetchone() == (
+            *original,
+            1,
+            0,
+            0,
+            None,
+        )
+        saved.backup(db)
+        assert db.execute("SELECT * FROM file_downloads").fetchone() == original
+        assert (
+            db.execute("SELECT version_num FROM alembic_version").fetchone()[0]
+            == "0003_initial_admin_password"
+        )
+        assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"

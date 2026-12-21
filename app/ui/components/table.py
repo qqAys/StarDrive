@@ -290,6 +290,10 @@ class FileBrowserTable:
         target = event.args
         if target == "search":
             await self.search_all()
+        elif target == "shares":
+            from app.ui.components.share_dialog import ShareDialog
+
+            await ShareDialog(self.current_user, self.authorize).open()
         elif target == "usage":
             if self.controls.props.get("measuring"):
                 return

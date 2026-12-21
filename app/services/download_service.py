@@ -7,7 +7,7 @@ from app.security.tokens import decode_token
 from app.services.file_service import get_download_info
 from app.services.storage_config_service import storage_config
 from app.storage.transfer import browser_url
-from app.utils.time import ensure_utc, utc_now
+from app.utils.time import utc_now
 
 
 async def verify_download_token(jwt_token: str) -> FileDownloadInfo | None:
@@ -39,8 +39,16 @@ async def verify_download_token(jwt_token: str) -> FileDownloadInfo | None:
     if not download_info:
         return None
 
-    if ensure_utc(download_info.expires_at_utc) < utc_now():
+    if download_info.expired or not download_info.enabled:
         return None
+    if download_info.share_id:
+        parent = await get_download_info(download_info.share_id)
+        if (
+            not parent
+            or parent.user_id != download_info.user_id
+            or not parent.allows_download(download_info.path, download_info.type)
+        ):
+            return None
 
     return download_info
 

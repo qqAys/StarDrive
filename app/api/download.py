@@ -9,7 +9,7 @@ from fastapi.exceptions import HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.api import download_form_browser_url_prefix, router
-from app.schemas.file_schema import FileType
+from app.schemas.file_schema import FileSource, FileType
 from app.storage.base import StorageFileNotFoundError, StoragePermissionError
 from app.services.download_service import download_plan, verify_download_token
 from app.services.file_service import FileDownloadInfo, create_user_storage_manager
@@ -33,7 +33,7 @@ async def download_form_browser_api(
     validated_data: Annotated[FileDownloadInfo, Depends(verify_download_token)],
     request: Request,
 ):
-    if not validated_data:
+    if not validated_data or validated_data.source != FileSource.DOWNLOAD:
         raise HTTPException(
             status_code=401, detail="Invalid download link or has expired."
         )

@@ -24,7 +24,7 @@ from typing import (
 from PIL import Image
 from PIL.ExifTags import TAGS, GPSTAGS
 from nicegui import app
-from sqlalchemy import select
+from sqlalchemy import delete, func, select, update
 
 from app.api import download_form_browser_url_prefix
 from app.config import settings
@@ -34,13 +34,14 @@ from app.crud.file_download_crud import FileDownloadCRUD
 from app.models.file_download_model import FileDownloadInfo
 from app.models.user_model import User
 from app.schemas.file_schema import FileMetadata, DirMetadata, FileType, FileSource
-from app.security.tokens import create_token
+from app.security.tokens import create_permanent_share_token, create_token
 from app.services.local_db_service import get_db_context
 from app.storage.base import StorageBackend
 from app.storage.transfer import StorageCapabilities
 from app.storage.builtin import default_provider
 from app.services.storage_config_service import storage_config
 from app.ui.components.notify import notify
+from app.utils.time import utc_now
 from app.utils.size import bytes_to_human_readable
 
 
@@ -521,6 +522,9 @@ async def generate_download_url(
     share_id: str = None,
     access_code: str = None,
     base_path: str = None,
+    never_expires: bool = False,
+    anonymous: bool = False,
+    max_opens: int | None = None,
 ) -> str | None:
     """
     Generate a secure, time-limited download URL for a file or folder.
@@ -545,6 +549,13 @@ async def generate_download_url(
     ):
         raise ValueError("Invalid download selection")
 
+    if max_opens is not None and (
+        source != FileSource.SHARE
+        or type(max_opens) is not int
+        or not 1 <= max_opens <= 2**53 - 1
+    ):
+        raise ValueError("Invalid share open limit")
+
     if source == FileSource.SHARE and not app.storage.general.get("service_url"):
         notify.error(
             _(
@@ -556,21 +567,37 @@ async def generate_download_url(
     current_time_utc = datetime.now(settings.SYSTEM_DEFAULT_TIMEZONE)
     this_url_ttl: Optional[datetime] = None
 
-    if isinstance(expire_days, int) and expire_days > 0:
+    if never_expires:
+        if (
+            source != FileSource.SHARE
+            or expire_datetime_utc is not None
+            or expire_days is not None
+        ):
+            raise ValueError("Only shares without a deadline can be permanent")
+    elif isinstance(expire_days, int) and expire_days > 0:
         this_url_ttl = current_time_utc + timedelta(days=expire_days)
     elif isinstance(expire_datetime_utc, datetime):
         this_url_ttl = expire_datetime_utc
     elif expire_datetime_utc is None and expire_days is None:
         # Use default TTL from config for regular downloads
         this_url_ttl = current_time_utc + settings.DEFAULT_DOWNLOAD_LINK_TTL
+    else:
+        raise ValueError("Invalid expiration")
 
     async with get_db_context() as session:
         owner_user_id = current_user.id if current_user else None
-        if owner_user_id is None and share_id:
+        if share_id:
             source_download = await FileDownloadCRUD.get(
                 session=session, file_download_id=share_id
             )
-            owner_user_id = source_download.user_id if source_download else None
+            if (
+                source != FileSource.DOWNLOAD
+                or not source_download
+                or not source_download.allows_download(target_path, type_)
+            ):
+                return None
+            owner_user_id = source_download.user_id
+            base_path = source_download.path
 
         download_info = await FileDownloadCRUD.create(
             session=session,
@@ -581,6 +608,8 @@ async def generate_download_url(
             user=owner_user_id,
             share_id=share_id,
             access_code=access_code,
+            anonymous=anonymous and source == FileSource.SHARE,
+            max_opens=max_opens,
             source=source,
             expires_at=this_url_ttl,
         )
@@ -597,9 +626,10 @@ async def generate_download_url(
             )
             url = f"/api/{download_form_browser_url_prefix}/{token}"
         elif source == FileSource.SHARE:
-            token = create_token(
-                payload,
-                expires_delta=expires_delta,
+            token = (
+                create_permanent_share_token(download_info.id)
+                if never_expires
+                else create_token(payload, expires_delta=expires_delta)
             )
             server_url_prefix = app.storage.general["service_url"].rstrip("/")
             url = f"{server_url_prefix}/share/{token}"
@@ -619,39 +649,77 @@ async def get_download_info(download_id: str) -> Optional[FileDownloadInfo]:
         return await FileDownloadCRUD.get(session=session, file_download_id=download_id)
 
 
-async def delete_download_link(download_id: str):
-    """Delete a download or share link by its ID."""
-    async with get_db_context() as session:
-        share_objs = await FileDownloadCRUD.get_share(
-            session=session, share_id=download_id
-        )
-        if share_objs:
-            for share_obj in share_objs:
-                await session.delete(share_obj)
-            await session.commit()
+def owned_shares(user: User):
+    return (
+        FileDownloadInfo.user_id == user.id,
+        FileDownloadInfo.source == FileSource.SHARE,
+    )
 
-        obj = await FileDownloadCRUD.get(session=session, file_download_id=download_id)
-        if obj:
-            await session.delete(obj)
-            await session.commit()
-            return True
-        return False
+
+async def record_share_open(share_id: str) -> bool:
+    """Admit a page once. Descendant operations reuse this admission."""
+    info = FileDownloadInfo
+    async with get_db_context() as session:
+        result = await session.execute(
+            update(info)
+            .where(
+                info.id == share_id,
+                info.source == FileSource.SHARE,
+                info.user_id.is_not(None),
+                info.enabled.is_(True),
+                info.expires_at.is_(None) | (info.expires_at > utc_now()),
+                info.max_opens.is_(None) | (info.open_count < info.max_opens),
+            )
+            .values(open_count=info.open_count + 1)
+        )
+        await session.commit()
+        return result.rowcount == 1
+
+
+async def set_share_enabled(user: User, share_id: str, enabled: bool) -> bool:
+    async with get_db_context() as session:
+        result = await session.execute(
+            update(FileDownloadInfo)
+            .where(*owned_shares(user), FileDownloadInfo.id == share_id)
+            .values(enabled=enabled)
+        )
+        await session.commit()
+        return result.rowcount == 1
+
+
+async def delete_share_link(user: User, share_id: str) -> bool:
+    async with get_db_context() as session:
+        match = (*owned_shares(user), FileDownloadInfo.id == share_id)
+        owned = select(FileDownloadInfo.id).where(*match)
+        await session.execute(
+            delete(FileDownloadInfo).where(FileDownloadInfo.share_id.in_(owned))
+        )
+        result = await session.execute(delete(FileDownloadInfo).where(*match))
+        await session.commit()
+        return result.rowcount == 1
+
+
+SHARES_PER_PAGE = 10
 
 
 async def get_user_share_links(
-    current_user: User, file_name: str | None = None
-) -> list[FileDownloadInfo]:
-    """Fetch all share links created by the current user, optionally filtered by file name."""
+    user: User, path: str | None = None, *, search: str = "", page: int = 1
+) -> tuple[list[FileDownloadInfo], int]:
     async with get_db_context() as session:
-        query = select(FileDownloadInfo).where(
-            FileDownloadInfo.user_id == current_user.id,
-            FileDownloadInfo.source == FileSource.SHARE,
+        query = select(FileDownloadInfo).where(*owned_shares(user))
+        if path is not None:
+            query = query.where(FileDownloadInfo.path == path)
+        if search:
+            query = query.where(FileDownloadInfo.path.contains(search, autoescape=True))
+        total = await session.scalar(select(func.count()).select_from(query.subquery()))
+        rows = await session.scalars(
+            query.order_by(
+                FileDownloadInfo.created_at.desc(), FileDownloadInfo.id.desc()
+            )
+            .offset((page - 1) * SHARES_PER_PAGE)
+            .limit(SHARES_PER_PAGE)
         )
-        if file_name:
-            query = query.where(FileDownloadInfo.name == file_name)
-
-        share_links_db = await session.execute(query)
-        return share_links_db.scalars().all()
+        return list(rows), total
 
 
 def set_user_last_path(path):
