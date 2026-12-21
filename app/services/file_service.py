@@ -650,7 +650,11 @@ async def get_user_share_links(
         if file_name:
             query = query.where(FileDownloadInfo.name == file_name)
 
-        share_links_db = await session.execute(query)
+        share_links_db = await session.execute(
+            query.order_by(
+                FileDownloadInfo.created_at.desc(), FileDownloadInfo.id.desc()
+            )
+        )
         return share_links_db.scalars().all()
 
 
