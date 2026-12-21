@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 14:54+0800\n"
+"POT-Creation-Date: 2026-12-21 14:55+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -261,9 +261,9 @@ msgstr ""
 msgid "Date modified"
 msgstr ""
 
-#: app/services/file_service.py:1046 app/ui/components/media_preview.py:739
-#: app/ui/components/media_preview.py:746
-#: app/ui/components/media_preview.py:747
+#: app/services/file_service.py:1046 app/ui/components/media_preview.py:650
+#: app/ui/components/media_preview.py:657
+#: app/ui/components/media_preview.py:658
 msgid "GPS"
 msgstr ""
 
@@ -658,13 +658,12 @@ msgid "Metadata"
 msgstr ""
 
 #: app/ui/components/dialog.py:469 app/ui/components/file_controls.py:33
-#: app/ui/components/media_preview.py:392
-#: app/ui/components/media_preview.py:498
-#: app/ui/components/media_preview.py:1054
-#: app/ui/components/media_preview.py:1070
-#: app/ui/components/preview_shell.py:51 app/ui/components/search_dialog.py:143
-#: app/ui/components/share_dialog.py:245 app/ui/components/upload_queue.py:40
-#: app/ui/pages/admin/users.py:230
+#: app/ui/components/media_preview.py:390
+#: app/ui/components/media_preview.py:487
+#: app/ui/components/media_preview.py:965
+#: app/ui/components/media_preview.py:981 app/ui/components/preview_shell.py:36
+#: app/ui/components/search_dialog.py:143 app/ui/components/share_dialog.py:245
+#: app/ui/components/upload_queue.py:40 app/ui/pages/admin/users.py:230
 msgid "Close"
 msgstr ""
 
@@ -1027,169 +1026,156 @@ msgstr ""
 msgid "Login"
 msgstr ""
 
-#: app/ui/components/media_preview.py:391
+#: app/ui/components/media_preview.py:389
 msgid "Preparing preview…"
 msgstr ""
 
-#: app/ui/components/media_preview.py:414
-#: app/ui/components/media_preview.py:720
+#: app/ui/components/media_preview.py:411
+#: app/ui/components/media_preview.py:631
 msgid "Could not load preview."
 msgstr ""
 
-#: app/ui/components/media_preview.py:415
-#: app/ui/components/media_preview.py:722
-#: app/ui/components/media_preview.py:948 app/ui/components/preview_shell.py:33
+#: app/ui/components/media_preview.py:412
+#: app/ui/components/media_preview.py:633
+#: app/ui/components/media_preview.py:859 app/ui/components/preview_shell.py:33
 #: app/ui/components/table.py:156
 msgid "Retry"
 msgstr ""
 
-#: app/ui/components/media_preview.py:530
+#: app/ui/components/media_preview.py:519
 msgid "Line numbers"
 msgstr ""
 
-#: app/ui/components/media_preview.py:532
+#: app/ui/components/media_preview.py:521
 msgid "Wrap lines"
 msgstr ""
 
-#: app/ui/components/media_preview.py:543
-#: app/ui/components/media_preview.py:555
+#: app/ui/components/media_preview.py:532
+#: app/ui/components/media_preview.py:544
 msgid "Enter text to find."
 msgstr ""
 
-#: app/ui/components/media_preview.py:544
+#: app/ui/components/media_preview.py:533
 msgid "No matches."
 msgstr ""
 
-#: app/ui/components/media_preview.py:545
+#: app/ui/components/media_preview.py:534
 #, python-brace-format
 msgid "{current} of {total} matches"
 msgstr ""
 
-#: app/ui/components/media_preview.py:550
+#: app/ui/components/media_preview.py:539
 msgid "Find in preview"
 msgstr ""
 
-#: app/ui/components/media_preview.py:579
+#: app/ui/components/media_preview.py:568
 msgid "Previous match"
 msgstr ""
 
-#: app/ui/components/media_preview.py:580
+#: app/ui/components/media_preview.py:569
 msgid "Next match"
 msgstr ""
 
-#: app/ui/components/media_preview.py:587
+#: app/ui/components/media_preview.py:576
 msgid ""
 "Find searches only the loaded preview; matching is literal and case-"
 "sensitive (up to 1,000 characters)."
 msgstr ""
 
-#: app/ui/components/media_preview.py:606
-msgid "Exit fullscreen"
-msgstr ""
-
-#: app/ui/components/media_preview.py:606
-#: app/ui/components/media_preview.py:685
-msgid "Enter fullscreen"
-msgstr ""
-
-#: app/ui/components/media_preview.py:668
-#: app/ui/components/media_preview.py:670
+#: app/ui/components/media_preview.py:600
+#: app/ui/components/media_preview.py:602
 msgid "Zoom out"
 msgstr ""
 
-#: app/ui/components/media_preview.py:678
-#: app/ui/components/media_preview.py:680
+#: app/ui/components/media_preview.py:610
+#: app/ui/components/media_preview.py:612
 msgid "Zoom in"
 msgstr ""
 
-#: app/ui/components/media_preview.py:682
+#: app/ui/components/media_preview.py:614
 msgid "Fit to window"
 msgstr ""
 
-#: app/ui/components/media_preview.py:691 app/ui/components/preview_shell.py:42
-msgid "Fullscreen is unavailable or was denied"
-msgstr ""
-
-#: app/ui/components/media_preview.py:735
+#: app/ui/components/media_preview.py:646
 msgid "Image Information"
 msgstr ""
 
-#: app/ui/components/media_preview.py:749
+#: app/ui/components/media_preview.py:660
 msgid "Location"
 msgstr ""
 
-#: app/ui/components/media_preview.py:810
+#: app/ui/components/media_preview.py:721
 #, python-brace-format
 msgid "Preview is limited to the first {size} MB."
 msgstr ""
 
-#: app/ui/components/media_preview.py:841
+#: app/ui/components/media_preview.py:752
 msgid "Line numbers are unavailable for this large preview."
 msgstr ""
 
-#: app/ui/components/media_preview.py:905
+#: app/ui/components/media_preview.py:816
 msgid "This file is empty."
 msgstr ""
 
-#: app/ui/components/media_preview.py:956
+#: app/ui/components/media_preview.py:867
 #, python-brace-format
 msgid ""
 "Preview is not available for {suffix} files because LibreOffice is not "
 "installed."
 msgstr ""
 
-#: app/ui/components/media_preview.py:957
+#: app/ui/components/media_preview.py:868
 msgid "this file type"
 msgstr ""
 
-#: app/ui/components/media_preview.py:985
+#: app/ui/components/media_preview.py:896
 msgid "Preview conversion timed out."
 msgstr ""
 
-#: app/ui/components/media_preview.py:987
-#: app/ui/components/media_preview.py:993
+#: app/ui/components/media_preview.py:898
+#: app/ui/components/media_preview.py:904
 msgid "Failed to convert this file for preview."
 msgstr ""
 
-#: app/ui/components/media_preview.py:1004
+#: app/ui/components/media_preview.py:915
 msgid "Office preview needs LibreOffice"
 msgstr ""
 
-#: app/ui/components/media_preview.py:1009
+#: app/ui/components/media_preview.py:920
 msgid ""
 "LibreOffice is required on the StarDrive server to preview Word, Excel, "
 "and PowerPoint files."
 msgstr ""
 
-#: app/ui/components/media_preview.py:1020
+#: app/ui/components/media_preview.py:931
 msgid ""
 "This is a server configuration step. Visitors do not need to install "
 "anything on their own computers."
 msgstr ""
 
-#: app/ui/components/media_preview.py:1026
+#: app/ui/components/media_preview.py:937
 msgid "Ask a server administrator to install LibreOffice:"
 msgstr ""
 
-#: app/ui/components/media_preview.py:1047
+#: app/ui/components/media_preview.py:958
 msgid ""
 "For Docker deployments, rebuild and redeploy using this project's "
 "Dockerfile; it already includes LibreOffice."
 msgstr ""
 
-#: app/ui/components/media_preview.py:1052
+#: app/ui/components/media_preview.py:963
 msgid "After installation, restart StarDrive and reopen this file."
 msgstr ""
 
-#: app/ui/components/media_preview.py:1059
+#: app/ui/components/media_preview.py:970
 msgid "unknown"
 msgstr ""
 
-#: app/ui/components/media_preview.py:1063
+#: app/ui/components/media_preview.py:974
 msgid "Preview unavailable"
 msgstr ""
 
-#: app/ui/components/media_preview.py:1066
+#: app/ui/components/media_preview.py:977
 #, python-brace-format
 msgid "Preview is not available for this file type: {suffix}"
 msgstr ""
@@ -1200,10 +1186,6 @@ msgstr ""
 
 #: app/ui/components/preview_shell.py:28
 msgid "Next file"
-msgstr ""
-
-#: app/ui/components/preview_shell.py:38
-msgid "Toggle fullscreen"
 msgstr ""
 
 #: app/ui/components/search_dialog.py:130
