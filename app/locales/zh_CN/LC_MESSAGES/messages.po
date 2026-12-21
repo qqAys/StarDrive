@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  0.1.0\n"
 "Report-Msgid-Bugs-To: me@qqays.xyz\n"
-"POT-Creation-Date: 2026-12-16 16:42+0800\n"
+"POT-Creation-Date: 2026-12-21 09:46+0800\n"
 "PO-Revision-Date: 2025-12-31 09:28+0000\n"
 "Last-Translator: Jinx <me@qqays.xyz>\n"
 "Language: zh_CN\n"
@@ -23,7 +23,7 @@ msgstr ""
 msgid "Invalid username or password"
 msgstr "无效的邮箱或密码"
 
-#: app/api/auth.py:36 app/middlewares/auth_logging_middleware.py:70
+#: app/api/auth.py:36 app/middlewares/auth_logging_middleware.py:66
 #: app/ui/pages/login.py:59
 msgid "Change your temporary password in the browser before signing in."
 msgstr "请先在浏览器中修改临时密码，再登录。"
@@ -1994,12 +1994,30 @@ msgid ""
 "closed until configured."
 msgstr "请在部署环境中将 STARDRIVE_APP_SETUP_TOKEN 设置为至少 32 字符的随机凭据，然后重启。配置前首装保持关闭。"
 
-#: app/ui/pages/setup.py:125 app/ui/pages/setup.py:130
-#: app/ui/pages/setup.py:152
+#: app/ui/pages/setup.py:127
+msgid ""
+"Setup protocol mismatch. Check X-Forwarded-Proto and FORWARDED_ALLOW_IPS,"
+" then reload."
+msgstr ""
+"浏览器与服务端识别的访问协议不一致。请检查反向代理的 X-Forwarded-Proto 和应用的 "
+"FORWARDED_ALLOW_IPS，修正后刷新页面。"
+
+#: app/ui/pages/setup.py:134
+msgid ""
+"Setup origin mismatch. Open the original site and check the proxy Host "
+"header."
+msgstr "安装请求来源不匹配。请从原站点打开安装页，并检查反向代理是否保留了原始 Host。"
+
+#: app/ui/pages/setup.py:143 app/ui/pages/setup.py:148
+#: app/ui/pages/setup.py:176
 msgid "Setup request rejected. Reload and try again."
 msgstr "安装请求被拒绝，请重新载入页面后重试。"
 
-#: app/ui/pages/setup.py:158
+#: app/ui/pages/setup.py:171
+msgid "Setup session expired or invalid. Allow cookies and reload the setup page."
+msgstr "安装会话已失效或过期。请允许使用 Cookie，重新加载安装页后再试。"
+
+#: app/ui/pages/setup.py:182
 msgid "Setup could not be saved. Reload and try again."
 msgstr "无法保存安装结果，请重新载入页面后重试。"
 

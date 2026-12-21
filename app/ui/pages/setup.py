@@ -116,9 +116,27 @@ async def setup_page(request: Request):
 async def submit_setup(request: Request):
     # Require the browser's same-origin form POST, plus a signed, expiring
     # double-submit token. Never trust forwarded headers supplied by a client.
+    origin = request.headers.get("origin")
+    expected = str(request.base_url).rstrip("/")
+    if origin != expected:
+        other_scheme = "https" if request.url.scheme == "http" else "http"
+        if origin == f"{other_scheme}://{request.base_url.netloc}":
+            return _page(
+                request,
+                _(
+                    "Setup protocol mismatch. Check X-Forwarded-Proto and FORWARDED_ALLOW_IPS, then reload."
+                ),
+                403,
+            )
+        return _page(
+            request,
+            _(
+                "Setup origin mismatch. Open the original site and check the proxy Host header."
+            ),
+            403,
+        )
     if (
-        request.headers.get("origin") != str(request.base_url).rstrip("/")
-        or request.headers.get("sec-fetch-site") not in (None, "same-origin")
+        request.headers.get("sec-fetch-site") not in (None, "same-origin")
         or request.headers.get("content-type", "").split(";")[0]
         != "application/x-www-form-urlencoded"
     ):
@@ -147,7 +165,13 @@ async def submit_setup(request: Request):
         if not _csrf_valid(csrf) or not secrets.compare_digest(
             csrf.encode(), request.cookies.get(COOKIE, "").encode()
         ):
-            raise ValueError
+            return _page(
+                request,
+                _(
+                    "Setup session expired or invalid. Allow cookies and reload the setup page."
+                ),
+                403,
+            )
     except (ValueError, UnicodeError):
         return _page(request, _("Setup request rejected. Reload and try again."), 403)
     try:

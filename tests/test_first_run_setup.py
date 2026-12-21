@@ -300,6 +300,43 @@ def test_setup_referrer_policy_preserves_browser_origin_and_rejects_null(install
         assert asyncio.run(manager.setup_required())
 
 
+@pytest.mark.parametrize("trusted", [True, False])
+def test_proxy_setup_requires_trusted_peer(installation, trusted):
+    from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
+    manager, _, _ = installation
+    app = FastAPI()
+    app.include_router(setup.router)
+    app.add_middleware(ProxyHeadersMiddleware, trusted_hosts="192.0.2.10")
+    peer = "192.0.2.10" if trusted else "192.0.2.11"
+    with TestClient(
+        app,
+        base_url="http://drive.example.org:8443",
+        client=(peer, 8080),
+        headers={"x-forwarded-proto": "https"},
+    ) as client:
+        page = client.get(setup.PATH)
+        assert ("secure" in page.headers["set-cookie"].lower()) is trusted
+        csrf = page.cookies[setup.COOKIE]
+        # Simulate the HTTPS browser sending its secure cookie across the proxy.
+        response = client.post(
+            setup.PATH,
+            headers={
+                "origin": "https://drive.example.org:8443",
+                "cookie": f"{setup.COOKIE}={csrf}",
+            },
+            data=credentials(csrf=csrf),
+            follow_redirects=False,
+        )
+        if trusted:
+            assert response.status_code == 303
+        else:
+            assert response.status_code == 403
+            assert "Setup protocol mismatch" in response.text
+            assert "Setup session" not in response.text
+        assert asyncio.run(manager.setup_required()) is not trusted
+
+
 def test_browser_form_success_login_and_no_credential_echo(
     installation, monkeypatch, caplog
 ):
@@ -384,6 +421,10 @@ def test_browser_form_rejects_invalid_submission(installation, rejection):
         else:
             response = client.post(setup.PATH, data=data, headers=headers)
         assert response.status_code in (403, 413)
+        if rejection in {"csrf", "unicode-csrf", "cookie", "expired"}:
+            assert "Setup session expired or invalid" in response.text
+        elif rejection in {"origin", "missing-origin"}:
+            assert "Setup origin mismatch" in response.text
         assert TOKEN not in response.text and PASSWORD not in response.text
     assert asyncio.run(manager.setup_required())
 

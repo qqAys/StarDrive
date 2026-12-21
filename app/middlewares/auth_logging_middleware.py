@@ -41,12 +41,8 @@ class AuthLoggingMiddleware(BaseHTTPMiddleware):
         request_uuid = uuid4()
         request.state.request_uuid = request_uuid
 
-        # Determine the real client IP address
-        client_ip = (
-            request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-            or request.headers.get("x-real-ip")
-            or request.client.host
-        )
+        # Uvicorn resolves the client only for configured proxy peers.
+        client_ip = request.client.host
         log_ctx = {
             "request_uuid": str(request_uuid),
             "method": request.method,
