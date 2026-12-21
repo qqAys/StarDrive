@@ -1,7 +1,6 @@
 name: Quality
 
 on:
-  # Releases request Quality for their main commit via workflow_dispatch.
   pull_request:
   workflow_dispatch:
     inputs:
@@ -15,50 +14,28 @@ permissions:
 
 jobs:
   quality:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
-      - run: uv sync --locked --all-groups
-      - run: uv run --locked black --check .
-      - run: uv run --locked pytest -m 'not external'
-      - run: uv run --locked pybabel compile -d app/locales
+      - run: bash .github/scripts/quality.sh
 
   docker-smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     needs: quality
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Build image
         run: docker build --tag stardrive:ci .
-      - name: Start and verify image
-        run: |
-          docker run --detach --rm --name stardrive-smoke --publish 127.0.0.1:8080:8080 \
-            --volume "$PWD/.ci-data:/opt/stardrive/app_data" \
-            --env STARDRIVE_APP_DEFAULT_LANGUAGE=en-US \
-            --env STARDRIVE_APP_SECRET="$(openssl rand -hex 32)" stardrive:ci
-          cleanup_smoke() {
-            docker logs stardrive-smoke 2>&1 |
-              sed -E 's/^(Initial administrator: ).*/\1[redacted]/' || true
-            docker stop stardrive-smoke || true
-          }
-          trap cleanup_smoke EXIT
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8080/api/healthz > health.json &&
-               python -c "import json; data=json.load(open('health.json')); assert data['data']['status'] == 'ok'" &&
-               test -f .ci-data/db/local.db &&
-               curl --fail --silent --output /dev/null http://127.0.0.1:8080/login/; then
-              exit 0
-            fi
-            sleep 2
-          done
-          exit 1
+      - run: bash .github/scripts/smoke.sh stardrive:ci
 
   external-oss-integration:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.verify_external
