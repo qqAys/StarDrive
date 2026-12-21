@@ -11,6 +11,9 @@ from app.schemas.file_schema import FileSource, FileMetadata, DirMetadata
 from app.security.access_code import generate_access_code
 from app.services.file_service import (
     SHARES_PER_PAGE,
+    StorageManager,
+    invalid_share_ids,
+    delete_share_links,
     set_share_enabled,
     delete_share_link,
     generate_download_url,
@@ -31,11 +34,14 @@ class ShareDialog(Dialog):
         current_user: User,
         authorize: Callable,
         metadata: FileMetadata | DirMetadata | None = None,
+        *,
+        manager: StorageManager | None = None,
     ):
         super().__init__()
         self.current_user = current_user
         self.authorize = authorize
         self.metadata = metadata
+        self.manager = manager
         self.page = 1
         self.total = 0
         self.search = ""
@@ -75,6 +81,42 @@ class ShareDialog(Dialog):
     async def change_page(self, event):
         self.page = event.value
         await self.refresh()
+
+    async def clear_invalid(self, event):
+        button = event.sender
+        if not button.enabled or self.metadata or not self.manager:
+            return
+        button.disable()
+        try:
+            if not await self.authorize():
+                return
+            ids, incomplete = await invalid_share_ids(self.current_user, self.manager)
+            if self.dialog.is_deleted or not await self.authorize():
+                return
+            if incomplete:
+                notify.warning(_("Could not check some files. Their links were kept."))
+            if not ids:
+                if not incomplete:
+                    notify.info(_("No invalid links found."))
+                return
+            if not await ConfirmDialog(
+                _("Clear invalid links"),
+                _(
+                    "Delete {count} expired, exhausted or invalid links across all pages? This also revokes their downloads."
+                ).format(count=len(ids)),
+                warning=True,
+            ).open():
+                return
+            if self.dialog.is_deleted or not await self.authorize():
+                return
+            count = await delete_share_links(self.current_user, ids)
+            notify.success(_("Cleared {count} share links.").format(count=count))
+            await self.refresh()
+        except SQLAlchemyError:
+            notify.error(_("Could not clear share links. Please retry."))
+        finally:
+            if not button.is_deleted:
+                button.enable()
 
     async def remove(self, link):
         if not await ConfirmDialog(
@@ -154,13 +196,16 @@ class ShareDialog(Dialog):
             ).classes("w-full")
             with ui.row().classes("w-full items-center gap-2"):
                 if link.access_code:
-                    ui.label(_("Access code") + " " + link.access_code).classes(
-                        "select-all"
-                    )
-                    ui.button(icon="content_copy", on_click=copy_code).props(
-                        "flat dense"
-                    ).tooltip(_("Copy"))
+                    ui.icon("key").classes("sd-muted")
+                    ui.label(_("Access code")).classes("sd-count")
+                    ui.label(link.access_code).classes("sd-access-code select-all")
+                    copy_button = ui.button(
+                        icon="content_copy", on_click=copy_code
+                    ).props("flat dense round")
+                    copy_button.tooltip(_("Copy access code"))
+                    copy_button.props["aria-label"] = _("Copy access code")
                 else:
+                    ui.icon("public").classes("sd-muted")
                     ui.label(_("Public Access")).classes("sd-count")
             with ui.row().classes("sd-share-actions w-full justify-end gap-2"):
                 ui.button(_("Copy"), icon="content_copy", on_click=copy).props(
@@ -228,6 +273,11 @@ class ShareDialog(Dialog):
                     ui.button(icon="search", on_click=search).props(
                         "flat dense round"
                     ).tooltip(_("Search"))
+                ui.button(
+                    _("Clear invalid links"),
+                    icon="cleaning_services",
+                    on_click=self.clear_invalid,
+                ).props("flat dense no-caps").classes("self-end")
             self.results = ui.column().classes("w-full gap-3")
             await self.refresh()
             if self.metadata:
@@ -314,20 +364,27 @@ class ShareDialog(Dialog):
 
         code = (
             ui.input(_("Access code"))
-            .props("readonly dense outlined")
+            .props("readonly dense outlined input-class=sd-access-code")
             .classes("w-full")
         )
         code.bind_visibility_from(access, "value")
         access.on_value_change(
             lambda e: code.set_value(generate_access_code() if e.value else "")
         )
+        with code.add_slot("prepend"):
+            ui.icon("key")
         with code.add_slot("append"):
-            ui.button(
-                icon="refresh", on_click=lambda: code.set_value(generate_access_code())
-            ).props("flat round dense").tooltip(_("Regenerate"))
-            ui.button(icon="content_copy", on_click=copy_code).props(
-                "flat round dense"
-            ).tooltip(_("Copy"))
+            for icon, title, action in (
+                (
+                    "refresh",
+                    _("Regenerate"),
+                    lambda: code.set_value(generate_access_code()),
+                ),
+                ("content_copy", _("Copy"), copy_code),
+            ):
+                button = ui.button(icon=icon, on_click=action).props("flat round dense")
+                button.tooltip(title)
+                button.props["aria-label"] = title
 
         async def on_confirm():
             if not create.enabled:

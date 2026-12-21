@@ -87,7 +87,9 @@ async def download_form_browser_api(
 
         return DownloadStreamingResponse(
             content=file_manager.download_file_with_compressed_stream(
-                relative_paths, validated_data.base_path
+                relative_paths,
+                validated_data.base_path,
+                include_hidden=not validated_data.share_id,
             ),
             media_type="application/gzip",
             headers=headers,

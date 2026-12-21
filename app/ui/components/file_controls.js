@@ -2,7 +2,6 @@
 export default {
   props: {
     grid: Boolean,
-    recent: Array,
     folders: Array,
     loadingFolder: String,
     current: String,
@@ -21,8 +20,10 @@ export default {
       <component :is="mobile?'q-dialog':'aside'" v-if="mobile || expanded"
         position="left" :model-value="expanded" @update:model-value="setExpanded">
         <div role="navigation" class="sd-sidebar" :aria-label="labels.files">
-          <q-btn v-if="mobile" icon="close" round flat :aria-label="labels.close" @click="setExpanded(false)" />
-          <q-btn flat align="left" icon="search" :label="labels.search" @click="navigate('search')" />
+          <div class="sd-sidebar-top">
+            <q-btn flat align="left" icon="search" :label="labels.search" @click="navigate('search')" />
+            <q-btn v-if="mobile" icon="close" round flat :aria-label="labels.close" @click="setExpanded(false)" />
+          </div>
           <q-btn flat align="left" icon="link" :label="labels.history" @click="navigate('shares')" />
           <div class="sd-sidebar-scroll">
             <div class="sd-folder-tree">
@@ -45,20 +46,13 @@ export default {
                 </div>
               </template>
             </div>
-            <template v-if="recent.length">
-              <strong>{{labels.recent}}</strong>
-              <q-btn v-for="path in recent" :key="path" flat align="left" icon="history"
-                :aria-current="current===path?'page':null" :title="path" @click="navigate('path:'+path)">
-                <span dir="auto">{{path}}</span>
-              </q-btn>
-            </template>
           </div>
           <section>
-            <strong>{{labels.storage}}</strong>
+            <strong><q-icon name="storage" />{{labels.storage}}</strong>
             <div>{{labels.quota}} <b>{{quota}}</b></div>
             <q-linear-progress v-if="ratio!=null" :value="ratio" rounded />
             <div v-if="usage" role="status">{{labels.used}} <b>{{usage}}</b></div>
-            <q-btn flat align="left" :disable="measuring" icon="data_usage"
+            <q-btn flat :loading="measuring" icon="data_usage"
               :label="measuring?labels.measuring:labels.calculate" @click="navigate('usage')" />
           </section>
         </div>
@@ -283,17 +277,21 @@ export default {
         row.focus({ preventScroll: true });
       }
     },
-    focusPath(path) {
+    focusPath(path, takeFocus = true) {
       cancelAnimationFrame(this.focusFrame);
       const rev = this.revision;
       const focus = (attempt) => {
         if (rev !== this.revision || this.listeners.signal.aborted) return;
         const row = this.rows().find((r) => r.dataset.path === path);
+        const select = () => {
+          if (!row.isConnected || this.revision !== rev) return;
+          this.mark(row, takeFocus);
+          // Keep keyboard focus inside the preview while revealing its row.
+          if (!takeFocus) row.closest("tr").scrollIntoView({ block: "nearest" });
+        };
         if (row) {
-          if (!attempt) return this.mark(row, true);
-          this.focusFrame = requestAnimationFrame(() => {
-            if (row.isConnected && this.revision === rev) this.mark(row, true);
-          });
+          if (!attempt) return select();
+          this.focusFrame = requestAnimationFrame(select);
           return;
         }
         const index = this.pagePaths().indexOf(path);
@@ -302,7 +300,7 @@ export default {
           // Quasar refocuses the slice container when a focused row is recycled.
           // Move focus before the slice changes so it cannot steal the new row.
           const body = document.activeElement?.closest("tbody");
-          if (body && this.root.contains(body)) {
+          if (takeFocus && body && this.root.contains(body)) {
             body.tabIndex = -1;
             body.focus({ preventScroll: true });
           }

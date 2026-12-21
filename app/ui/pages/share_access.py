@@ -78,8 +78,13 @@ async def render_share_access_page(
                 )
                 .on("keyup.enter", verify_access_code)
                 .classes("w-full")
-                .props("autofocus dense")
+                .props(
+                    "autofocus dense outlined input-class=sd-access-code autocomplete=one-time-code"
+                )
             )
+
+            with access_code.add_slot("prepend"):
+                ui.icon("key")
 
             # Continue button
             ui.button(

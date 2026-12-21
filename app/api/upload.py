@@ -47,6 +47,7 @@ async def upload(request: Request):
             relative = unquote(headers.get("x-upload-path", ""), errors="strict")
         except UnicodeError:
             raise UploadRejected("invalid") from None
+        include_hidden = headers.get("x-upload-include-hidden") == "1"
         if action == "start":
             if headers.get("x-upload-directory") == "1":
                 raise UploadRejected("invalid")
@@ -57,6 +58,7 @@ async def upload(request: Request):
                 "",
                 site_host=request.url.hostname or "",
                 relative=relative,
+                include_hidden=include_hidden,
                 size=int(size),
                 overwrite=headers.get("x-upload-overwrite") == "1",
             )
@@ -67,6 +69,7 @@ async def upload(request: Request):
             None if check else request.stream(),
             int(size),
             directory=headers.get("x-upload-directory") == "1",
+            include_hidden=include_hidden,
             overwrite=headers.get("x-upload-overwrite") == "1",
         )
     except (UploadRejected, StorageError, OSError, ClientDisconnect) as error:

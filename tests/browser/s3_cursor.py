@@ -24,7 +24,7 @@ def verify(endpoint):
         client.put_object(
             Bucket=config.bucket, Key="users/other/private.txt", Body=b"x"
         )
-        expected.add("folder")
+        expected.update({"folder", ".hidden"})
         requests = []
 
         def record(params, **kwargs):

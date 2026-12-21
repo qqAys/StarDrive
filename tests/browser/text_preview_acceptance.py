@@ -243,8 +243,14 @@ with (ROOT / "text-preview-browser.log").open("w") as log:
                         numbered = dialog.get_by_role(
                             "switch", name="Line numbers", exact=True
                         )
+                        expect(numbered).to_have_count(0)
+                        opener = dialog.get_by_role(
+                            "button", name="Find in preview", exact=True
+                        )
+                        expect(opener).to_have_attribute("aria-expanded", "false")
+                        opener.click()
                         wrap = dialog.get_by_role(
-                            "switch", name="Wrap lines", exact=True
+                            "button", name="Wrap lines", exact=True
                         )
                         preview = dialog.locator(".stardrive-code-preview")
                         find = dialog.get_by_role(
@@ -308,7 +314,7 @@ with (ROOT / "text-preview-browser.log").open("w") as log:
                             expect_located_match(preview, "定位目标", 1)
                             # Keep the query active through every layout change.
                             wrap.click()
-                            expect(wrap).to_be_checked()
+                            expect(wrap).to_have_attribute("aria-pressed", "true")
                             expect(preview).to_have_class(
                                 re.compile(".*stardrive-code-preview-wrap.*")
                             )
@@ -323,18 +329,9 @@ with (ROOT / "text-preview-browser.log").open("w") as log:
                             page.set_viewport_size({"width": width, "height": height})
                             expect_located_match(preview, "定位目标", 1)
                             expect_line_alignment(code)
-                            numbered.click()
-                            expect(numbered).not_to_be_checked()
-                            expect(preview).not_to_have_class(
-                                re.compile(".*stardrive-code-preview-numbered.*")
-                            )
-                            expect_located_match(preview, "定位目标", 1)
-                            numbered.click()
-                            expect(numbered).to_be_checked()
                             expect(preview).to_have_class(
                                 re.compile(".*stardrive-code-preview-numbered.*")
                             )
-                            expect_located_match(preview, "定位目标", 1)
                             next_match.click()
                             expect(status).to_have_text("3 of 3 matches")
                             expect_located_match(preview, "定位目标", 2)
@@ -345,7 +342,7 @@ with (ROOT / "text-preview-browser.log").open("w") as log:
                             expect(status).to_have_text("3 of 3 matches")
                             expect_located_match(preview, "定位目标", 2)
                             wrap.click()
-                            expect(wrap).not_to_be_checked()
+                            expect(wrap).to_have_attribute("aria-pressed", "false")
                             expect(preview).not_to_have_class(
                                 re.compile(".*stardrive-code-preview-wrap.*")
                             )
@@ -371,13 +368,14 @@ with (ROOT / "text-preview-browser.log").open("w") as log:
                         find.evaluate("e => e.blur()")
                         toggle_seconds = None
                         if sample in ("dense.txt", "large.txt"):
-                            expect(numbered).to_be_disabled()
-                            expect(
-                                dialog.get_by_text(
-                                    "Line numbers are unavailable for this large preview.",
-                                    exact=True,
+                            visible = dialog.locator(".stardrive-visible-number")
+                            expect(visible.first).to_have_text("1")
+                            if sample == "dense.txt":
+                                preview.evaluate("e => e.scrollTop = 21000")
+                                expect(visible.first).to_have_text(
+                                    re.compile("^(999|1000|1001)$")
                                 )
-                            ).to_be_visible()
+                                assert visible.count() < 100
                             assert dialog.locator(".stardrive-text-line").count() == 0
                             expect(
                                 dialog.get_by_text(
@@ -385,43 +383,20 @@ with (ROOT / "text-preview-browser.log").open("w") as log:
                                 )
                             ).to_be_visible()
                         else:
-                            expect(numbered).to_be_checked()
                             assert dialog.locator(
                                 ".stardrive-text-line"
                             ).count() == len(expected.split("\n"))
                             toggled = time.monotonic()
-                            # NiceGUI loopback switches update via the server. Click
-                            # first, then wait for the authoritative ARIA state.
-                            numbered.click()
-                            expect(numbered).not_to_be_checked()
-                            expect(preview).not_to_have_class(
-                                re.compile(".*stardrive-code-preview-numbered.*")
+                            wrap.focus()
+                            wrap.press("Space")
+                            expect(wrap).to_have_attribute("aria-pressed", "true")
+                            expect(preview).to_have_class(
+                                re.compile(".*stardrive-code-preview-wrap.*")
                             )
-                            numbered.click()
-                            expect(numbered).to_be_checked()
                             expect(preview).to_have_class(
                                 re.compile(".*stardrive-code-preview-numbered.*")
                             )
                             toggle_seconds = time.monotonic() - toggled
-                            # Exercise Quasar's native keyboard activation as well
-                            # as pointer activation, waiting for both server state
-                            # and the local preview update after each transition.
-                            numbered.focus()
-                            numbered.press("Space")
-                            expect(numbered).not_to_be_checked()
-                            expect(preview).not_to_have_class(
-                                re.compile(".*stardrive-code-preview-numbered.*")
-                            )
-                            numbered.press("Space")
-                            expect(numbered).to_be_checked()
-                            expect(preview).to_have_class(
-                                re.compile(".*stardrive-code-preview-numbered.*")
-                            )
-                            wrap.click()
-                            expect(wrap).to_be_checked()
-                            expect(preview).to_have_class(
-                                re.compile(".*stardrive-code-preview-wrap.*")
-                            )
                             # Compare each mirror line against a range in the intact
                             # code, including the final empty line and wrapped line.
                             alignment = code.evaluate(
@@ -515,20 +490,15 @@ with (ROOT / "text-preview-browser.log").open("w") as log:
                         expect(dialog).not_to_be_visible()
                         page.get_by_role("button", name=sample, exact=True).click()
                         expect(dialog).to_be_visible()
-                        expect(
-                            dialog.get_by_role(
-                                "textbox", name="Find in preview", exact=True
-                            )
-                        ).to_have_value("")
-                        expect(
-                            dialog.get_by_role("switch", name="Wrap lines", exact=True)
-                        ).not_to_be_checked()
-                        if sample in ("empty.txt", "sample.py"):
-                            expect(
-                                dialog.get_by_role(
-                                    "switch", name="Line numbers", exact=True
-                                )
-                            ).to_be_checked()
+                        expect(opener).to_have_attribute("aria-expanded", "false")
+                        opener.click()
+                        expect(find).to_have_value("")
+                        expect(wrap).to_have_attribute("aria-pressed", "false")
+                        expect(preview).to_have_class(
+                            re.compile(".*stardrive-code-preview-numbered.*")
+                        )
+                        opener.click()
+                        expect(find).not_to_be_visible()
                         page.keyboard.press("Escape")
                         expect(dialog).not_to_be_visible()
                         results.append(
@@ -561,9 +531,12 @@ with (ROOT / "text-preview-browser.log").open("w") as log:
                         df = dd.get_by_role(
                             "textbox", name="Find in preview", exact=True
                         )
+                        dd.get_by_role(
+                            "button", name="Find in preview", exact=True
+                        ).click()
                         df.fill("定位目标")
                         dd.get_by_role("button", name="Next match", exact=True).click()
-                        dd.get_by_role("switch", name="Wrap lines", exact=True).click()
+                        dd.get_by_role("button", name="Wrap lines", exact=True).click()
                         expect_located_match(dp, "定位目标", 1)
                         expect_line_alignment(dc)
                         assert (
@@ -588,6 +561,9 @@ with (ROOT / "text-preview-browser.log").open("w") as log:
                         )
                         delayed.get_by_role(
                             "button", name="sample.py", exact=True
+                        ).click()
+                        dd.get_by_role(
+                            "button", name="Find in preview", exact=True
                         ).click()
                         expect(
                             dd.get_by_role(
@@ -615,20 +591,16 @@ with (ROOT / "text-preview-browser.log").open("w") as log:
                             recovery_seconds=time.monotonic() - recovery,
                         )
                     )
-                    # A second client must retain default switches independently.
                     other = context.new_page()
                     other.goto(url)
                     other.get_by_role("button", name="sample.py", exact=True).click()
-                    client_switch = page.get_by_role("dialog").get_by_role(
-                        "switch", name="Line numbers", exact=True
-                    )
-                    client_switch.click()
-                    expect(client_switch).not_to_be_checked()
+                    page.get_by_role("button", name="Wrap lines", exact=True).click()
                     expect(
-                        other.get_by_role("dialog").get_by_role(
-                            "switch", name="Line numbers", exact=True
-                        )
-                    ).to_be_checked()
+                        page.get_by_role("button", name="Wrap lines", exact=True)
+                    ).to_have_attribute("aria-pressed", "true")
+                    expect(
+                        other.get_by_role("button", name="Wrap lines", exact=True)
+                    ).to_have_attribute("aria-pressed", "false")
                     context.close()
             browser.close()
     finally:

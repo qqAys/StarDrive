@@ -31,6 +31,7 @@ def test_folder_tree_uses_only_immediate_oss_prefixes():
 
     storage._list_pages = pages
     assert list_folders(storage, Path("资料")) == [
+        Path("资料/.hidden"),
         Path("资料/Archive"),
         Path("资料/books"),
     ]

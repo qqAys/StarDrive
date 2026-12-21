@@ -104,7 +104,6 @@ class FileBrowserTable:
         ui.context.client.on_delete(self.dispose_listing)
         self._breadcrumb_generation = object()
 
-        self.recent_paths = []
         self.thumb_slots = asyncio.Semaphore(2)
         self.thumb_requests = set()
         self.browser_host = ui.element().classes("sd-stage")
@@ -183,10 +182,6 @@ class FileBrowserTable:
                 self.directory_rows = rows
             self.listing_error = ""
             self.displayed_path = path
-            if path.parts:
-                self.recent_paths = [path] + [
-                    p for p in self.recent_paths if p != path
-                ][:5]
             if not changed or self.browser_table is None:
                 self.folder_tree = FolderTree()
             folders = (
@@ -293,7 +288,9 @@ class FileBrowserTable:
         elif target == "shares":
             from app.ui.components.share_dialog import ShareDialog
 
-            await ShareDialog(self.current_user, self.authorize).open()
+            await ShareDialog(
+                self.current_user, self.authorize, manager=self.file_manager
+            ).open()
         elif target == "usage":
             if self.controls.props.get("measuring"):
                 return
@@ -315,11 +312,6 @@ class FileBrowserTable:
             finally:
                 if not event.sender.is_deleted:
                     event.sender.props["measuring"] = False
-        else:
-            for path in self.recent_paths:
-                if target == "path:" + str(path):
-                    await self.goto_func(path)
-                    return
 
     async def sort_by(self, field):
         async with self._refresh_lock:
@@ -485,7 +477,6 @@ class FileBrowserTable:
         if self.controls:
             self.update_scrolling()
             self.thumb_requests = set()
-            self.controls.props["recent"] = [str(p) for p in self.recent_paths]
             self.controls.props["current"] = str(self.current_path)
             self.controls.props["revision"] += 1
             if self.pending_display_metadata_path:
@@ -1203,6 +1194,8 @@ class FileBrowserTable:
     async def show_preview(self, paths, index):
         while 0 <= index < len(paths):
             path = paths[index]
+            if self.controls and self.has_dialog_open and self.owner_matches():
+                self.controls.run_method("focusPath", path, False)
             preview = MediaDialog(self.file_manager, Path(path))
             preview.position = (index, len(paths))
             preview.authorize = self.authorize

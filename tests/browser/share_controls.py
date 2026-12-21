@@ -21,6 +21,7 @@ def check(page):
     )
     nested = root / "资料" / "资料" / "shared.txt"
     nested.write_text("nested sample")
+    (nested.parent / ".private").write_text("hidden")
 
     def click(name):
         dialog.get_by_role("button", name=name, exact=True).click()
@@ -59,6 +60,7 @@ def check(page):
     field = dialog.get_by_label("Access code", exact=True)
     expect(field).to_be_visible()
     expect(field).not_to_have_value("")
+    expect(dialog.locator("input.sd-access-code")).to_be_visible()
     code = field.input_value()
     assert code
     for width in (1440, 390, 320):
@@ -69,6 +71,10 @@ def check(page):
     if chromium:
         expect(page.get_by_text("Share link copied.", exact=True)).to_be_visible()
         assert page.evaluate("navigator.clipboard.readText()") == url
+        expect(dialog.locator(".sd-share-record .sd-access-code")).to_have_text(code)
+        dialog.locator(".sd-share-record button[aria-label='Copy access code']").click()
+        expect(page.get_by_text("Access code copied.", exact=True)).to_be_visible()
+        assert page.evaluate("navigator.clipboard.readText()") == code
         click("Copy")
         expect(
             page.get_by_text("Share link copied to clipboard.", exact=True)
@@ -80,6 +86,7 @@ def check(page):
     access = guest.get_by_label("Access code", exact=True)
     expect(access).to_be_visible()
     assert "browser-admin@example.com" not in guest.content()
+    expect(guest.locator("input.sd-access-code")).to_be_visible()
     access.fill("wrong-code")
     access.press("Enter")
     expect(guest.get_by_text("Invalid access code", exact=True)).to_be_visible()
@@ -104,6 +111,14 @@ def check(page):
     page.locator(".sd-sidebar").get_by_text("Share history", exact=True).click()
     expect(dialog.get_by_text("Opens: 1 / 1", exact=True)).to_be_visible()
     fit(320, "history")
+    click("Clear invalid links")
+    page.get_by_role("button", name="Cancel", exact=True).click()
+    expect(link).to_have_count(1)
+    click("Clear invalid links")
+    page.get_by_role("button", name="Confirm", exact=True).click()
+    expect(dialog.get_by_text("No share links found.")).to_be_visible()
+    click("Clear invalid links")
+    expect(page.get_by_text("No invalid links found.")).to_be_visible()
     click("Close")
     print("access, one time, anonymous, mobile", flush=True)
 
@@ -148,6 +163,7 @@ def check(page):
     expect(
         guest.locator(".q-dialog").get_by_text("Archive", exact=True)
     ).to_be_visible()
+    expect(guest.locator(".q-dialog")).not_to_contain_text(".private")
     guest.locator(".q-dialog").get_by_text("shared.txt", exact=True).click()
     with guest.expect_download() as file:
         guest.get_by_role("button", name="Confirm", exact=True).click()

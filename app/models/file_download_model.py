@@ -121,6 +121,9 @@ class FileDownloadInfo(SQLModel, table=True):
             self.type == FileType.DIR
             and kind == FileType.FILE
             and Path(path).is_relative_to(self.path)
+            and not any(
+                part.startswith(".") for part in Path(path).relative_to(self.path).parts
+            )
         )
 
     @property

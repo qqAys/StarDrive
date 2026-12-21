@@ -1,5 +1,6 @@
 import asyncio
 import os
+import re
 import shutil
 import stat
 import uuid
@@ -22,6 +23,10 @@ from app.storage.base import (
     StoragePermissionError,
     StorageError,
 )
+
+
+# Atomic upload files are private to the writer, even when dotfiles are enabled.
+_UPLOAD_TEMP = re.compile(r"\.stardrive-upload-[0-9a-f]{32}\.tmp", re.IGNORECASE)
 
 
 class PathStat(NamedTuple):
@@ -130,6 +135,11 @@ class LocalStorage(StorageBackend):
                 ).format(remote_path=remote_path)
             )
 
+        if any(
+            _UPLOAD_TEMP.fullmatch(part)
+            for part in full_resolved_path.relative_to(self.root_path).parts
+        ):
+            raise StoragePermissionError("Reserved upload path")
         return full_resolved_path
 
     def exists(self, remote_path: str) -> bool:
@@ -281,9 +291,7 @@ class LocalStorage(StorageBackend):
 
     def list_files(self, remote_path: str) -> list[FileMetadata | DirMetadata]:
         """
-        List all non-hidden files and directories in the specified directory.
-
-        Returns metadata for each entry, excluding those starting with a dot.
+        List user files and directories, excluding temporary uploads.
         """
         return list(self.iter_directory(remote_path, count_children=True))
 
@@ -311,7 +319,7 @@ class LocalStorage(StorageBackend):
                     if entry.is_symlink():
                         continue
                     entry_path = Path(entry.path)
-                    if entry_path.name.startswith("."):
+                    if _UPLOAD_TEMP.fullmatch(entry_path.name):
                         continue
                     entry_remote_path = entry_path.relative_to(
                         self.root_path
@@ -503,7 +511,7 @@ class LocalStorage(StorageBackend):
         """
         Asynchronously compute the total size (in bytes) of a directory and its contents.
 
-        Hidden files and directories are excluded. Permission errors are silently ignored.
+        Exclude temporary uploads and symbolic links. Permission errors are silently ignored.
         """
         full_path = self._get_full_path(remote_path)
         if not full_path.exists():
@@ -522,7 +530,7 @@ class LocalStorage(StorageBackend):
             try:
                 with os.scandir(path) as children:
                     for entry in children:
-                        if entry.name.startswith(".") or entry.is_symlink():
+                        if _UPLOAD_TEMP.fullmatch(entry.name) or entry.is_symlink():
                             continue
                         try:
                             if entry.is_file(follow_symlinks=False):
@@ -553,7 +561,7 @@ class LocalStorage(StorageBackend):
         """
         Perform a breadth-first search (BFS) for files/directories matching the query.
 
-        Hidden entries are skipped. Search respects depth and result limits.
+        Temporary uploads are skipped. Search respects depth and result limits.
         """
         queue = deque([(start_path, 0)])
         results_count = 0
@@ -570,7 +578,7 @@ class LocalStorage(StorageBackend):
                         if child.is_symlink():
                             continue
                         entry = Path(child.path)
-                        if entry.name.startswith("."):
+                        if _UPLOAD_TEMP.fullmatch(entry.name):
                             continue
 
                         name = entry.name if match_case else entry.name.lower()

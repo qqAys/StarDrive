@@ -93,6 +93,13 @@ def check(p):
     p.locator(".q-table__middle").evaluate("e=>e.scrollTop=0")
     p.mouse.move(10, 10)
     snapshot("grid")
+    p.locator("tbody").get_by_text("original.txt").dblclick()
+    expect(p.locator(".sd-preview-name")).to_have_text("original.txt")
+    p.keyboard.press("ArrowUp")
+    expect(p.locator(".sd-preview-name")).to_have_text("Proposal.pdf")
+    expect(p.locator("tbody tr[aria-selected=true]")).to_contain_text("Proposal.pdf")
+    p.keyboard.press("Escape")
+    expect(p.locator("tbody tr:focus")).to_contain_text("Proposal.pdf")
     p.locator(".sd-entry").first.click()
     p.keyboard.press("ArrowRight")
     expect(p.locator("tbody tr").nth(1)).to_have_attribute("aria-selected", "true")
@@ -140,6 +147,60 @@ def check(p):
     expect(queue).to_contain_text("Saved 1")
     assert (root / "interrupted.txt").read_bytes() == b"recovered"
     snapshot("recovered")
+    queue.get_by_role("button", name="Done", exact=True).click()
+    button("Upload").click()
+    toggle = queue.get_by_text("Ignore hidden files and folders", exact=True)
+    folder = out / "settings"
+    (folder / ".config").mkdir(parents=True)
+    (folder / ".config" / "nested.txt").write_text("nested")
+    (folder / "public.txt").write_text("public")
+    queue.locator("input[webkitdirectory]").set_input_files(folder)
+    queue.locator("input:not([webkitdirectory])").first.set_input_files(
+        {"name": ".env", "mimeType": "text/plain", "buffer": b"sample"}
+    )
+    expect(queue).to_contain_text("Items · 1")
+    expect(queue).to_contain_text("Hidden or duplicate items skipped · 2")
+    toggle.click()
+    expect(queue).to_contain_text("Items · 3")
+    toggle.click()
+    expect(queue).to_contain_text("Items · 1")
+    toggle.click()
+    snapshot("include-hidden")
+    button("Start upload").click()
+    expect(queue).to_contain_text("Saved 3")
+    assert (root / "settings/.config/nested.txt").read_text() == "nested"
+    assert (root / ".env").read_bytes() == b"sample"
+    queue.get_by_role("button", name="Done", exact=True).click()
+    expect(p.locator("tbody").get_by_text(".env", exact=True)).to_be_visible()
+    button("Upload").click()
+    expect(queue.locator(".q-toggle")).to_have_attribute("aria-checked", "true")
+    # Exercise Chromium's directory entry API with an actual dropped directory.
+    dropped = out / "dropped"
+    (dropped / ".private").mkdir(parents=True)
+    (dropped / ".private" / "file.txt").write_text("nested")
+    (dropped / "visible.txt").write_text("visible")
+    queue.locator(".sd-upload-drop").hover()
+    area = queue.locator(".sd-upload-drop").bounding_box()
+    cdp = p.context.new_cdp_session(p)
+    for event in ("dragEnter", "dragOver", "drop"):
+        cdp.send(
+            "Input.dispatchDragEvent",
+            dict(
+                type=event,
+                x=area["x"] + area["width"] / 2,
+                y=area["y"] + area["height"] / 2,
+                data=dict(items=[], files=[str(dropped)], dragOperationsMask=1),
+            ),
+        )
+    expect(queue).to_contain_text("Items · 1")
+    expect(queue).to_contain_text("Hidden or duplicate items skipped · 1")
+    toggle.click()
+    expect(queue).to_contain_text("Items · 2")
+    toggle.click()
+    button("Start upload").click()
+    expect(queue).to_contain_text("Saved 1")
+    assert (root / "dropped/visible.txt").read_text() == "visible"
+    assert not (root / "dropped/.private").exists()
 
 
 run(check)

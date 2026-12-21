@@ -127,15 +127,13 @@ class ObjectStorage(StorageBackend):
                 child_prefix = getattr(child_prefix, "prefix", child_prefix)
                 self._validate_child(prefix, child_prefix.rstrip("/"))
                 path = self._relative(child_prefix)
-                if path and not PurePosixPath(path).name.startswith("."):
+                if path:
                     yield self._directory_metadata(child_prefix)
             for item in result.contents or []:
                 if item.key == prefix or item.key.endswith("/"):
                     continue
                 self._validate_child(prefix, item.key)
-                metadata = self._metadata_for_object(item)
-                if not metadata.name.startswith("."):
-                    yield metadata
+                yield self._metadata_for_object(item)
 
     @staticmethod
     def _validate_child(prefix, key):
@@ -236,7 +234,7 @@ class ObjectStorage(StorageBackend):
             for item in result.contents or []:
                 relative = self._relative(item.key)
                 if not relative or any(
-                    part.startswith(".") for part in PurePosixPath(relative).parts
+                    part in {".", ".."} for part in relative.split("/")
                 ):
                     continue
                 path = PurePosixPath(relative)

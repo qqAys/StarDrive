@@ -19,6 +19,18 @@ def check(p):
         return p.get_by_role("button", name=name, exact=True)
 
     cmd = p.locator(".sd-command-list")
+    original = p.viewport_size
+    p.set_viewport_size(dict(width=2560, height=1080))
+    p.wait_for_function(
+        """() => {
+        const [nav, main, footer] = ['.sd-nav', '.sd-workspace', '.sd-footer > .nicegui-row']
+            .map(s => document.querySelector(s).getBoundingClientRect());
+        return main.width < innerWidth && [nav, footer].every(
+            r => Math.abs(r.left-main.left)<1 && Math.abs(r.right-main.right)<1);
+    }"""
+    )
+    snap("wide")
+    p.set_viewport_size(original)
     snap("start")
     sidebar = p.locator(".sd-sidebar")
     quota = sidebar.locator("section")
@@ -38,6 +50,7 @@ def check(p):
     expect(branch("资料/资料").locator("[aria-current]")).to_be_visible()
     expect(p.locator(".sd-path")).to_contain_text("资料")
     assert quota.bounding_box() == bottom
+    expect(sidebar).not_to_contain_text("Recent folders")
     snap("tree")
     p.reload()
     expect(branch("资料/资料").locator("[aria-current]")).to_be_visible()
@@ -67,21 +80,36 @@ def check(p):
     expect(p.locator(".q-dialog")).to_contain_text("original-admin")
     expect(p.locator(".sd-preview-bar")).to_contain_text("original.txt")
     snap("preview")
-    field = p.get_by_label("Find in preview", exact=True)
+    field = p.get_by_role("textbox", name="Find in preview", exact=True)
+    expect(field).not_to_be_visible()
+    bar = p.locator(".sd-preview-bar")
+    expect(bar.locator("i").filter(has_text="fullscreen")).to_have_count(0)
+    button("Wrap lines").click()
+    expect(button("Wrap lines")).to_have_attribute("aria-pressed", "true")
+    button("Find in preview").click()
+    expect(field).to_be_focused()
     field.press("ArrowDown")
     expect(field).to_be_focused()
     expect(p.locator(".sd-preview-name")).to_have_text("original.txt")
+    expect(row("original.txt")).to_have_attribute("aria-selected", "true")
     button("Previous file").click()
     expect(p.locator(".sd-preview-bar")).to_contain_text("Notes.md")
+    expect(row("Notes.md")).to_have_attribute("aria-selected", "true")
+    expect(row("original.txt")).to_have_attribute("aria-selected", "false")
     button("Next file").click()
     expect(p.locator(".sd-preview-bar")).to_contain_text("original.txt")
     expect(p.locator(".sd-preview-bar")).to_have_count(1)
     p.keyboard.press("ArrowUp")
     expect(p.locator(".sd-preview-name")).to_have_text("Notes.md")
+    expect(row("Notes.md")).to_have_attribute("aria-selected", "true")
+    expect(p.locator("tbody tr:focus")).to_have_count(0)
     p.keyboard.press("ArrowDown")
     expect(p.locator(".sd-preview-name")).to_have_text("original.txt")
+    expect(row("original.txt")).to_have_attribute("aria-selected", "true")
     p.keyboard.press("ArrowUp")
     expect(p.locator(".sd-preview-name")).to_have_text("Notes.md")
+    expect(row("Notes.md")).to_have_attribute("aria-selected", "true")
+    expect(p.locator("tbody tr:focus")).to_have_count(0)
     p.keyboard.press("Escape")
     expect(p.locator(".q-dialog")).to_have_count(0)
     expect(p.locator("tbody tr:focus .sd-entry")).to_contain_text("Notes.md")

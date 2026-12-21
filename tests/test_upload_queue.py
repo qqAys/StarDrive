@@ -199,10 +199,35 @@ def test_large_file_check_is_read_only_and_write_rechecks(queue):
     assert (queue.root / "a").read_bytes() == b"old"
 
 
-def test_local_quota_scan_excludes_hidden_entries(queue):
-    (queue.root / ".hidden").mkdir()
-    (queue.root / ".hidden/temp").write_bytes(b"untracked")
-    (queue.root / ".staging").write_bytes(b"partial")
+def test_hidden_upload_requires_opt_in_and_counts_against_quota(queue):
+    headers = {"X-Upload-Include-Hidden": "1"}
+    path = ".config/.env"
+    assert queue.put(path, b"1234").status_code == 400
+    assert queue.put(path, b"1234", check=True, **headers).is_success
+    assert not list(queue.root.iterdir())
+    assert queue.put(path, b"1234", **headers).is_success
+    assert queue.put(path, b"more", **headers).json()["error"] == "exists"
+    assert queue.put(".empty", **headers, **{"X-Upload-Directory": "1"}).is_success
+    assert (queue.root / ".empty").is_dir()
+    manager = queue.destination.manager
+    assert {entry.name for entry in manager.list_files("目标")} == {".config", ".empty"}
+    assert [
+        entry.name for entry in asyncio.run(manager.search(".env", "目标", 0, 10))
+    ] == [".env"]
+    assert queue.put("visible", b"12345").status_code == 413
+    assert queue.put("visible", b"1234").is_success
+    assert queue.put(".extra", b"1", **headers).status_code == 413
+    for invalid in (".", "..", "a/../b", ".x/./b", "/.x", ".x//b", ".x/.. "):
+        assert queue.put(invalid, **headers).status_code == 400
+
+
+def test_local_upload_staging_remains_private_and_outside_quota(queue):
+    reserved = ".stardrive-upload-" + "a" * 32 + ".tmp"
+    (queue.root / reserved).write_bytes(b"partial")
+    assert not queue.destination.manager.list_files("目标")
+    assert (
+        queue.put(reserved, b"x", **{"X-Upload-Include-Hidden": "1"}).status_code == 403
+    )
     assert queue.put("a/b", b"12345678").is_success
     assert queue.put("c", b"x").status_code == 413
 
@@ -230,10 +255,14 @@ def test_oss_upload_uses_user_prefix_and_directory_markers(queue):
     manager.register_backend(backend.name, backend)
     manager.set_current_backend(backend.name)
     queue.user.quota_bytes = 0
+    assert queue.put(
+        "资料/.config/.env", b"hidden", **{"X-Upload-Include-Hidden": "1"}
+    ).is_success
     assert queue.put("资料/测试.txt", b"data").is_success
     assert queue.put("资料/空", **{"X-Upload-Directory": "1"}).is_success
     assert queue.put("资料/空", b"conflict").status_code == 409
     assert objects == {
+        "synthetic/users/one/目标/资料/.config/.env": b"hidden",
         "synthetic/users/one/目标/资料/测试.txt": b"data",
         "synthetic/users/one/目标/资料/空/": b"",
     }

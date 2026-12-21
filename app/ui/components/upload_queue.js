@@ -1,7 +1,6 @@
 // Keep File objects in the browser. Only a single file is in flight at a time.
 async function readEntry(entry, prefix, append, stopped) {
   const path = prefix + entry.name;
-  if (entry.name.startsWith(".")) return append(path, null);
   if (entry.isFile) {
     const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
     append(path, file);
@@ -63,6 +62,7 @@ export default {
             <q-icon name="cloud_upload" size="42px" color="primary" />
             <b>{{ labels.drop }}</b>
           </template>
+          <q-toggle v-model="ignoreHidden" dense :disable="started" :label="labels.ignoreHidden" />
           <div class="sd-upload-buttons">
             <q-btn outline no-caps color="primary" icon="note_add" :label="labels.files" @click="$refs.files.click()" />
             <q-btn v-if="folderSupported" outline no-caps color="primary" icon="drive_folder_upload"
@@ -106,14 +106,14 @@ export default {
             </div>
           </q-virtual-scroll>
         </template>
-        <footer v-if="busy || items.length" class="sd-upload-buttons">
+        <footer v-if="busy || candidates.length" class="sd-upload-buttons">
           <q-btn v-if="busy" outline no-caps color="negative" icon="stop" :label="labels.stop" @click="confirmation = 'stop'" />
           <template v-else>
             <q-btn flat no-caps :label="labels.clear" @click="clear" />
             <q-btn v-if="counts.exists" outline no-caps color="negative" :label="labels.replace" @click="confirmation = 'replace'" />
             <q-btn v-if="counts.queued || counts.failed || counts.cancelled" unelevated no-caps color="primary"
                    icon="upload" :label="counts.queued ? labels.start : labels.retry" @click="run(false)" />
-            <q-btn v-else color="primary" no-caps :label="labels.done" @click="close" />
+            <q-btn v-else-if="items.length" color="primary" no-caps :label="labels.done" @click="close" />
           </template>
         </footer>
         <q-dialog :model-value="!!confirmation" @hide="confirmation = null">
@@ -131,13 +131,18 @@ export default {
   `,
   data() {
     return {
-      minimized: false, commitToken: "", visible: false, directory: ".", destination: "", items: [], ignored: 0, warning: "",
+      minimized: false, commitToken: "", visible: false, directory: ".", destination: "",
+      candidates: [], duplicates: 0, ignoreHidden: true, warning: "",
       reading: false, running: false, stopped: false, started: false,
       confirmation: null, active: null, xhr: null, loaded: 0, direct: false, partRequests: new Set(),
       folderSupported: "webkitdirectory" in document.createElement("input"),
     };
   },
   computed: {
+    items() {
+      return this.ignoreHidden ? this.candidates.filter(item => !item.hidden) : this.candidates;
+    },
+    ignored() { return this.duplicates + this.candidates.length - this.items.length; },
     transferStatus() {
       if (this.reading) return this.labels.reading;
       if (this.active) return this.labels[this.active.state];
@@ -185,6 +190,7 @@ export default {
     restore() { this.minimized=false; this.visible=true; },
     hidden() {
       if (!this.visible && !this.minimized && !this.busy) {
+        this.clear();
         this.$emit("closed",this.destination);
         this.destination="";
       }
@@ -197,12 +203,13 @@ export default {
       this.direct = direct;
       this.directory = directory;
       this.destination = key;
+      this.ignoreHidden = true;
       this.clear();
       this.visible = true;
     },
     clear() {
-      this.items = [];
-      this.ignored = 0;
+      this.candidates = [];
+      this.duplicates = 0;
       this.started = false;
       this.warning = "";
     },
@@ -211,19 +218,20 @@ export default {
       this.visible = false;
     },
     remove(index) {
-      this.items.splice(index, 1);
-      if (!this.items.length) this.clear();
+      this.candidates.splice(this.candidates.indexOf(this.items[index]), 1);
+      if (!this.candidates.length) this.clear();
     },
     collector() {
-      const paths = new Set(this.items.map(item => item.path));
+      const paths = new Set(this.candidates.map(item => item.path));
       this.warning = "";
       return (path, file) => {
-        if (paths.has(path) || path.split("/").some(part => part.startsWith("."))) {
-          this.ignored++;
+        if (paths.has(path)) {
+          this.duplicates++;
           return;
         }
         paths.add(path);
-        this.items.push({ path, file, state: "queued", error: "" });
+        const hidden = path.split("/").some(part => part.startsWith("."));
+        this.candidates.push({ path, file, hidden, state: "queued", error: "" });
       };
     },
     choose(event, folder) {
@@ -385,6 +393,7 @@ export default {
         if (token) xhr.setRequestHeader("X-Upload-Token", token);
         xhr.setRequestHeader("X-Upload-Path", encodeURIComponent(item.path));
         xhr.setRequestHeader("X-Upload-Size", String(item.file?.size || 0));
+        if (item.hidden && !this.ignoreHidden) xhr.setRequestHeader("X-Upload-Include-Hidden", "1");
         if (!item.file) xhr.setRequestHeader("X-Upload-Directory", "1");
         if (overwrite) xhr.setRequestHeader("X-Upload-Overwrite", "1");
         if (!action) {

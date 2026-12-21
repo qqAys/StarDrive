@@ -8,17 +8,19 @@ class PreviewKeys(ui.keyboard, component="preview_keys.js"):
     """Forward only preview keys with a removable document listener."""
 
 
-def preview_bar(dialog, name, index, count, *, image, retry=False):
+def preview_button(icon, title, on_click=None):
+    button = ui.button(icon=icon, on_click=on_click).props("flat round")
+    button.props["aria-label"] = title
+    button.tooltip(title)
+    return button
+
+
+def preview_bar(dialog, name, index=0, count=0, *, retry=False, tools=None):
     with ui.row().classes("sd-preview-bar w-full items-center"):
         ui.label(name).classes("sd-preview-name").props("dir=auto").tooltip(name)
 
         def control(icon, title, action):
-            button = ui.button(icon=icon, on_click=lambda: dialog.submit(action)).props(
-                "flat round"
-            )
-            button.props["aria-label"] = title
-            button.tooltip(title)
-            return button
+            return preview_button(icon, title, lambda: dialog.submit(action))
 
         if count > 1:
             control("chevron_left", _("Previous file"), "previous").set_enabled(
@@ -28,24 +30,12 @@ def preview_bar(dialog, name, index, count, *, image, retry=False):
             control("chevron_right", _("Next file"), "next").set_enabled(
                 index < count - 1
             )
-        ui.space()
+        ui.space().classes("sd-preview-spacer")
         if retry:
             control("refresh", _("Retry"), "retry")
-        control("download", _("Download"), "download")
-        control("share", _("Share"), "share")
-        if not image:
-            full = ui.button(icon="fullscreen").props("flat round")
-            full.props["aria-label"] = _("Toggle fullscreen")
-            full.on(
-                "click",
-                lambda: ui.notify(
-                    _("Fullscreen is unavailable or was denied"), type="warning"
-                ),
-                js_handler="""async e=>{
-                    try {
-                        if(document.fullscreenElement)await document.exitFullscreen();
-                        else await e.currentTarget.closest('.sd-preview').requestFullscreen();
-                    } catch {emit();}
-                }""",
-            )
+        if tools:
+            tools()
+        if count:
+            control("download", _("Download"), "download")
+            control("share", _("Share"), "share")
         control("close", _("Close"), None)

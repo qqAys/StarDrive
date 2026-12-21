@@ -33,7 +33,7 @@ from app.ui.components.preview_assets import (
     TEXT_LAYOUT_WATCH_JS,
     TEXT_LINE_LAYOUT_JS,
 )
-from app.ui.components.preview_shell import PreviewKeys, preview_bar
+from app.ui.components.preview_shell import PreviewKeys, preview_bar, preview_button
 from app.ui.theme import theme
 
 
@@ -352,8 +352,6 @@ class MediaDialog(Dialog):
         if not e.action.keydown:
             return
 
-        if e.key.escape and getattr(self, "image_fullscreen_active", False):
-            return  # The browser consumes Escape to leave fullscreen.
         if e.key.escape:
             self.dialog.close()
         elif self.position:
@@ -409,7 +407,6 @@ class MediaDialog(Dialog):
                         self.dialog,
                         Path(self.remote_path).name,
                         *self.position,
-                        image=False,
                     )
                     ui.label(_("Could not load preview.")).props("role=alert")
                     ui.button(_("Retry"), on_click=lambda: self.dialog.submit("retry"))
@@ -429,12 +426,11 @@ class MediaDialog(Dialog):
                 .classes("sd-preview w-[1200px] max-w-[90vw]")
                 .props(f"data-preview-id={self.dialog.id}"),
             ):
-                if self.position:
+                if self.position and self.media_type != MediaType.TEXT:
                     preview_bar(
                         self.dialog,
                         Path(self.remote_path).name,
                         *self.position,
-                        image=self.media_type == MediaType.IMAGE,
                         retry=self.media_type
                         in (
                             MediaType.PDF,
@@ -456,16 +452,7 @@ class MediaDialog(Dialog):
                 elif self.media_type == MediaType.CSV:
                     self._render_csv()
                 elif self.media_type == MediaType.TEXT:
-                    with (
-                        ui.column()
-                        .classes("w-full gap-0")
-                        .on(
-                            "keydown",
-                            lambda: self.dialog.submit(None),
-                            js_handler="event => { if (event.key === 'Escape' && event.target.tagName !== 'INPUT') emit(); }",
-                        )
-                    ):
-                        self._render_text()
+                    self._render_text()
                 elif self.media_type == MediaType.OFFICE:
                     await self._render_office()
                 else:
@@ -481,13 +468,6 @@ class MediaDialog(Dialog):
                 ui.run_javascript(
                     f"document.getElementById({json.dumps(preview_id)})?._disposeTextLayout?.();"
                 )
-            container = getattr(self, "image_fullscreen_container", None)
-            if container is not None and container.client.has_socket_connection:
-                ui.run_javascript(
-                    f"if (document.fullscreenElement?.id === 'c{container.id}') "
-                    "document.exitFullscreen().catch(() => {});"
-                )
-            self.image_fullscreen_active = False
 
     def _render_header(self, title: str):
         if self.position:
@@ -498,44 +478,43 @@ class MediaDialog(Dialog):
                 f'flat dense aria-label="{_("Close")}"'
             )
 
-    def _render_text_header(
-        self, title: str, preview_id: str, *, numbered: bool = True
-    ):
-        async def toggle_wrap(event):
-            await ui.run_javascript(
-                (
-                    "document.getElementById("
-                    f"{json.dumps(preview_id)}"
-                    ")?.classList.toggle('stardrive-code-preview-wrap', "
-                    f"{json.dumps(bool(event.value))}"
-                    ");"
-                    f"({TEXT_LINE_LAYOUT_JS})(document.getElementById({json.dumps(preview_id)}));"
-                    f"document.getElementById({json.dumps(preview_id)})?._refreshTextFind?.();"
-                )
+    def _render_text_header(self, preview_id: str):
+        def tools():
+            wrap = preview_button("wrap_text", _("Wrap lines")).props(
+                "aria-pressed=false"
+            )
+            wrap.on(
+                "click",
+                js_handler=f"""event => {{
+                    const root = document.getElementById({json.dumps(preview_id)});
+                    const active = root.classList.toggle('stardrive-code-preview-wrap');
+                    event.currentTarget.setAttribute('aria-pressed', String(active));
+                    if (root._refreshTextFind) root._refreshTextFind();
+                    else ({TEXT_LINE_LAYOUT_JS})(root);
+                }}""",
+            )
+            find = preview_button("search", _("Find in preview")).props(
+                "aria-expanded=false"
+            )
+            find.on(
+                "click",
+                js_handler="""event => {
+                    const button = event.currentTarget;
+                    const panel = button.closest('.sd-preview').querySelector('.sd-preview-find');
+                    const input = panel.querySelector('input');
+                    const open = !panel.classList.toggle('hidden');
+                    button.setAttribute('aria-expanded', String(open));
+                    if (open) input.focus();
+                    else {
+                        input.value = '';
+                        input.dispatchEvent(new Event('input', {bubbles:true}));
+                    }
+                }""",
             )
 
-        async def toggle_line_numbers(event):
-            await ui.run_javascript(
-                f"document.getElementById({json.dumps(preview_id)})"
-                f"?.classList.toggle('stardrive-code-preview-numbered', {json.dumps(bool(event.value))});"
-                f"({TEXT_LINE_LAYOUT_JS})(document.getElementById({json.dumps(preview_id)}));"
-                f"document.getElementById({json.dumps(preview_id)})?._refreshTextFind?.();"
-            )
-
-        with ui.row().classes("w-full items-center justify-between gap-3 px-4 py-2"):
-            if not self.position:
-                ui.label(title).classes("font-bold break-all min-w-0")
-            with ui.row().classes("items-center gap-2"):
-                ui.switch(
-                    _("Line numbers"), value=numbered, on_change=toggle_line_numbers
-                ).props("dense").set_enabled(numbered)
-                ui.switch(_("Wrap lines"), value=False, on_change=toggle_wrap).props(
-                    "dense"
-                )
-                if not self.position:
-                    ui.button(
-                        icon="close", on_click=lambda: self.dialog.submit(None)
-                    ).props("flat dense")
+        preview_bar(
+            self.dialog, Path(self.media_path).name, *(self.position or ()), tools=tools
+        )
 
     def _render_text_find(self, preview_id: str):
         messages = json.dumps(
@@ -545,11 +524,18 @@ class MediaDialog(Dialog):
                 "count": _("{current} of {total} matches"),
             }
         )
-        with ui.row().classes("w-full items-center gap-2 px-4 flex-wrap"):
+        with ui.row().classes(
+            "sd-preview-find hidden w-full items-center gap-2 px-4 py-2"
+        ):
             field = (
                 ui.input(_("Find in preview"))
                 .props("dense outlined maxlength=1000")
                 .classes("min-w-0 flex-1")
+            )
+            field.tooltip(
+                _(
+                    "Find searches only the loaded preview; matching is literal and case-sensitive (up to 1,000 characters)."
+                )
             )
             status = (
                 ui.label(_("Enter text to find."))
@@ -579,14 +565,9 @@ class MediaDialog(Dialog):
                 ("arrow_upward", _("Previous match"), -1),
                 ("arrow_downward", _("Next match"), 1),
             ]:
-                ui.button(icon=icon).props(f'flat dense aria-label="{title}"').on(
+                preview_button(icon, title).on(
                     "click", js_handler="() => {" + script(direction) + "}"
                 )
-        ui.label(
-            _(
-                "Find searches only the loaded preview; matching is literal and case-sensitive (up to 1,000 characters)."
-            )
-        ).classes("text-xs px-4 pb-2")
 
     def _set_image_zoom(self, step: int):
         # Scale the layout box, rather than a transform: every edge stays scrollable.
@@ -598,64 +579,7 @@ class MediaDialog(Dialog):
         self.image_zoom_in.set_enabled(self.image_zoom_step < 6)
         self.image_zoom_reset.set_enabled(self.image_zoom_step > 0)
 
-    def _image_fullscreen_changed(self, event):
-        self.image_fullscreen_active = bool(event.args)
-        active = self.image_fullscreen_active
-        self.image_fullscreen_button.props(
-            f'icon={"fullscreen_exit" if active else "fullscreen"} '
-            f'aria-label="{_("Exit fullscreen") if active else _("Enter fullscreen")}" '
-            f"aria-pressed={str(active).lower()}"
-        )
-
     def _render_image(self):
-        self.image_fullscreen_active = False
-        self.image_fullscreen_container = ui.column().classes(
-            "w-full gap-0 stardrive-image-fullscreen"
-        )
-        # NiceGUI provides layout/buttons; actual fullscreen needs a browser user
-        # gesture. Element-local events disappear with the dialog's content;
-        # there are no document listeners to accumulate across opens/clients.
-        ui.html(
-            """<style>
-            .stardrive-image-fullscreen:fullscreen {
-                width: 100vw; height: 100dvh; background: var(--q-dark, #1d1d1d);
-                color: white; overflow: auto;
-            }
-            .stardrive-image-fullscreen:fullscreen .stardrive-image-viewport {
-                flex: 1 1 0%; height: auto !important; min-height: 0;
-            }
-            .stardrive-image-fullscreen:fullscreen > .q-card__section {
-                display: none;
-            }
-        </style>""",
-            sanitize=False,
-        )
-        self.image_fullscreen_container.on(
-            "fullscreenchange",
-            self._image_fullscreen_changed,
-            js_handler="(event) => emit(document.fullscreenElement === event.currentTarget)",
-        )
-        # Keep Escape available on focused buttons (ui.keyboard intentionally
-        # ignores them so Space continues to activate the focused control).
-        self.image_fullscreen_container.on(
-            "keydown",
-            lambda: self.dialog.submit(None),
-            js_handler="""(event) => {
-                if (event.key !== 'Escape') return;
-                if (document.fullscreenElement === event.currentTarget) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    document.exitFullscreen().catch(() => {});
-                } else if (!document.fullscreenElement) {
-                    event.stopPropagation();
-                    emit();
-                }
-            }""",
-        )
-        with self.image_fullscreen_container:
-            self._render_image_content()
-
-    def _render_image_content(self):
         self._render_header(Path(self.media_path).name)
         self.image_zoom_step = 0
         with ui.row().classes("w-full items-center gap-2 px-4 flex-wrap"):
@@ -681,27 +605,6 @@ class MediaDialog(Dialog):
             self.image_zoom_reset = ui.button(
                 _("Fit to window"), on_click=lambda: self._set_image_zoom(0)
             ).props("flat dense")
-            self.image_fullscreen_button = ui.button(icon="fullscreen").props(
-                f'flat dense aria-label="{_("Enter fullscreen")}" aria-pressed=false'
-            )
-            target = f"c{self.image_fullscreen_container.id}"
-            self.image_fullscreen_button.on(
-                "click",
-                lambda: ui.notify(
-                    _("Fullscreen is unavailable or was denied"), type="warning"
-                ),
-                js_handler=f"""async () => {{
-                    const target = document.getElementById({json.dumps(target)});
-                    try {{
-                        if (document.fullscreenElement === target) {{
-                            await document.exitFullscreen();
-                        }} else {{
-                            if (!target?.requestFullscreen) throw new Error();
-                            await target.requestFullscreen();
-                        }}
-                    }} catch {{ emit(); }}
-                }}""",
-            )
         with (
             ui.element("div")
             .classes("w-full overflow-auto stardrive-image-viewport")
@@ -822,7 +725,7 @@ class MediaDialog(Dialog):
         self.text_preview_id = preview_id
         text, truncated = self.prepared_text or self._read_text_preview()
         # Bound added DOM nodes and serialized mirror bytes independently of the
-        # existing read limit. Large previews retain their original plain body.
+        # existing read limit. Large previews draw only visible line numbers.
         normalized = text.replace("\r\n", "\n").replace("\r", "\n")
         line_count = normalized.count("\n") + 1
         line_mirror = ""
@@ -833,14 +736,7 @@ class MediaDialog(Dialog):
             )
             if len(candidate.encode("utf-8")) <= MAX_LINE_NUMBER_MIRROR_BYTES:
                 line_mirror = candidate
-        numbered = bool(line_mirror)
-        self._render_text_header(
-            Path(self.media_path).name, preview_id, numbered=numbered
-        )
-        if not numbered:
-            ui.label(_("Line numbers are unavailable for this large preview.")).classes(
-                "text-xs text-orange-600 px-4 pb-2"
-            )
+        self._render_text_header(preview_id)
         self._render_text_find(preview_id)
         self._render_text_limit_notice(truncated)
         should_highlight = should_highlight_text(self.media_path, text, truncated)
@@ -850,20 +746,20 @@ class MediaDialog(Dialog):
             ensure_code_preview_style()
         # Mirror only the layout; keep the original code intact for copying and highlighting.
         number_width = len(str(line_count))
-        numbered_class = " stardrive-code-preview-numbered" if numbered else ""
+        virtual = "" if line_mirror else f' data-virtual-lines="{line_count}"'
         escaped = html.escape(text)
         language = detect_highlight_language(self.media_path)
         code_class = f"language-{language}" if language else ""
         highlight_attr = ' data-stardrive-highlight="1"' if should_highlight else ""
         ui.html(
             (
-                f'<div id="{preview_id}" class="stardrive-code-preview{numbered_class} w-full h-[75vh] overflow-auto" style="--line-number-width: {number_width}ch">'
+                f'<div id="{preview_id}" class="stardrive-code-preview stardrive-code-preview-numbered w-full h-[75vh] overflow-auto"{virtual} style="--line-number-width: {number_width}ch">'
                 f'<pre><code class="{code_class}"{highlight_attr}>{escaped}</code>'
                 f'<span class="stardrive-text-lines" aria-hidden="true">{line_mirror}</span></pre>'
                 "</div>"
             ),
             sanitize=False,
-        ).classes("w-full").on(
+        ).classes("sd-preview-source w-full").on(
             "copy",
             js_handler="""event => {
                 const selection = window.getSelection();

@@ -35,34 +35,9 @@ def test_image_preview_controls_event_dispatch(monkeypatch):
             images = [e for e in dialog.descendants() if isinstance(e, ui.image)]
             assert len(images) == 1
             assert images[0].source == "/synthetic/sample/unavailable.png"
-            # Fullscreen state is reported by the element's browser event.
-            from types import SimpleNamespace
-
-            container = preview.image_fullscreen_container
-            listeners = [
-                listener
-                for listener in container._event_listeners.values()
-                if listener.type == "fullscreenchange"
-            ]
-            assert len(listeners) == 1
-            container._handle_event({"listener_id": listeners[0].id, "args": True})
-            assert preview.image_fullscreen_active
-            assert preview.image_fullscreen_button._props["icon"] == "fullscreen_exit"
-            preview.handle_key(
-                SimpleNamespace(
-                    action=SimpleNamespace(keydown=True),
-                    key=SimpleNamespace(escape=True, space=False),
-                )
+            assert all(
+                e._props.get("icon") != "fullscreen" for e in dialog.descendants()
             )
-            assert preview.keyboard.active
-            container._handle_event({"listener_id": listeners[0].id, "args": False})
-            assert not preview.image_fullscreen_active
-            assert preview.image_fullscreen_button._props["icon"] == "fullscreen"
-            # A denied browser request only emits this failure callback.
-            notices = []
-            monkeypatch.setattr(ui, "notify", lambda *a, **kw: notices.append(a))
-            click(preview.image_fullscreen_button)
-            assert len(notices) == 1
             assert preview.image_zoom_label.text == "100%"
             assert not preview.image_zoom_out.enabled
             assert not preview.image_zoom_reset.enabled

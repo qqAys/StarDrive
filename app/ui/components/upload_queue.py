@@ -34,6 +34,7 @@ class UploadQueue(ui.element, component="upload_queue.js"):
             "unsupported": _("Folder selection is unavailable in this browser."),
             "reading": _("Reading folder…"),
             "unreadable": _("Some items could not be read. Check the selection."),
+            "ignoreHidden": _("Ignore hidden files and folders"),
             "ignored": _("Hidden or duplicate items skipped"),
             "empty": _("No files found in this folder."),
             "count": _("Items"),

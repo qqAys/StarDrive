@@ -355,7 +355,7 @@ def test_text_line_numbers_preserve_body_and_preview_contract(monkeypatch):
                     switches = [
                         e for e in container.descendants() if isinstance(e, ui.switch)
                     ]
-                    assert [e.value for e in switches] == [True, False]
+                    assert not switches
                     assert not any(
                         "Preview is limited" in str(getattr(e, "text", ""))
                         for e in container.descendants()
@@ -377,8 +377,8 @@ def test_text_line_numbers_preserve_body_and_preview_contract(monkeypatch):
     asyncio.run(check())
 
 
-def test_text_read_limits_line_budget_and_switch_events(monkeypatch, tmp_path):
-    """Real reads, bounded mirror, registered switch callbacks and text reopening."""
+def test_text_read_limits_line_budget_and_header_events(monkeypatch, tmp_path):
+    """Real reads, bounded mirror, registered header callbacks and text reopening."""
     import asyncio
     from types import SimpleNamespace
 
@@ -399,12 +399,6 @@ def test_text_read_limits_line_budget_and_switch_events(monkeypatch, tmp_path):
         monkeypatch.setattr(
             "app.ui.components.media_preview.ensure_code_preview_style", lambda: None
         )
-        scripts = []
-
-        async def run_script(script):
-            scripts.append(script)
-
-        monkeypatch.setattr(ui, "run_javascript", run_script)
         with Client(ui.page("/text-budget")) as client:
             try:
                 manager = SimpleNamespace(
@@ -446,8 +440,9 @@ def test_text_read_limits_line_budget_and_switch_events(monkeypatch, tmp_path):
                     switches = [
                         e for e in container.descendants() if isinstance(e, ui.switch)
                     ]
-                    assert switches[0].enabled is numbered
-                    assert switches[0].value is numbered
+                    assert not switches
+                    assert ("data-virtual-lines=" in body) is not numbered
+                    assert "stardrive-code-preview-numbered" in body
                     assert (
                         any(
                             "Preview is limited" in str(getattr(e, "text", ""))
@@ -455,18 +450,15 @@ def test_text_read_limits_line_budget_and_switch_events(monkeypatch, tmp_path):
                         )
                         is truncated
                     )
-                    if numbered:
-                        switches[0].set_value(False)
-                        switches[1].set_value(True)
-                        await asyncio.sleep(0)
-                        await asyncio.sleep(0)
-                        assert any(
-                            "stardrive-code-preview-numbered', false" in js
-                            for js in scripts
-                        )
-                        assert any(
-                            "stardrive-code-preview-wrap', true" in js for js in scripts
-                        )
+                    wrap = next(
+                        e
+                        for e in container.descendants()
+                        if e.props.get("icon") == "wrap_text"
+                    )
+                    assert any(
+                        "stardrive-code-preview-wrap" in (event.js_handler or "")
+                        for event in wrap._event_listeners.values()
+                    )
                     container.delete()
 
                 # Both local and streaming readers retain exactly the byte limit.
@@ -494,9 +486,13 @@ def test_text_read_limits_line_budget_and_switch_events(monkeypatch, tmp_path):
                     switches = [
                         e for e in dialog.descendants() if isinstance(e, ui.switch)
                     ]
-                    assert [e.value for e in switches] == [True, False]
-                    switches[0].set_value(False)
-                    switches[1].set_value(True)
+                    assert not switches
+                    icons = {
+                        e.props.get("icon")
+                        for e in dialog.descendants()
+                        if isinstance(e, ui.button)
+                    }
+                    assert {"wrap_text", "search", "close"} <= icons
                     dialog.submit(None)
                     return None
 
