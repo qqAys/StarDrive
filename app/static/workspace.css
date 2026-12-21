@@ -214,7 +214,6 @@
 }
 .q-dialog__inner .sd-folder .q-btn { min-height: var(--sd-touch); }
 .q-dialog__inner .sd-folder .sd-branch { width: var(--sd-touch); }
-.sd-workspace:has(.sd-stage) { max-width: none; }
 .sd-stage .sd-files { flex: 1; min-width: 0; border: 0; }
 .sd-stage .sd-title { font-size: var(--sd-heading); }
 .sd-stage .sd-toolbar-line:first-child { flex-wrap: nowrap; }

@@ -19,6 +19,18 @@ def check(p):
         return p.get_by_role("button", name=name, exact=True)
 
     cmd = p.locator(".sd-command-list")
+    original = p.viewport_size
+    p.set_viewport_size(dict(width=2560, height=1080))
+    p.wait_for_function(
+        """() => {
+        const [nav, main, footer] = ['.sd-nav', '.sd-workspace', '.sd-footer > .nicegui-row']
+            .map(s => document.querySelector(s).getBoundingClientRect());
+        return main.width < innerWidth && [nav, footer].every(
+            r => Math.abs(r.left-main.left)<1 && Math.abs(r.right-main.right)<1);
+    }"""
+    )
+    snap("wide")
+    p.set_viewport_size(original)
     snap("start")
     sidebar = p.locator(".sd-sidebar")
     quota = sidebar.locator("section")
