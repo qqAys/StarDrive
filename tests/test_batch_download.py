@@ -759,3 +759,38 @@ def test_share_toggle_checks_parent_and_preserves_expiry(download_http):
             assert (await client.get(download_url)).status_code == 401
 
     asyncio.run(check())
+
+
+def test_permanent_share_does_not_extend_download_ttl(download_http):
+    open_client, general, user, current_user = download_http
+    general["service_url"] = "https://files.example.test"
+
+    async def check():
+        async with open_client() as (client, database):
+            args = ("a.txt", "a.txt", FileType.FILE)
+            for source, days in [
+                (FileSource.DOWNLOAD, None),
+                (FileSource.SHARE, 1),
+                (FileSource.SHARE, 0),
+            ]:
+                with pytest.raises(ValueError):
+                    await file_service.generate_download_url(
+                        *args, source, user, never_expires=True, expire_days=days
+                    )
+            url = await file_service.generate_download_url(
+                *args, FileSource.SHARE, user, never_expires=True
+            )
+            payload = decode_token(url.rsplit("/", 1)[1])
+            assert "exp" not in payload
+            share = await download.verify_download_token(url.rsplit("/", 1)[1])
+            assert share.active_share and share.expires_at_utc is None
+            derived = await file_service.generate_download_url(
+                *args, FileSource.DOWNLOAD, share_id=share.id
+            )
+            assert "exp" in decode_token(derived.rsplit("/", 1)[1])
+            assert (await client.get(derived)).content == b"alpha"
+            assert await file_service.set_share_enabled(user, share.id, False)
+            assert (await client.get(derived)).status_code == 401
+            assert not await download.verify_download_token(url.rsplit("/", 1)[1])
+
+    asyncio.run(check())

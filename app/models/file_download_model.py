@@ -82,7 +82,7 @@ class FileDownloadInfo(SQLModel, table=True):
     open_count: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
     max_opens: int | None = Field(default=None)
 
-    expires_at: datetime = Field(
+    expires_at: datetime | None = Field(
         sa_column=Column(DateTime(timezone=True), index=True),
         description="UTC timestamp after which the download link is no longer valid.",
     )
@@ -95,6 +95,8 @@ class FileDownloadInfo(SQLModel, table=True):
 
     @property
     def expired(self) -> bool:
+        if self.expires_at is None:
+            return self.source != FileSource.SHARE
         return self.expires_at_utc <= utc_now()
 
     @property
@@ -135,13 +137,15 @@ class FileDownloadInfo(SQLModel, table=True):
         return paths
 
     @property
-    def expires_at_utc(self) -> datetime:
+    def expires_at_utc(self) -> datetime | None:
         """
         Returns the expiration time as a timezone-aware datetime in UTC.
 
         Ensures compatibility by attaching UTC timezone if missing.
         """
         dt = self.expires_at
+        if dt is None:
+            return None
         if dt.tzinfo is None:
             return dt.replace(tzinfo=timezone.utc)
         return dt

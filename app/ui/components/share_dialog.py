@@ -124,7 +124,9 @@ class ShareDialog(Dialog):
                     + datetime_to_human_readable(link.created_at_utc, self.timezone)
                 )
                 ui.label(
-                    _("Expires at {time}").format(
+                    _("Never expires")
+                    if link.expires_at is None
+                    else _("Expires at {time}").format(
                         time=datetime_to_human_readable(
                             link.expires_at_utc, self.timezone
                         )
@@ -207,7 +209,12 @@ class ShareDialog(Dialog):
         user_tz = get_user_timezone()
         now_local = datetime.now(user_tz)
         expire_type = ui.toggle(
-            [_("Expire after"), _("Expire after days")], value=_("Expire after")
+            {
+                "days": _("Expire after days"),
+                "date": _("Expire after"),
+                "never": _("Never expires"),
+            },
+            value="days",
         )
 
         with ui.row().classes("w-full justify-between") as datetime_picker:
@@ -220,7 +227,7 @@ class ShareDialog(Dialog):
             time_input = ui.time_input(_("Expire time"), value="00:00").classes(
                 "md:w-auto w-full"
             )
-            datetime_picker.set_visibility(True)
+            datetime_picker.set_visibility(False)
 
         with ui.row().classes("w-full justify-between") as days_picker:
             days = ui.number(
@@ -231,12 +238,12 @@ class ShareDialog(Dialog):
                 precision=0,
                 format="%.0f",
             ).classes("w-full")
-            days_picker.set_visibility(False)
+            days_picker.set_visibility(True)
 
         expire_type.on_value_change(
             lambda e: (
-                days_picker.set_visibility(e.value == _("Expire after days")),
-                datetime_picker.set_visibility(e.value == _("Expire after")),
+                days_picker.set_visibility(e.value == "days"),
+                datetime_picker.set_visibility(e.value == "date"),
             )
         )
 
@@ -298,7 +305,7 @@ class ShareDialog(Dialog):
                     )
                 )
                 return
-            if expire_type.value == _("Expire after"):
+            if expire_type.value == "date":
                 if not date_input.value or not time_input.value:
                     notify.warning(_("Please select a valid expire time"))
                     return
@@ -324,7 +331,10 @@ class ShareDialog(Dialog):
                     type_=self.metadata.type,
                     source=FileSource.SHARE,
                     expire_datetime_utc=selected_dt,
-                    expire_days=None if selected_dt else int(days.value),
+                    expire_days=(
+                        int(days.value) if expire_type.value == "days" else None
+                    ),
+                    never_expires=expire_type.value == "never",
                     access_code=access_code,
                 )
                 if url and not self.dialog.is_deleted:

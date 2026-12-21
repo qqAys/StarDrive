@@ -34,7 +34,7 @@ from app.crud.file_download_crud import FileDownloadCRUD
 from app.models.file_download_model import FileDownloadInfo
 from app.models.user_model import User
 from app.schemas.file_schema import FileMetadata, DirMetadata, FileType, FileSource
-from app.security.tokens import create_token
+from app.security.tokens import create_permanent_share_token, create_token
 from app.services.local_db_service import get_db_context
 from app.storage.base import StorageBackend
 from app.storage.transfer import StorageCapabilities
@@ -521,6 +521,7 @@ async def generate_download_url(
     share_id: str = None,
     access_code: str = None,
     base_path: str = None,
+    never_expires: bool = False,
 ) -> str | None:
     """
     Generate a secure, time-limited download URL for a file or folder.
@@ -556,13 +557,22 @@ async def generate_download_url(
     current_time_utc = datetime.now(settings.SYSTEM_DEFAULT_TIMEZONE)
     this_url_ttl: Optional[datetime] = None
 
-    if isinstance(expire_days, int) and expire_days > 0:
+    if never_expires:
+        if (
+            source != FileSource.SHARE
+            or expire_datetime_utc is not None
+            or expire_days is not None
+        ):
+            raise ValueError("Only shares without a deadline can be permanent")
+    elif isinstance(expire_days, int) and expire_days > 0:
         this_url_ttl = current_time_utc + timedelta(days=expire_days)
     elif isinstance(expire_datetime_utc, datetime):
         this_url_ttl = expire_datetime_utc
     elif expire_datetime_utc is None and expire_days is None:
         # Use default TTL from config for regular downloads
         this_url_ttl = current_time_utc + settings.DEFAULT_DOWNLOAD_LINK_TTL
+    else:
+        raise ValueError("Invalid expiration")
 
     async with get_db_context() as session:
         owner_user_id = current_user.id if current_user else None
@@ -604,9 +614,10 @@ async def generate_download_url(
             )
             url = f"/api/{download_form_browser_url_prefix}/{token}"
         elif source == FileSource.SHARE:
-            token = create_token(
-                payload,
-                expires_delta=expires_delta,
+            token = (
+                create_permanent_share_token(download_info.id)
+                if never_expires
+                else create_token(payload, expires_delta=expires_delta)
             )
             server_url_prefix = app.storage.general["service_url"].rstrip("/")
             url = f"{server_url_prefix}/share/{token}"

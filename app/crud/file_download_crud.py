@@ -22,7 +22,7 @@ class FileDownloadCRUD:
         path: str,
         base_path: str,
         source: FileSource,
-        expires_at: datetime,
+        expires_at: datetime | None,
         user: str = None,
         share_id: str = None,
         access_code: str = None,

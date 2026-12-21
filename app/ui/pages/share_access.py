@@ -64,7 +64,9 @@ async def render_share_access_page(
                     ui.label(_("Shared by {user}").format(user=share_by))
 
                 ui.label(
-                    _("Expires at {time}").format(
+                    _("Never expires")
+                    if share_info.expires_at is None
+                    else _("Expires at {time}").format(
                         time=share_info.expires_at_utc.strftime("%Y-%m-%d %H:%M:%S %Z")
                     )
                 )

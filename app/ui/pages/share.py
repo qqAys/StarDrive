@@ -234,7 +234,11 @@ async def index(
                 )
                 _kv(
                     _("Expires on"),
-                    datetime_to_human_readable(validated_data.expires_at_utc),
+                    (
+                        datetime_to_human_readable(validated_data.expires_at_utc)
+                        if validated_data.expires_at
+                        else _("Never expires")
+                    ),
                 )
 
             ui.separator()
