@@ -1194,6 +1194,8 @@ class FileBrowserTable:
     async def show_preview(self, paths, index):
         while 0 <= index < len(paths):
             path = paths[index]
+            if self.controls and self.has_dialog_open and self.owner_matches():
+                self.controls.run_method("focusPath", path, False)
             preview = MediaDialog(self.file_manager, Path(path))
             preview.position = (index, len(paths))
             preview.authorize = self.authorize

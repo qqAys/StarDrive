@@ -277,17 +277,21 @@ export default {
         row.focus({ preventScroll: true });
       }
     },
-    focusPath(path) {
+    focusPath(path, takeFocus = true) {
       cancelAnimationFrame(this.focusFrame);
       const rev = this.revision;
       const focus = (attempt) => {
         if (rev !== this.revision || this.listeners.signal.aborted) return;
         const row = this.rows().find((r) => r.dataset.path === path);
+        const select = () => {
+          if (!row.isConnected || this.revision !== rev) return;
+          this.mark(row, takeFocus);
+          // Keep keyboard focus inside the preview while revealing its row.
+          if (!takeFocus) row.closest("tr").scrollIntoView({ block: "nearest" });
+        };
         if (row) {
-          if (!attempt) return this.mark(row, true);
-          this.focusFrame = requestAnimationFrame(() => {
-            if (row.isConnected && this.revision === rev) this.mark(row, true);
-          });
+          if (!attempt) return select();
+          this.focusFrame = requestAnimationFrame(select);
           return;
         }
         const index = this.pagePaths().indexOf(path);
@@ -296,7 +300,7 @@ export default {
           // Quasar refocuses the slice container when a focused row is recycled.
           // Move focus before the slice changes so it cannot steal the new row.
           const body = document.activeElement?.closest("tbody");
-          if (body && this.root.contains(body)) {
+          if (takeFocus && body && this.root.contains(body)) {
             body.tabIndex = -1;
             body.focus({ preventScroll: true });
           }
