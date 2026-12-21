@@ -293,7 +293,9 @@ class FileBrowserTable:
         elif target == "shares":
             from app.ui.components.share_dialog import ShareDialog
 
-            await ShareDialog(self.current_user, self.authorize).open()
+            await ShareDialog(
+                self.current_user, self.authorize, manager=self.file_manager
+            ).open()
         elif target == "usage":
             if self.controls.props.get("measuring"):
                 return

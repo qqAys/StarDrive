@@ -36,7 +36,7 @@ from app.models.user_model import User
 from app.schemas.file_schema import FileMetadata, DirMetadata, FileType, FileSource
 from app.security.tokens import create_permanent_share_token, create_token
 from app.services.local_db_service import get_db_context
-from app.storage.base import StorageBackend
+from app.storage.base import StorageBackend, StorageError, StorageFileNotFoundError
 from app.storage.transfer import StorageCapabilities
 from app.storage.builtin import default_provider
 from app.services.storage_config_service import storage_config
@@ -687,16 +687,62 @@ async def set_share_enabled(user: User, share_id: str, enabled: bool) -> bool:
         return result.rowcount == 1
 
 
-async def delete_share_link(user: User, share_id: str) -> bool:
+async def invalid_share_ids(
+    user: User, manager: StorageManager
+) -> tuple[list[str], bool]:
+    """Check each distinct target once, without holding a DB connection during I/O."""
+    if manager.user_id != user.id:
+        raise ValueError("Share owner mismatch")
     async with get_db_context() as session:
-        match = (*owned_shares(user), FileDownloadInfo.id == share_id)
-        owned = select(FileDownloadInfo.id).where(*match)
-        await session.execute(
-            delete(FileDownloadInfo).where(FileDownloadInfo.share_id.in_(owned))
-        )
-        result = await session.execute(delete(FileDownloadInfo).where(*match))
+        links = (
+            await session.scalars(select(FileDownloadInfo).where(*owned_shares(user)))
+        ).all()
+
+    def check():
+        invalid = []
+        types = {}
+        unknown = object()
+        incomplete = False
+        for link in links:
+            if link.expired or link.exhausted or not link.url:
+                invalid.append(link.id)
+                continue
+            if link.path not in types:
+                try:
+                    types[link.path] = manager.get_file_metadata(link.path).type
+                except StorageFileNotFoundError:
+                    types[link.path] = None
+                except (OSError, StorageError):
+                    incomplete = True
+                    types[link.path] = unknown
+            if types[link.path] not in (unknown, link.type):
+                invalid.append(link.id)
+        return invalid, incomplete
+
+    return await asyncio.to_thread(check)
+
+
+async def delete_share_links(user: User, share_ids: list[str]) -> int:
+    """Revoke downloads and owned shares in one transaction, even across pages."""
+    count = 0
+    async with get_db_context() as session:
+        for start in range(0, len(share_ids), 500):
+            match = (
+                *owned_shares(user),
+                FileDownloadInfo.id.in_(share_ids[start : start + 500]),
+            )
+            owned = select(FileDownloadInfo.id).where(*match)
+            await session.execute(
+                delete(FileDownloadInfo).where(FileDownloadInfo.share_id.in_(owned))
+            )
+            result = await session.execute(delete(FileDownloadInfo).where(*match))
+            count += result.rowcount
         await session.commit()
-        return result.rowcount == 1
+    return count
+
+
+async def delete_share_link(user: User, share_id: str) -> bool:
+    return await delete_share_links(user, [share_id]) == 1
 
 
 SHARES_PER_PAGE = 10

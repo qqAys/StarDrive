@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  0.1.0\n"
 "Report-Msgid-Bugs-To: me@qqays.xyz\n"
-"POT-Creation-Date: 2026-12-21 14:23+0800\n"
+"POT-Creation-Date: 2026-12-21 14:53+0800\n"
 "PO-Revision-Date: 2025-12-09 14:17+0800\n"
 "Last-Translator: Jinx <me@qqays.xyz>\n"
 "Language: en_US\n"
@@ -153,116 +153,116 @@ msgid ""
 "sharing files."
 msgstr ""
 
-#: app/services/file_service.py:780
+#: app/services/file_service.py:826
 msgid "Name cannot be empty or consist only of spaces."
 msgstr ""
 
-#: app/services/file_service.py:785
+#: app/services/file_service.py:831
 #, python-brace-format
 msgid "Name is too long (maximum {max_length} characters)."
 msgstr ""
 
-#: app/services/file_service.py:793
+#: app/services/file_service.py:839
 msgid "Name must be a relative path and cannot start with a path separator."
 msgstr ""
 
-#: app/services/file_service.py:798
+#: app/services/file_service.py:844
 msgid "Invalid path format."
 msgstr ""
 
-#: app/services/file_service.py:803
+#: app/services/file_service.py:849
 msgid "Name cannot contain '..' to navigate outside the base directory."
 msgstr ""
 
-#: app/services/file_service.py:809
+#: app/services/file_service.py:855
 msgid ""
 "Name must be a relative path and cannot start with a path separator or "
 "drive letter."
 msgstr ""
 
-#: app/services/file_service.py:827
+#: app/services/file_service.py:873
 msgid "Name cannot contain '/' on Linux/Unix systems."
 msgstr ""
 
-#: app/services/file_service.py:833
+#: app/services/file_service.py:879
 #, python-brace-format
 msgid "Name cannot contain any of the following characters: {forbidden_chars}"
 msgstr ""
 
-#: app/services/file_service.py:839
+#: app/services/file_service.py:885
 #, python-brace-format
 msgid "The name segment '{segment}' is a reserved system name on Windows."
 msgstr ""
 
-#: app/services/file_service.py:845
+#: app/services/file_service.py:891
 msgid "Name segments cannot end with a space or a dot on Windows."
 msgstr ""
 
-#: app/services/file_service.py:848
+#: app/services/file_service.py:894
 msgid "Name is valid."
 msgstr ""
 
-#: app/services/file_service.py:950
+#: app/services/file_service.py:996
 msgid "File name"
 msgstr ""
 
-#: app/services/file_service.py:951 app/ui/components/dialog.py:475
+#: app/services/file_service.py:997 app/ui/components/dialog.py:475
 msgid "Path"
 msgstr ""
 
-#: app/services/file_service.py:952
+#: app/services/file_service.py:998
 msgid "File size"
 msgstr ""
 
-#: app/services/file_service.py:956 app/services/file_service.py:965
+#: app/services/file_service.py:1002 app/services/file_service.py:1011
 msgid "Format"
 msgstr ""
 
-#: app/services/file_service.py:957 app/ui/components/dialog.py:476
+#: app/services/file_service.py:1003 app/ui/components/dialog.py:476
 #: app/ui/components/file_view.py:24 app/ui/pages/share.py:239
 msgid "Type"
 msgstr ""
 
-#: app/services/file_service.py:966 app/ui/components/dialog.py:212
+#: app/services/file_service.py:1012 app/ui/components/dialog.py:212
 #: app/ui/components/dialog.py:477 app/ui/components/dialog.py:501
 #: app/ui/components/file_view.py:42 app/ui/components/file_view.py:349
 #: app/ui/pages/share.py:212
 msgid "Size"
 msgstr ""
 
-#: app/services/file_service.py:967
+#: app/services/file_service.py:1013
 msgid "Color mode"
 msgstr ""
 
-#: app/services/file_service.py:972
+#: app/services/file_service.py:1018
 msgid "DPI"
 msgstr ""
 
-#: app/services/file_service.py:986
+#: app/services/file_service.py:1032
 msgid "Camera make"
 msgstr ""
 
-#: app/services/file_service.py:987
+#: app/services/file_service.py:1033
 msgid "Camera model"
 msgstr ""
 
-#: app/services/file_service.py:988
+#: app/services/file_service.py:1034
 msgid "Lens model"
 msgstr ""
 
-#: app/services/file_service.py:989
+#: app/services/file_service.py:1035
 msgid "Software"
 msgstr ""
 
-#: app/services/file_service.py:990
+#: app/services/file_service.py:1036
 msgid "Date taken"
 msgstr ""
 
-#: app/services/file_service.py:991
+#: app/services/file_service.py:1037
 msgid "Date modified"
 msgstr ""
 
-#: app/services/file_service.py:1000 app/ui/components/media_preview.py:739
+#: app/services/file_service.py:1046 app/ui/components/media_preview.py:739
 #: app/ui/components/media_preview.py:746
 #: app/ui/components/media_preview.py:747
 msgid "GPS"
@@ -670,7 +670,7 @@ msgstr ""
 #: app/ui/components/media_preview.py:1054
 #: app/ui/components/media_preview.py:1070
 #: app/ui/components/preview_shell.py:51 app/ui/components/search_dialog.py:143
-#: app/ui/components/share_dialog.py:200 app/ui/components/upload_queue.py:40
+#: app/ui/components/share_dialog.py:242 app/ui/components/upload_queue.py:40
 #: app/ui/pages/admin/users.py:230
 msgid "Close"
 msgstr ""
@@ -733,7 +733,7 @@ msgid "Rename"
 msgstr ""
 
 #: app/ui/components/dialog.py:540 app/ui/components/file_controls.py:44
-#: app/ui/components/file_view.py:289 app/ui/components/share_dialog.py:178
+#: app/ui/components/file_view.py:289 app/ui/components/share_dialog.py:220
 #: app/ui/pages/admin/storage.py:294 app/ui/pages/admin/users.py:83
 #: app/ui/pages/admin/users.py:402
 msgid "Delete"
@@ -754,11 +754,11 @@ msgstr ""
 msgid "Calculating..."
 msgstr ""
 
-#: app/ui/components/dialog.py:570 app/ui/components/table.py:314
+#: app/ui/components/dialog.py:570 app/ui/components/table.py:316
 msgid "Could not calculate usage."
 msgstr "Could not calculate usage."
 
-#: app/ui/components/dialog.py:577 app/ui/components/share_dialog.py:81
+#: app/ui/components/dialog.py:577 app/ui/components/share_dialog.py:123
 msgid "Confirm Delete"
 msgstr ""
 
@@ -772,8 +772,8 @@ msgid "Deleted successfully"
 msgstr ""
 
 #: app/ui/components/dialog.py:596 app/ui/components/dialog.py:619
-#: app/ui/components/dialog.py:647 app/ui/components/table.py:1057
-#: app/ui/components/table.py:1095
+#: app/ui/components/dialog.py:647 app/ui/components/table.py:1059
+#: app/ui/components/table.py:1097
 msgid ""
 "Operation may be partially complete. Check remaining source items and "
 "destination copies before retrying."
@@ -820,7 +820,7 @@ msgstr "My files"
 msgid "Search all files"
 msgstr "Search all files"
 
-#: app/ui/components/file_controls.py:23 app/ui/components/share_dialog.py:190
+#: app/ui/components/file_controls.py:23 app/ui/components/share_dialog.py:232
 msgid "Share history"
 msgstr "Share history"
 
@@ -866,7 +866,7 @@ msgstr "List view"
 msgid "Grid view"
 msgstr "Grid view"
 
-#: app/ui/components/file_controls.py:36 app/ui/components/share_dialog.py:169
+#: app/ui/components/file_controls.py:36 app/ui/components/share_dialog.py:211
 msgid "Open"
 msgstr ""
 
@@ -921,7 +921,7 @@ msgstr ""
 msgid "Quick Look"
 msgstr ""
 
-#: app/ui/components/file_view.py:164 app/ui/components/share_dialog.py:230
+#: app/ui/components/file_view.py:164 app/ui/components/share_dialog.py:272
 #: app/ui/pages/admin/users.py:52
 msgid "Search"
 msgstr ""
@@ -939,7 +939,7 @@ msgstr ""
 msgid "Toggle sidebar"
 msgstr "Toggle sidebar"
 
-#: app/ui/components/file_view.py:242 app/ui/components/table.py:871
+#: app/ui/components/file_view.py:242 app/ui/components/table.py:873
 msgid "New Directory"
 msgstr ""
 
@@ -976,7 +976,7 @@ msgstr "Include subfolders"
 msgid "All my files"
 msgstr "All my files"
 
-#: app/ui/components/file_view.py:330 app/ui/components/table.py:520
+#: app/ui/components/file_view.py:330 app/ui/components/table.py:522
 msgid "Filters"
 msgstr "Filters"
 
@@ -989,7 +989,7 @@ msgid "Sort"
 msgstr "Sort"
 
 #: app/ui/components/file_view.py:365 app/ui/components/file_view.py:366
-#: app/ui/components/share_dialog.py:196 app/ui/components/share_dialog.py:197
+#: app/ui/components/share_dialog.py:238 app/ui/components/share_dialog.py:239
 #: app/ui/pages/admin/storage.py:33
 msgid "Refresh"
 msgstr ""
@@ -1251,164 +1251,192 @@ msgstr ""
 msgid "Search failed. Retry to continue."
 msgstr "Search failed. Retry to continue."
 
-#: app/ui/components/share_dialog.py:63
+#: app/ui/components/share_dialog.py:69
 #, python-brace-format
 msgid "{count} sharing links"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:71
+#: app/ui/components/share_dialog.py:77
 msgid "No share links found."
 msgstr "No share links found."
 
-#: app/ui/components/share_dialog.py:82
+#: app/ui/components/share_dialog.py:97
+msgid "Could not check some files. Their links were kept."
+msgstr ""
+
+#: app/ui/components/share_dialog.py:100
+msgid "No invalid links found."
+msgstr ""
+
+#: app/ui/components/share_dialog.py:103 app/ui/components/share_dialog.py:274
+msgid "Clear invalid links"
+msgstr ""
+
+#: app/ui/components/share_dialog.py:105
+#, python-brace-format
+msgid ""
+"Delete {count} expired, exhausted or invalid links across all pages? This"
+" also revokes their downloads."
+msgstr ""
+
+#: app/ui/components/share_dialog.py:113
+#, python-brace-format
+msgid "Cleared {count} share links."
+msgstr ""
+
+#: app/ui/components/share_dialog.py:116
+msgid "Could not clear share links. Please retry."
+msgstr ""
+
+#: app/ui/components/share_dialog.py:124
 msgid "Are you sure you want to delete this share link?"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:90
+#: app/ui/components/share_dialog.py:132
 msgid "Share link deleted"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:96
+#: app/ui/components/share_dialog.py:138
 msgid "Share link copied to clipboard."
 msgstr ""
 
-#: app/ui/components/share_dialog.py:100 app/ui/components/share_dialog.py:313
+#: app/ui/components/share_dialog.py:142 app/ui/components/share_dialog.py:360
 msgid "Access code copied."
 msgstr ""
 
-#: app/ui/components/share_dialog.py:121
+#: app/ui/components/share_dialog.py:163
 msgid "Expired"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:123
+#: app/ui/components/share_dialog.py:165
 msgid "Limit reached"
 msgstr "Limit reached"
 
-#: app/ui/components/share_dialog.py:125
+#: app/ui/components/share_dialog.py:167
 msgid "Disabled"
 msgstr "Disabled"
 
-#: app/ui/components/share_dialog.py:127
+#: app/ui/components/share_dialog.py:169
 msgid "Valid"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:130
+#: app/ui/components/share_dialog.py:172
 #, python-brace-format
 msgid "Opens: {count}"
 msgstr "Opens: {count}"
 
-#: app/ui/components/share_dialog.py:132
+#: app/ui/components/share_dialog.py:174
 #, python-brace-format
 msgid "Opens: {count} / {limit}"
 msgstr "Opens: {count} / {limit}"
 
-#: app/ui/components/share_dialog.py:137 app/ui/components/share_dialog.py:306
+#: app/ui/components/share_dialog.py:179 app/ui/components/share_dialog.py:353
 msgid "Anonymous share"
 msgstr "Anonymous share"
 
-#: app/ui/components/share_dialog.py:139 app/ui/pages/share.py:255
+#: app/ui/components/share_dialog.py:181 app/ui/pages/share.py:255
 msgid "Shared on"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:144 app/ui/components/share_dialog.py:251
+#: app/ui/components/share_dialog.py:186 app/ui/components/share_dialog.py:298
 #: app/ui/pages/share.py:220 app/ui/pages/share_access.py:67
 msgid "Never expires"
 msgstr "Never expires"
 
-#: app/ui/components/share_dialog.py:146 app/ui/pages/share_access.py:69
+#: app/ui/components/share_dialog.py:188 app/ui/pages/share_access.py:69
 #, python-brace-format
 msgid "Expires at {time}"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:152
+#: app/ui/components/share_dialog.py:194
 msgid "Share link"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:157 app/ui/components/share_dialog.py:316
+#: app/ui/components/share_dialog.py:199 app/ui/components/share_dialog.py:363
 #: app/ui/pages/share_access.py:77
 msgid "Access code"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:162 app/ui/components/share_dialog.py:166
-#: app/ui/components/share_dialog.py:330
+#: app/ui/components/share_dialog.py:204 app/ui/components/share_dialog.py:208
+#: app/ui/components/share_dialog.py:377
 msgid "Copy"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:164
+#: app/ui/components/share_dialog.py:206
 msgid "Public Access"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:173
+#: app/ui/components/share_dialog.py:215
 msgid "Disable"
 msgstr "Disable"
 
-#: app/ui/components/share_dialog.py:173
+#: app/ui/components/share_dialog.py:215
 msgid "Enable"
 msgstr "Enable"
 
-#: app/ui/components/share_dialog.py:188
+#: app/ui/components/share_dialog.py:230
 #, python-brace-format
 msgid "Share {file}"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:207
+#: app/ui/components/share_dialog.py:249
 msgid "New link"
 msgstr "New link"
 
-#: app/ui/components/share_dialog.py:208
+#: app/ui/components/share_dialog.py:250
 msgid "Share links"
 msgstr "Share links"
 
-#: app/ui/components/share_dialog.py:222
+#: app/ui/components/share_dialog.py:264
 msgid "Search by path"
 msgstr "Search by path"
 
-#: app/ui/components/share_dialog.py:245
+#: app/ui/components/share_dialog.py:292
 msgid "Validity"
 msgstr "Validity"
 
-#: app/ui/components/share_dialog.py:249
+#: app/ui/components/share_dialog.py:296
 msgid "Days"
 msgstr "Days"
 
-#: app/ui/components/share_dialog.py:250
+#: app/ui/components/share_dialog.py:297
 msgid "Date and time"
 msgstr "Date and time"
 
-#: app/ui/components/share_dialog.py:259
+#: app/ui/components/share_dialog.py:306
 msgid "Expire days"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:266
+#: app/ui/components/share_dialog.py:313
 msgid "Expire date"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:271
+#: app/ui/components/share_dialog.py:318
 msgid "Expire time"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:277
+#: app/ui/components/share_dialog.py:324
 msgid "Open limit"
 msgstr "Open limit"
 
-#: app/ui/components/share_dialog.py:281 app/ui/components/table.py:231
+#: app/ui/components/share_dialog.py:328 app/ui/components/table.py:231
 #: app/ui/pages/admin/rows.py:64
 msgid "Unlimited"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:282
+#: app/ui/components/share_dialog.py:329
 msgid "One time"
 msgstr "One time"
 
-#: app/ui/components/share_dialog.py:283 app/ui/pages/admin/appearance.py:24
+#: app/ui/components/share_dialog.py:330 app/ui/pages/admin/appearance.py:24
 msgid "Custom"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:291
+#: app/ui/components/share_dialog.py:338
 msgid "Maximum opens"
 msgstr "Maximum opens"
 
-#: app/ui/components/share_dialog.py:298
+#: app/ui/components/share_dialog.py:345
 msgid ""
 "Opening or refreshing the page counts once. Browsing and downloading do "
 "not count."
@@ -1416,49 +1444,49 @@ msgstr ""
 "Opening or refreshing the page counts once. Browsing and downloading do "
 "not count."
 
-#: app/ui/components/share_dialog.py:305
+#: app/ui/components/share_dialog.py:352
 msgid "Require access code"
 msgstr "Require access code"
 
-#: app/ui/components/share_dialog.py:307
+#: app/ui/components/share_dialog.py:354
 msgid "Visitors will not see your email address."
 msgstr "Visitors will not see your email address."
 
-#: app/ui/components/share_dialog.py:327
+#: app/ui/components/share_dialog.py:374
 msgid "Regenerate"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:340
+#: app/ui/components/share_dialog.py:387
 msgid "Could not save the share link. Refresh and try again."
 msgstr "Could not save the share link. Refresh and try again."
 
-#: app/ui/components/share_dialog.py:353
+#: app/ui/components/share_dialog.py:400
 msgid "Enter a positive whole number."
 msgstr "Enter a positive whole number."
 
-#: app/ui/components/share_dialog.py:362
+#: app/ui/components/share_dialog.py:409
 msgid ""
 "Maximum number of share links reached. Delete some before creating a new "
 "one."
 msgstr ""
 
-#: app/ui/components/share_dialog.py:374
+#: app/ui/components/share_dialog.py:421
 msgid "Enter a whole number from 1 to 365."
 msgstr "Enter a whole number from 1 to 365."
 
-#: app/ui/components/share_dialog.py:387
+#: app/ui/components/share_dialog.py:434
 msgid "Please select a valid expire time"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:390
+#: app/ui/components/share_dialog.py:437
 msgid "Expire date cannot be before now"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:414
+#: app/ui/components/share_dialog.py:461
 msgid "Share link copied."
 msgstr ""
 
-#: app/ui/components/share_dialog.py:417
+#: app/ui/components/share_dialog.py:464
 msgid "Create link"
 msgstr "Create link"
 
@@ -1475,126 +1503,126 @@ msgstr ""
 msgid "Path does not exist. Navigating to home directory."
 msgstr ""
 
-#: app/ui/components/table.py:454
+#: app/ui/components/table.py:456
 msgid "Storage order · sort or filter to scan all"
 msgstr "Storage order · sort or filter to scan all"
 
-#: app/ui/components/table.py:460
+#: app/ui/components/table.py:462
 msgid "Listing changed or unavailable. Refresh to retry."
 msgstr "Listing changed or unavailable. Refresh to retry."
 
-#: app/ui/components/table.py:634
+#: app/ui/components/table.py:636
 msgid "Minimum size must not exceed maximum size."
 msgstr "Minimum size must not exceed maximum size."
 
-#: app/ui/components/table.py:636
+#: app/ui/components/table.py:638
 msgid "Enter a finite, non-negative size in MiB."
 msgstr "Enter a finite, non-negative size in MiB."
 
-#: app/ui/components/table.py:661
+#: app/ui/components/table.py:663
 msgid "Start date must not exceed end date."
 msgstr "Start date must not exceed end date."
 
-#: app/ui/components/table.py:663
+#: app/ui/components/table.py:665
 msgid "Enter a valid date in YYYY-MM-DD format."
 msgstr "Enter a valid date in YYYY-MM-DD format."
 
-#: app/ui/components/table.py:715 app/ui/components/table.py:716
+#: app/ui/components/table.py:717 app/ui/components/table.py:718
 msgid "Navigate to ancestor directory"
 msgstr "Navigate to ancestor directory"
 
-#: app/ui/components/table.py:746
+#: app/ui/components/table.py:748
 msgid "Already at the root directory. Cannot go back further."
 msgstr ""
 
-#: app/ui/components/table.py:759 app/ui/components/table.py:849
+#: app/ui/components/table.py:761 app/ui/components/table.py:851
 msgid "Path copied to clipboard."
 msgstr ""
 
-#: app/ui/components/table.py:777 app/ui/components/upload_queue.py:65
+#: app/ui/components/table.py:779 app/ui/components/upload_queue.py:65
 msgid "Account or storage changed. Reload this page."
 msgstr ""
 
-#: app/ui/components/table.py:873
+#: app/ui/components/table.py:875
 msgid ""
 "Please enter the name of the new directory.\n"
 "\n"
 "You can use `/` to create subfolders, e.g., `parent/child`."
 msgstr ""
 
-#: app/ui/components/table.py:876
+#: app/ui/components/table.py:878
 msgid "Directory Name"
 msgstr ""
 
-#: app/ui/components/table.py:891
+#: app/ui/components/table.py:893
 msgid "A directory with the same name already exists. Please choose another name."
 msgstr ""
 
-#: app/ui/components/table.py:899
+#: app/ui/components/table.py:901
 #, python-brace-format
 msgid "Failed to create new directory: {error}"
 msgstr ""
 
-#: app/ui/components/table.py:905
+#: app/ui/components/table.py:907
 #, python-brace-format
 msgid "New directory created successfully: {path}"
 msgstr ""
 
-#: app/ui/components/table.py:946 app/ui/components/table.py:949
+#: app/ui/components/table.py:948 app/ui/components/table.py:951
 #: app/ui/components/upload_queue.py:76 app/ui/pages/admin/users.py:89
 msgid "Done"
 msgstr ""
 
-#: app/ui/components/table.py:946 app/ui/components/table.py:949
+#: app/ui/components/table.py:948 app/ui/components/table.py:951
 #: app/ui/pages/admin/users.py:61
 msgid "Batch select"
 msgstr ""
 
-#: app/ui/components/table.py:984
+#: app/ui/components/table.py:986
 msgid "Selection changed. Refresh and select again."
 msgstr "Selection changed. Refresh and select again."
 
-#: app/ui/components/table.py:993 app/ui/components/table.py:1023
-#: app/ui/components/table.py:1070
+#: app/ui/components/table.py:995 app/ui/components/table.py:1025
+#: app/ui/components/table.py:1072
 msgid "Please select at least one file"
 msgstr ""
 
-#: app/ui/components/table.py:997
+#: app/ui/components/table.py:999
 msgid "Download Files"
 msgstr ""
 
-#: app/ui/components/table.py:999
+#: app/ui/components/table.py:1001
 msgid ""
 "You selected multiple items or a folder. They will be compressed into a "
 "**single tar.gz file** for download. Do you want to continue?"
 msgstr ""
 
-#: app/ui/components/table.py:1036
+#: app/ui/components/table.py:1038
 msgid ""
 "Cannot move items to the same folder. Please select a different "
 "destination."
 msgstr ""
 
-#: app/ui/components/table.py:1053
+#: app/ui/components/table.py:1055
 #, python-brace-format
 msgid "Moved {count} items"
 msgstr ""
 
-#: app/ui/components/table.py:1074
+#: app/ui/components/table.py:1076
 #, python-brace-format
 msgid "Delete {count} items"
 msgstr ""
 
-#: app/ui/components/table.py:1090
+#: app/ui/components/table.py:1092
 #, python-brace-format
 msgid "Deleted {count} items"
 msgstr ""
 
-#: app/ui/components/table.py:1149
+#: app/ui/components/table.py:1151
 msgid "Failed to get file metadata"
 msgstr ""
 
-#: app/ui/components/table.py:1199
+#: app/ui/components/table.py:1201
 #, python-brace-format
 msgid "Failed to open preview: {error}"
 msgstr ""

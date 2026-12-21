@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  0.1.0\n"
 "Report-Msgid-Bugs-To: me@qqays.xyz\n"
-"POT-Creation-Date: 2026-12-21 14:23+0800\n"
+"POT-Creation-Date: 2026-12-21 14:53+0800\n"
 "PO-Revision-Date: 2025-12-31 09:28+0000\n"
 "Last-Translator: Jinx <me@qqays.xyz>\n"
 "Language: zh_CN\n"
@@ -154,116 +154,116 @@ msgid ""
 "sharing files."
 msgstr "服务 URL 尚未设置。在分享文件前请先在控制台中配置。"
 
-#: app/services/file_service.py:780
+#: app/services/file_service.py:826
 msgid "Name cannot be empty or consist only of spaces."
 msgstr "名称不能为空或全空格。"
 
-#: app/services/file_service.py:785
+#: app/services/file_service.py:831
 #, python-brace-format
 msgid "Name is too long (maximum {max_length} characters)."
 msgstr "名称过长（最多 {max_length} 个字符）。"
 
-#: app/services/file_service.py:793
+#: app/services/file_service.py:839
 msgid "Name must be a relative path and cannot start with a path separator."
 msgstr "名称必须是相对路径，且不能以路径分隔符开头。"
 
-#: app/services/file_service.py:798
+#: app/services/file_service.py:844
 msgid "Invalid path format."
 msgstr "路径格式无效。"
 
-#: app/services/file_service.py:803
+#: app/services/file_service.py:849
 msgid "Name cannot contain '..' to navigate outside the base directory."
 msgstr "名称不能包含“..”以避免导航到基础目录之外。"
 
-#: app/services/file_service.py:809
+#: app/services/file_service.py:855
 msgid ""
 "Name must be a relative path and cannot start with a path separator or "
 "drive letter."
 msgstr "名称必须是相对路径，且不能以路径分隔符或驱动器盘符开头。"
 
-#: app/services/file_service.py:827
+#: app/services/file_service.py:873
 msgid "Name cannot contain '/' on Linux/Unix systems."
 msgstr "在 Linux/Unix 系统上，名称不能包含“/”字符。"
 
-#: app/services/file_service.py:833
+#: app/services/file_service.py:879
 #, python-brace-format
 msgid "Name cannot contain any of the following characters: {forbidden_chars}"
 msgstr "名称不能包含以下字符：{forbidden_chars}"
 
-#: app/services/file_service.py:839
+#: app/services/file_service.py:885
 #, python-brace-format
 msgid "The name segment '{segment}' is a reserved system name on Windows."
 msgstr "名称片段 '{segment}' 是系统保留名称。"
 
-#: app/services/file_service.py:845
+#: app/services/file_service.py:891
 msgid "Name segments cannot end with a space or a dot on Windows."
 msgstr "在 Windows 系统上文件名段不能以空格或句点结尾。"
 
-#: app/services/file_service.py:848
+#: app/services/file_service.py:894
 msgid "Name is valid."
 msgstr "名称有效。"
 
-#: app/services/file_service.py:950
+#: app/services/file_service.py:996
 msgid "File name"
 msgstr "文件名"
 
-#: app/services/file_service.py:951 app/ui/components/dialog.py:475
+#: app/services/file_service.py:997 app/ui/components/dialog.py:475
 msgid "Path"
 msgstr "路径"
 
-#: app/services/file_service.py:952
+#: app/services/file_service.py:998
 msgid "File size"
 msgstr "文件大小"
 
-#: app/services/file_service.py:956 app/services/file_service.py:965
+#: app/services/file_service.py:1002 app/services/file_service.py:1011
 msgid "Format"
 msgstr "格式"
 
-#: app/services/file_service.py:957 app/ui/components/dialog.py:476
+#: app/services/file_service.py:1003 app/ui/components/dialog.py:476
 #: app/ui/components/file_view.py:24 app/ui/pages/share.py:239
 msgid "Type"
 msgstr "类型"
 
-#: app/services/file_service.py:966 app/ui/components/dialog.py:212
+#: app/services/file_service.py:1012 app/ui/components/dialog.py:212
 #: app/ui/components/dialog.py:477 app/ui/components/dialog.py:501
 #: app/ui/components/file_view.py:42 app/ui/components/file_view.py:349
 #: app/ui/pages/share.py:212
 msgid "Size"
 msgstr "大小"
 
-#: app/services/file_service.py:967
+#: app/services/file_service.py:1013
 msgid "Color mode"
 msgstr "颜色模式"
 
-#: app/services/file_service.py:972
+#: app/services/file_service.py:1018
 msgid "DPI"
 msgstr "DPI"
 
-#: app/services/file_service.py:986
+#: app/services/file_service.py:1032
 msgid "Camera make"
 msgstr "相机制造商"
 
-#: app/services/file_service.py:987
+#: app/services/file_service.py:1033
 msgid "Camera model"
 msgstr "相机型号"
 
-#: app/services/file_service.py:988
+#: app/services/file_service.py:1034
 msgid "Lens model"
 msgstr "镜头型号"
 
-#: app/services/file_service.py:989
+#: app/services/file_service.py:1035
 msgid "Software"
 msgstr "软件"
 
-#: app/services/file_service.py:990
+#: app/services/file_service.py:1036
 msgid "Date taken"
 msgstr "拍摄日期"
 
-#: app/services/file_service.py:991
+#: app/services/file_service.py:1037
 msgid "Date modified"
 msgstr "修改日期"
 
-#: app/services/file_service.py:1000 app/ui/components/media_preview.py:739
+#: app/services/file_service.py:1046 app/ui/components/media_preview.py:739
 #: app/ui/components/media_preview.py:746
 #: app/ui/components/media_preview.py:747
 msgid "GPS"
@@ -668,7 +668,7 @@ msgstr "元数据"
 #: app/ui/components/media_preview.py:1054
 #: app/ui/components/media_preview.py:1070
 #: app/ui/components/preview_shell.py:51 app/ui/components/search_dialog.py:143
-#: app/ui/components/share_dialog.py:200 app/ui/components/upload_queue.py:40
+#: app/ui/components/share_dialog.py:242 app/ui/components/upload_queue.py:40
 #: app/ui/pages/admin/users.py:230
 msgid "Close"
 msgstr "关闭"
@@ -731,7 +731,7 @@ msgid "Rename"
 msgstr "重命名"
 
 #: app/ui/components/dialog.py:540 app/ui/components/file_controls.py:44
-#: app/ui/components/file_view.py:289 app/ui/components/share_dialog.py:178
+#: app/ui/components/file_view.py:289 app/ui/components/share_dialog.py:220
 #: app/ui/pages/admin/storage.py:294 app/ui/pages/admin/users.py:83
 #: app/ui/pages/admin/users.py:402
 msgid "Delete"
@@ -752,11 +752,11 @@ msgstr "下载"
 msgid "Calculating..."
 msgstr "正在计算..."
 
-#: app/ui/components/dialog.py:570 app/ui/components/table.py:314
+#: app/ui/components/dialog.py:570 app/ui/components/table.py:316
 msgid "Could not calculate usage."
 msgstr "无法统计用量。"
 
-#: app/ui/components/dialog.py:577 app/ui/components/share_dialog.py:81
+#: app/ui/components/dialog.py:577 app/ui/components/share_dialog.py:123
 msgid "Confirm Delete"
 msgstr "确认删除"
 
@@ -770,8 +770,8 @@ msgid "Deleted successfully"
 msgstr "删除成功"
 
 #: app/ui/components/dialog.py:596 app/ui/components/dialog.py:619
-#: app/ui/components/dialog.py:647 app/ui/components/table.py:1057
-#: app/ui/components/table.py:1095
+#: app/ui/components/dialog.py:647 app/ui/components/table.py:1059
+#: app/ui/components/table.py:1097
 msgid ""
 "Operation may be partially complete. Check remaining source items and "
 "destination copies before retrying."
@@ -816,7 +816,7 @@ msgstr "我的文件"
 msgid "Search all files"
 msgstr "搜索全部文件"
 
-#: app/ui/components/file_controls.py:23 app/ui/components/share_dialog.py:190
+#: app/ui/components/file_controls.py:23 app/ui/components/share_dialog.py:232
 msgid "Share history"
 msgstr "分享历史"
 
@@ -862,7 +862,7 @@ msgstr "列表视图"
 msgid "Grid view"
 msgstr "网格视图"
 
-#: app/ui/components/file_controls.py:36 app/ui/components/share_dialog.py:169
+#: app/ui/components/file_controls.py:36 app/ui/components/share_dialog.py:211
 msgid "Open"
 msgstr "打开"
 
@@ -917,7 +917,7 @@ msgstr "移动所选项"
 msgid "Quick Look"
 msgstr "快速查看"
 
-#: app/ui/components/file_view.py:164 app/ui/components/share_dialog.py:230
+#: app/ui/components/file_view.py:164 app/ui/components/share_dialog.py:272
 #: app/ui/pages/admin/users.py:52
 msgid "Search"
 msgstr "搜索"
@@ -935,7 +935,7 @@ msgstr "导航到主目录"
 msgid "Toggle sidebar"
 msgstr "切换侧边栏"
 
-#: app/ui/components/file_view.py:242 app/ui/components/table.py:871
+#: app/ui/components/file_view.py:242 app/ui/components/table.py:873
 msgid "New Directory"
 msgstr "新建目录"
 
@@ -972,7 +972,7 @@ msgstr "包含子目录"
 msgid "All my files"
 msgstr "我的全部文件"
 
-#: app/ui/components/file_view.py:330 app/ui/components/table.py:520
+#: app/ui/components/file_view.py:330 app/ui/components/table.py:522
 msgid "Filters"
 msgstr "筛选"
 
@@ -985,7 +985,7 @@ msgid "Sort"
 msgstr "排序"
 
 #: app/ui/components/file_view.py:365 app/ui/components/file_view.py:366
-#: app/ui/components/share_dialog.py:196 app/ui/components/share_dialog.py:197
+#: app/ui/components/share_dialog.py:238 app/ui/components/share_dialog.py:239
 #: app/ui/pages/admin/storage.py:33
 msgid "Refresh"
 msgstr "刷新"
@@ -1245,212 +1245,240 @@ msgstr "没有更多结果"
 msgid "Search failed. Retry to continue."
 msgstr "搜索失败，请重试以继续。"
 
-#: app/ui/components/share_dialog.py:63
+#: app/ui/components/share_dialog.py:69
 #, python-brace-format
 msgid "{count} sharing links"
 msgstr "{count} 个分享链接"
 
-#: app/ui/components/share_dialog.py:71
+#: app/ui/components/share_dialog.py:77
 msgid "No share links found."
 msgstr "未找到分享链接"
 
-#: app/ui/components/share_dialog.py:82
+#: app/ui/components/share_dialog.py:97
+msgid "Could not check some files. Their links were kept."
+msgstr "部分文件无法核实，已保留对应链接。"
+
+#: app/ui/components/share_dialog.py:100
+msgid "No invalid links found."
+msgstr "没有失效的分享链接。"
+
+#: app/ui/components/share_dialog.py:103 app/ui/components/share_dialog.py:274
+msgid "Clear invalid links"
+msgstr "清理失效链接"
+
+#: app/ui/components/share_dialog.py:105
+#, python-brace-format
+msgid ""
+"Delete {count} expired, exhausted or invalid links across all pages? This"
+" also revokes their downloads."
+msgstr "确定清理全部页面中已过期、次数用完或目标失效的 {count} 条分享链接？关联的下载地址也将失效。"
+
+#: app/ui/components/share_dialog.py:113
+#, python-brace-format
+msgid "Cleared {count} share links."
+msgstr "已清理 {count} 条分享链接。"
+
+#: app/ui/components/share_dialog.py:116
+msgid "Could not clear share links. Please retry."
+msgstr "清理分享链接失败，请重试。"
+
+#: app/ui/components/share_dialog.py:124
 msgid "Are you sure you want to delete this share link?"
 msgstr "您确定要删除这个分享链接吗？"
 
-#: app/ui/components/share_dialog.py:90
+#: app/ui/components/share_dialog.py:132
 msgid "Share link deleted"
 msgstr "分享链接已删除"
 
-#: app/ui/components/share_dialog.py:96
+#: app/ui/components/share_dialog.py:138
 msgid "Share link copied to clipboard."
 msgstr "分享链接已复制到剪贴板。"
 
-#: app/ui/components/share_dialog.py:100 app/ui/components/share_dialog.py:313
+#: app/ui/components/share_dialog.py:142 app/ui/components/share_dialog.py:360
 msgid "Access code copied."
 msgstr "访问码已复制。"
 
-#: app/ui/components/share_dialog.py:121
+#: app/ui/components/share_dialog.py:163
 msgid "Expired"
 msgstr "已过期"
 
-#: app/ui/components/share_dialog.py:123
+#: app/ui/components/share_dialog.py:165
 msgid "Limit reached"
 msgstr "次数已用完"
 
-#: app/ui/components/share_dialog.py:125
+#: app/ui/components/share_dialog.py:167
 msgid "Disabled"
 msgstr "已停用"
 
-#: app/ui/components/share_dialog.py:127
+#: app/ui/components/share_dialog.py:169
 msgid "Valid"
 msgstr "有效"
 
-#: app/ui/components/share_dialog.py:130
+#: app/ui/components/share_dialog.py:172
 #, python-brace-format
 msgid "Opens: {count}"
 msgstr "已打开 {count} 次"
 
-#: app/ui/components/share_dialog.py:132
+#: app/ui/components/share_dialog.py:174
 #, python-brace-format
 msgid "Opens: {count} / {limit}"
 msgstr "已打开 {count} / {limit} 次"
 
-#: app/ui/components/share_dialog.py:137 app/ui/components/share_dialog.py:306
+#: app/ui/components/share_dialog.py:179 app/ui/components/share_dialog.py:353
 msgid "Anonymous share"
 msgstr "匿名分享"
 
-#: app/ui/components/share_dialog.py:139 app/ui/pages/share.py:255
+#: app/ui/components/share_dialog.py:181 app/ui/pages/share.py:255
 msgid "Shared on"
 msgstr "分享于"
 
-#: app/ui/components/share_dialog.py:144 app/ui/components/share_dialog.py:251
+#: app/ui/components/share_dialog.py:186 app/ui/components/share_dialog.py:298
 #: app/ui/pages/share.py:220 app/ui/pages/share_access.py:67
 msgid "Never expires"
 msgstr "永不过期"
 
-#: app/ui/components/share_dialog.py:146 app/ui/pages/share_access.py:69
+#: app/ui/components/share_dialog.py:188 app/ui/pages/share_access.py:69
 #, python-brace-format
 msgid "Expires at {time}"
 msgstr "有效期至 {time}"
 
-#: app/ui/components/share_dialog.py:152
+#: app/ui/components/share_dialog.py:194
 msgid "Share link"
 msgstr "分享链接"
 
-#: app/ui/components/share_dialog.py:157 app/ui/components/share_dialog.py:316
+#: app/ui/components/share_dialog.py:199 app/ui/components/share_dialog.py:363
 #: app/ui/pages/share_access.py:77
 msgid "Access code"
 msgstr "访问码"
 
-#: app/ui/components/share_dialog.py:162 app/ui/components/share_dialog.py:166
-#: app/ui/components/share_dialog.py:330
+#: app/ui/components/share_dialog.py:204 app/ui/components/share_dialog.py:208
+#: app/ui/components/share_dialog.py:377
 msgid "Copy"
 msgstr "复制"
 
-#: app/ui/components/share_dialog.py:164
+#: app/ui/components/share_dialog.py:206
 msgid "Public Access"
 msgstr "公共访问"
 
-#: app/ui/components/share_dialog.py:173
+#: app/ui/components/share_dialog.py:215
 msgid "Disable"
 msgstr "停用"
 
-#: app/ui/components/share_dialog.py:173
+#: app/ui/components/share_dialog.py:215
 msgid "Enable"
 msgstr "启用"
 
-#: app/ui/components/share_dialog.py:188
+#: app/ui/components/share_dialog.py:230
 #, python-brace-format
 msgid "Share {file}"
 msgstr "分享 {file}"
 
-#: app/ui/components/share_dialog.py:207
+#: app/ui/components/share_dialog.py:249
 msgid "New link"
 msgstr "新建链接"
 
-#: app/ui/components/share_dialog.py:208
+#: app/ui/components/share_dialog.py:250
 msgid "Share links"
 msgstr "分享链接"
 
-#: app/ui/components/share_dialog.py:222
+#: app/ui/components/share_dialog.py:264
 msgid "Search by path"
 msgstr "搜索文件名或路径"
 
-#: app/ui/components/share_dialog.py:245
+#: app/ui/components/share_dialog.py:292
 msgid "Validity"
 msgstr "有效期"
 
-#: app/ui/components/share_dialog.py:249
+#: app/ui/components/share_dialog.py:296
 msgid "Days"
 msgstr "按天数"
 
-#: app/ui/components/share_dialog.py:250
+#: app/ui/components/share_dialog.py:297
 msgid "Date and time"
 msgstr "指定时间"
 
-#: app/ui/components/share_dialog.py:259
+#: app/ui/components/share_dialog.py:306
 msgid "Expire days"
 msgstr "有效天数"
 
-#: app/ui/components/share_dialog.py:266
+#: app/ui/components/share_dialog.py:313
 msgid "Expire date"
 msgstr "过期日期"
 
-#: app/ui/components/share_dialog.py:271
+#: app/ui/components/share_dialog.py:318
 msgid "Expire time"
 msgstr "过期时间"
 
-#: app/ui/components/share_dialog.py:277
+#: app/ui/components/share_dialog.py:324
 msgid "Open limit"
 msgstr "打开次数"
 
-#: app/ui/components/share_dialog.py:281 app/ui/components/table.py:231
+#: app/ui/components/share_dialog.py:328 app/ui/components/table.py:231
 #: app/ui/pages/admin/rows.py:64
 msgid "Unlimited"
 msgstr "无限制"
 
-#: app/ui/components/share_dialog.py:282
+#: app/ui/components/share_dialog.py:329
 msgid "One time"
 msgstr "一次性"
 
-#: app/ui/components/share_dialog.py:283 app/ui/pages/admin/appearance.py:24
+#: app/ui/components/share_dialog.py:330 app/ui/pages/admin/appearance.py:24
 msgid "Custom"
 msgstr "自定义"
 
-#: app/ui/components/share_dialog.py:291
+#: app/ui/components/share_dialog.py:338
 msgid "Maximum opens"
 msgstr "最多打开次数"
 
-#: app/ui/components/share_dialog.py:298
+#: app/ui/components/share_dialog.py:345
 msgid ""
 "Opening or refreshing the page counts once. Browsing and downloading do "
 "not count."
 msgstr "每次打开或刷新分享页计一次，页内浏览和下载不重复计次。"
 
-#: app/ui/components/share_dialog.py:305
+#: app/ui/components/share_dialog.py:352
 msgid "Require access code"
 msgstr "设置访问码"
 
-#: app/ui/components/share_dialog.py:307
+#: app/ui/components/share_dialog.py:354
 msgid "Visitors will not see your email address."
 msgstr "访客看不到你的邮箱。"
 
-#: app/ui/components/share_dialog.py:327
+#: app/ui/components/share_dialog.py:374
 msgid "Regenerate"
 msgstr "重新生成"
 
-#: app/ui/components/share_dialog.py:340
+#: app/ui/components/share_dialog.py:387
 msgid "Could not save the share link. Refresh and try again."
 msgstr "无法保存分享链接，请刷新后重试。"
 
-#: app/ui/components/share_dialog.py:353
+#: app/ui/components/share_dialog.py:400
 msgid "Enter a positive whole number."
 msgstr "请输入正整数。"
 
-#: app/ui/components/share_dialog.py:362
+#: app/ui/components/share_dialog.py:409
 msgid ""
 "Maximum number of share links reached. Delete some before creating a new "
 "one."
 msgstr "已达到分享链接的最大数量。请删除一些链接后再创建新的链接。"
 
-#: app/ui/components/share_dialog.py:374
+#: app/ui/components/share_dialog.py:421
 msgid "Enter a whole number from 1 to 365."
 msgstr "请输入 1 到 365 之间的整数。"
 
-#: app/ui/components/share_dialog.py:387
+#: app/ui/components/share_dialog.py:434
 msgid "Please select a valid expire time"
 msgstr "请选择有效的过期时间"
 
-#: app/ui/components/share_dialog.py:390
+#: app/ui/components/share_dialog.py:437
 msgid "Expire date cannot be before now"
 msgstr "过期日期不能早于当前时间"
 
-#: app/ui/components/share_dialog.py:414
+#: app/ui/components/share_dialog.py:461
 msgid "Share link copied."
 msgstr "分享链接已复制。"
 
-#: app/ui/components/share_dialog.py:417
+#: app/ui/components/share_dialog.py:464
 msgid "Create link"
 msgstr "创建链接"
 
@@ -1467,47 +1495,47 @@ msgstr "操作"
 msgid "Path does not exist. Navigating to home directory."
 msgstr "路径不存在。正在跳转到主目录。"
 
-#: app/ui/components/table.py:454
+#: app/ui/components/table.py:456
 msgid "Storage order · sort or filter to scan all"
 msgstr "按存储顺序显示，排序或筛选将读取整个目录"
 
-#: app/ui/components/table.py:460
+#: app/ui/components/table.py:462
 msgid "Listing changed or unavailable. Refresh to retry."
 msgstr "目录已变化或无法读取，请刷新重试。"
 
-#: app/ui/components/table.py:634
+#: app/ui/components/table.py:636
 msgid "Minimum size must not exceed maximum size."
 msgstr "下限不能高于上限。"
 
-#: app/ui/components/table.py:636
+#: app/ui/components/table.py:638
 msgid "Enter a finite, non-negative size in MiB."
 msgstr "请输入以 MiB 为单位的有限非负大小。"
 
-#: app/ui/components/table.py:661
+#: app/ui/components/table.py:663
 msgid "Start date must not exceed end date."
 msgstr "起始日期不能晚于结束日期。"
 
-#: app/ui/components/table.py:663
+#: app/ui/components/table.py:665
 msgid "Enter a valid date in YYYY-MM-DD format."
 msgstr "请输入 YYYY-MM-DD 格式的有效日期。"
 
-#: app/ui/components/table.py:715 app/ui/components/table.py:716
+#: app/ui/components/table.py:717 app/ui/components/table.py:718
 msgid "Navigate to ancestor directory"
 msgstr "跳转到祖先目录"
 
-#: app/ui/components/table.py:746
+#: app/ui/components/table.py:748
 msgid "Already at the root directory. Cannot go back further."
 msgstr "已位于根目录，无法继续返回。"
 
-#: app/ui/components/table.py:759 app/ui/components/table.py:849
+#: app/ui/components/table.py:761 app/ui/components/table.py:851
 msgid "Path copied to clipboard."
 msgstr "路径已复制到剪贴板。"
 
-#: app/ui/components/table.py:777 app/ui/components/upload_queue.py:65
+#: app/ui/components/table.py:779 app/ui/components/upload_queue.py:65
 msgid "Account or storage changed. Reload this page."
 msgstr "账号或存储已变更，请刷新页面。"
 
-#: app/ui/components/table.py:873
+#: app/ui/components/table.py:875
 msgid ""
 "Please enter the name of the new directory.\n"
 "\n"
@@ -1517,79 +1545,79 @@ msgstr ""
 "\n"
 "可以使用 `/` 创建多级目录，例如 `parent/child`。"
 
-#: app/ui/components/table.py:876
+#: app/ui/components/table.py:878
 msgid "Directory Name"
 msgstr "目录名称"
 
-#: app/ui/components/table.py:891
+#: app/ui/components/table.py:893
 msgid "A directory with the same name already exists. Please choose another name."
 msgstr "同名目录已存在，请尝试其他名称。"
 
-#: app/ui/components/table.py:899
+#: app/ui/components/table.py:901
 #, python-brace-format
 msgid "Failed to create new directory: {error}"
 msgstr "创建新目录失败：{error}"
 
-#: app/ui/components/table.py:905
+#: app/ui/components/table.py:907
 #, python-brace-format
 msgid "New directory created successfully: {path}"
 msgstr "新目录创建成功：{path}"
 
-#: app/ui/components/table.py:946 app/ui/components/table.py:949
+#: app/ui/components/table.py:948 app/ui/components/table.py:951
 #: app/ui/components/upload_queue.py:76 app/ui/pages/admin/users.py:89
 msgid "Done"
 msgstr "完成"
 
-#: app/ui/components/table.py:946 app/ui/components/table.py:949
+#: app/ui/components/table.py:948 app/ui/components/table.py:951
 #: app/ui/pages/admin/users.py:61
 msgid "Batch select"
 msgstr "批量选择"
 
-#: app/ui/components/table.py:984
+#: app/ui/components/table.py:986
 msgid "Selection changed. Refresh and select again."
 msgstr "所选项目已变化，请刷新后重新选择。"
 
-#: app/ui/components/table.py:993 app/ui/components/table.py:1023
-#: app/ui/components/table.py:1070
+#: app/ui/components/table.py:995 app/ui/components/table.py:1025
+#: app/ui/components/table.py:1072
 msgid "Please select at least one file"
 msgstr "请至少选择一个文件"
 
-#: app/ui/components/table.py:997
+#: app/ui/components/table.py:999
 msgid "Download Files"
 msgstr "下载文件"
 
-#: app/ui/components/table.py:999
+#: app/ui/components/table.py:1001
 msgid ""
 "You selected multiple items or a folder. They will be compressed into a "
 "**single tar.gz file** for download. Do you want to continue?"
 msgstr "您选择了多个项目或文件夹。它们将被打包为 **tar.gz 文件**供下载。是否继续？"
 
-#: app/ui/components/table.py:1036
+#: app/ui/components/table.py:1038
 msgid ""
 "Cannot move items to the same folder. Please select a different "
 "destination."
 msgstr "无法将项目移动到原所在文件夹。请选择其他目标位置。"
 
-#: app/ui/components/table.py:1053
+#: app/ui/components/table.py:1055
 #, python-brace-format
 msgid "Moved {count} items"
 msgstr "已移动 {count} 个项目"
 
-#: app/ui/components/table.py:1074
+#: app/ui/components/table.py:1076
 #, python-brace-format
 msgid "Delete {count} items"
 msgstr "删除 {count} 个项目"
 
-#: app/ui/components/table.py:1090
+#: app/ui/components/table.py:1092
 #, python-brace-format
 msgid "Deleted {count} items"
 msgstr "已删除 {count} 个项目"
 
-#: app/ui/components/table.py:1149
+#: app/ui/components/table.py:1151
 msgid "Failed to get file metadata"
 msgstr "获取文件元数据失败"
 
-#: app/ui/components/table.py:1199
+#: app/ui/components/table.py:1201
 #, python-brace-format
 msgid "Failed to open preview: {error}"
 msgstr "无法打开预览：{error}"

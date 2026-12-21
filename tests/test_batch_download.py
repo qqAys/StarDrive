@@ -838,3 +838,78 @@ def test_share_admission_is_atomic_and_last_page_can_download(download_http, lim
             assert not await enter()
 
     asyncio.run(check())
+
+
+def test_clear_invalid_shares_across_pages_and_owners(download_http):
+    open_client, general, user, _ = download_http
+    other = SimpleNamespace(id="another-owner")
+    general["service_url"] = "https://files.example.test"
+
+    def metadata(path):
+        if path == "missing":
+            raise StorageFileNotFoundError(path)
+        if path == "offline":
+            raise OSError()
+        return SimpleNamespace(
+            type=FileType.DIR if path == "changed" else FileType.FILE
+        )
+
+    async def check():
+        async with open_client() as (client, database):
+            manager = SimpleNamespace(user_id=user.id, get_file_metadata=metadata)
+            for path in [
+                "a.txt",
+                "disabled",
+                "offline",
+                "missing",
+                "changed",
+                "valid",
+                "expired",
+            ] + [f"ok{i}" for i in range(11)]:
+                await file_service.generate_download_url(
+                    path,
+                    path,
+                    FileType.FILE,
+                    FileSource.SHARE,
+                    user,
+                    never_expires=True,
+                )
+            await file_service.generate_download_url(
+                "missing", "missing", FileType.FILE, FileSource.SHARE, other
+            )
+            async with database() as session:
+                links = {
+                    row.path: row
+                    for row in (
+                        await session.scalars(
+                            select(FileDownloadInfo).where(
+                                FileDownloadInfo.user_id == user.id
+                            )
+                        )
+                    ).all()
+                }
+                links["disabled"].enabled = False
+                links["a.txt"].open_count = links["a.txt"].max_opens = 1
+                links["expired"].expires_at = utc_now() - timedelta(minutes=1)
+                await session.commit()
+            url = await file_service.generate_download_url(
+                "a.txt",
+                "a.txt",
+                FileType.FILE,
+                FileSource.DOWNLOAD,
+                share_id=links["a.txt"].id,
+            )
+            assert (await client.get(url)).status_code == 200
+            ids, incomplete = await file_service.invalid_share_ids(user, manager)
+            assert incomplete
+            assert set(ids) == {
+                links[k].id for k in ("expired", "a.txt", "missing", "changed")
+            }
+            assert not await file_service.delete_share_links(other, ids)
+            assert await file_service.delete_share_links(user, ids) == 4
+            assert not await file_service.delete_share_links(user, ids)
+            assert (await client.get(url)).status_code == 401
+            assert (await file_service.get_user_share_links(user))[1] == 14
+            assert (await file_service.get_user_share_links(other))[1] == 1
+
+    asyncio.run(check())

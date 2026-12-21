@@ -11,6 +11,9 @@ from app.schemas.file_schema import FileSource, FileMetadata, DirMetadata
 from app.security.access_code import generate_access_code
 from app.services.file_service import (
     SHARES_PER_PAGE,
+    StorageManager,
+    invalid_share_ids,
+    delete_share_links,
     set_share_enabled,
     delete_share_link,
     generate_download_url,
@@ -31,11 +34,14 @@ class ShareDialog(Dialog):
         current_user: User,
         authorize: Callable,
         metadata: FileMetadata | DirMetadata | None = None,
+        *,
+        manager: StorageManager | None = None,
     ):
         super().__init__()
         self.current_user = current_user
         self.authorize = authorize
         self.metadata = metadata
+        self.manager = manager
         self.page = 1
         self.total = 0
         self.search = ""
@@ -75,6 +81,42 @@ class ShareDialog(Dialog):
     async def change_page(self, event):
         self.page = event.value
         await self.refresh()
+
+    async def clear_invalid(self, event):
+        button = event.sender
+        if not button.enabled or self.metadata or not self.manager:
+            return
+        button.disable()
+        try:
+            if not await self.authorize():
+                return
+            ids, incomplete = await invalid_share_ids(self.current_user, self.manager)
+            if self.dialog.is_deleted or not await self.authorize():
+                return
+            if incomplete:
+                notify.warning(_("Could not check some files. Their links were kept."))
+            if not ids:
+                if not incomplete:
+                    notify.info(_("No invalid links found."))
+                return
+            if not await ConfirmDialog(
+                _("Clear invalid links"),
+                _(
+                    "Delete {count} expired, exhausted or invalid links across all pages? This also revokes their downloads."
+                ).format(count=len(ids)),
+                warning=True,
+            ).open():
+                return
+            if self.dialog.is_deleted or not await self.authorize():
+                return
+            count = await delete_share_links(self.current_user, ids)
+            notify.success(_("Cleared {count} share links.").format(count=count))
+            await self.refresh()
+        except SQLAlchemyError:
+            notify.error(_("Could not clear share links. Please retry."))
+        finally:
+            if not button.is_deleted:
+                button.enable()
 
     async def remove(self, link):
         if not await ConfirmDialog(
@@ -228,6 +270,11 @@ class ShareDialog(Dialog):
                     ui.button(icon="search", on_click=search).props(
                         "flat dense round"
                     ).tooltip(_("Search"))
+                ui.button(
+                    _("Clear invalid links"),
+                    icon="cleaning_services",
+                    on_click=self.clear_invalid,
+                ).props("flat dense no-caps").classes("self-end")
             self.results = ui.column().classes("w-full gap-3")
             await self.refresh()
             if self.metadata:
