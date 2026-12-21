@@ -1,3 +1,4 @@
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -10,6 +11,29 @@ from alibabacloud_oss_v2.models import (
 
 from app.storage.drivers.aliyun_oss.backend import AliyunOSSStorage
 from app.storage.base import StorageConnectionError, StorageError
+from app.ui.components.folder_tree import list_folders
+
+
+def test_folder_tree_uses_only_immediate_oss_prefixes():
+    storage = AliyunOSSStorage.__new__(AliyunOSSStorage)
+    storage.root_prefix = "stardrive/users/user-1"
+    storage._is_dir = lambda _: True
+
+    def pages(prefix, delimiter):
+        assert prefix == "stardrive/users/user-1/资料/" and delimiter == "/"
+        for name in ["books", ".hidden", "Archive"]:
+            yield SimpleNamespace(
+                common_prefixes=[CommonPrefix(prefix=f"{prefix}{name}/")],
+                contents=[
+                    SimpleNamespace(key=f"{prefix}one.txt", size=1, last_modified=None)
+                ],
+            )
+
+    storage._list_pages = pages
+    assert list_folders(storage, Path("资料")) == [
+        Path("资料/Archive"),
+        Path("资料/books"),
+    ]
 
 
 def test_list_files_uses_the_prefix_from_oss_v2_common_prefix():

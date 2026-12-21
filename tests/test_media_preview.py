@@ -1,8 +1,13 @@
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+from nicegui.events import KeyboardKey
 
 from app.ui.components.media_preview import (
     MAX_HIGHLIGHT_LINE_CHARS,
     MAX_JSON_HIGHLIGHT_CHARS,
+    MediaDialog,
     MediaType,
     build_office_preview_cache_path,
     detect_highlight_language,
@@ -11,6 +16,41 @@ from app.ui.components.media_preview import (
     should_render_image_information,
 )
 from app.ui.components.preview_assets import CODE_PREVIEW_CSS
+
+
+def test_quick_look_arrows_respect_media_and_page_boundaries():
+    dialog = Mock()
+    preview = SimpleNamespace(dialog=dialog, position=(0, 2))
+
+    def press(key):
+        MediaDialog.handle_key(
+            preview,
+            SimpleNamespace(
+                action=SimpleNamespace(keydown=True),
+                key=KeyboardKey(name=key, code=key, location=0),
+            ),
+        )
+
+    for media_type in MediaType:
+        preview.media_type = media_type
+        preview.position = (0, 2)
+        press("ArrowUp")
+        dialog.submit.assert_not_called()
+        press("ArrowDown")
+        dialog.submit.assert_called_once_with("next")
+        dialog.reset_mock()
+        preview.position = (1, 2)
+        press("ArrowDown")
+        dialog.submit.assert_not_called()
+        press("ArrowUp")
+        dialog.submit.assert_called_once_with("previous")
+        dialog.reset_mock()
+        press("ArrowLeft")
+        if media_type == MediaType.IMAGE:
+            dialog.submit.assert_called_once_with("previous")
+        else:
+            dialog.submit.assert_not_called()
+        dialog.reset_mock()
 
 
 def test_detect_preview_media_type_for_common_formats():

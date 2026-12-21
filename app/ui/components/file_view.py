@@ -148,6 +148,7 @@ def mount(controller, initial_path):
     )
     controller.controls.on("thumbnail", controller.load_thumbnail)
     controller.controls.on("navigate", controller.navigate_sidebar)
+    controller.controls.on("tree", controller.handle_tree)
     controller.controls.props["quota"] = controller.quota_label()
     controller.browser_table.on("row-dblclick", controller.handle_row_double_click)
 

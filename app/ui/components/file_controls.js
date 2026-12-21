@@ -3,6 +3,8 @@ export default {
   props: {
     grid: Boolean,
     recent: Array,
+    folders: Array,
+    loadingFolder: String,
     current: String,
     quota: String,
     usage: String,
@@ -13,22 +15,43 @@ export default {
     batch: Boolean,
     revision: Number,
   },
-  emits: ["command", "navigate", "thumbnail"],
+  emits: ["command", "navigate", "thumbnail", "tree"],
   template: `
     <div class="sd-controls" :class="{'sd-grid-state':grid,'sd-batch-state':batch}">
       <component :is="mobile?'q-dialog':'aside'" v-if="mobile || expanded"
         position="left" :model-value="expanded" @update:model-value="setExpanded">
         <div role="navigation" class="sd-sidebar" :aria-label="labels.files">
           <q-btn v-if="mobile" icon="close" round flat :aria-label="labels.close" @click="setExpanded(false)" />
-          <q-btn flat align="left" icon="folder_open" :label="labels.files" :aria-current="current==='.'?'page':null" @click="navigate('root')" />
-          <q-btn flat align="left" icon="search" :label="labels.search" @click="navigate('search')" />
-          <template v-if="recent.length">
-            <strong>{{labels.recent}}</strong>
-            <q-btn v-for="path in recent" :key="path" flat align="left" icon="history"
-              :aria-current="current===path?'page':null" :title="path" @click="navigate('path:'+path)">
-              <span dir="auto">{{path}}</span>
-            </q-btn>
-          </template>
+          <div class="sd-sidebar-scroll">
+            <q-btn flat align="left" icon="search" :label="labels.search" @click="navigate('search')" />
+            <div class="sd-folder-tree">
+              <template v-for="node in folders" :key="node.path">
+                <div class="sd-folder" :style="{'--depth':node.depth}" :data-path="node.path">
+                  <q-btn flat dense class="sd-branch" :disable="node.leaf || loadingFolder != null"
+                    :loading="loadingFolder===node.path" :aria-expanded="node.leaf?null:node.expanded"
+                    :class="{'invisible':node.leaf}"
+                    :aria-label="(node.expanded?labels.collapse:labels.expand)+' '+(node.name || labels.files)"
+                    :icon="node.expanded?'expand_more':'chevron_right'"
+                    @click="$emit('tree', {action:'toggle', path:node.path})" />
+                  <q-btn flat align="left" class="sd-folder-link" :icon="node.expanded?'folder_open':'folder'"
+                    :aria-current="current===node.path?'page':null" :title="node.name?node.path:labels.files"
+                    @click="openFolder(node.path)">
+                    <span dir="auto">{{node.name || labels.files}}</span>
+                  </q-btn>
+                  <q-btn v-if="node.more" dense flat class="sd-more-folders" icon="more_horiz"
+                    :disable="loadingFolder != null" :aria-label="labels.more" :title="labels.more"
+                    @click="$emit('tree',{action:'more', path:node.path})" />
+                </div>
+              </template>
+            </div>
+            <template v-if="recent.length">
+              <strong>{{labels.recent}}</strong>
+              <q-btn v-for="path in recent" :key="path" flat align="left" icon="history"
+                :aria-current="current===path?'page':null" :title="path" @click="navigate('path:'+path)">
+                <span dir="auto">{{path}}</span>
+              </q-btn>
+            </template>
+          </div>
           <section>
             <strong>{{labels.storage}}</strong>
             <div>{{labels.quota}} <b>{{quota}}</b></div>
@@ -79,6 +102,9 @@ export default {
     },
   },
   watch: {
+    current() {
+      this.$nextTick(this.revealFolder);
+    },
     grid() {
       this.$nextTick(() => {
         this.observeImages(false);
@@ -162,6 +188,7 @@ export default {
     },
     setExpanded(value) {
       this.expanded = value;
+      if (value) this.$nextTick(this.revealFolder);
       this.syncButtons();
     },
     syncButtons() {
@@ -177,6 +204,18 @@ export default {
       button.title = this.grid ? this.labels.list : this.labels.grid;
       const icon = button.querySelector("i");
       if (icon) icon.textContent = this.grid ? "view_list" : "grid_view";
+    },
+    openFolder(path) {
+      if (this.mobile) this.setExpanded(false);
+      this.$emit("tree", { action: "open", path });
+    },
+    revealFolder() {
+      const active = document.querySelector(".sd-folder [aria-current]");
+      const pane = active?.closest(".sd-sidebar-scroll");
+      if (!pane) return;
+      const offset = active.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+      if (offset < 0 || offset + active.offsetHeight > pane.clientHeight)
+        pane.scrollTop += offset - pane.clientHeight / 2;
     },
     navigate(value) {
       if (this.mobile && value !== "usage") this.setExpanded(false);

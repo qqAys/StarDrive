@@ -1139,3 +1139,52 @@ def test_late_listing_cannot_replace_newer_navigation(monkeypatch, fails):
                 client.delete()
 
     asyncio.run(scenario())
+
+
+def test_tree_accepts_only_visible_nodes_and_discards_stale_loads(preview_table):
+    from app.ui.components.folder_tree import FolderTree
+
+    table, _ = preview_table
+    tree = table.folder_tree = FolderTree()
+    tree.reveal(Path("."), [Path("docs")])
+    sender = table.controls = SimpleNamespace(
+        is_deleted=False, props={"folders": tree.rows()}
+    )
+    table.authorize = AsyncMock(return_value=True)
+    table._breadcrumb_generation = object()
+    table.goto_func = AsyncMock()
+    table.file_manager.iter_directory.return_value = [
+        DirMetadata(name="nested", path="docs/nested"),
+        FileMetadata(name="file", path="docs/file"),
+    ]
+
+    async def send(path, action="toggle"):
+        await table.handle_tree(
+            SimpleNamespace(sender=sender, args=dict(action=action, path=path))
+        )
+
+    async def run():
+        for target in ("../escape", "/tmp", "docs/nested", "docs/file", [], None):
+            await send(target)
+            await send(target, "open")
+        table.goto_func.assert_not_awaited()
+        table.file_manager.iter_directory.assert_not_called()
+        table.authorize.return_value = False
+        await send("docs")
+        table.file_manager.iter_directory.assert_not_called()
+        table.authorize.side_effect = [True, False]
+        await send("docs")
+        assert "docs/nested" not in tree.visible
+        table.authorize.side_effect = None
+        table.authorize.return_value = True
+        await send("docs")
+        assert set(tree.visible) == {".", "docs", "docs/nested"}
+        await send("docs", "toggle")
+        await send("docs/nested", "open")
+        table.goto_func.assert_not_awaited()
+        await send("docs")
+        await send("docs/nested", "open")
+        table.goto_func.assert_awaited_once_with(Path("docs/nested"))
+        assert table.file_manager.iter_directory.call_count == 2
+
+    asyncio.run(run())

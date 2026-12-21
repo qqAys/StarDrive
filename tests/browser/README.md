@@ -16,6 +16,10 @@
 
 对应的常规回归包括 `tests/test_first_run_setup.py`、`tests/test_file_browser_filters.py`、`tests/test_file_browser_table.py`、`tests/test_search_dialog.py`、`tests/test_media_preview.py`、`tests/test_batch_download.py`、`tests/test_archive_backends.py`、`tests/test_local_upload.py` 和 `tests/test_file_operation_feedback.py`。
 
+### 侧栏与快速查看复验
+
+用 `workspace_acceptance.py` 验证逐层展开、深层目录刷新后定位、单分支失败、配额栏位置、预览上下键与关闭后的焦点。阻塞一个上传请求后切目录，核对悬浮按钮和页脚的几何尺寸、分页控件以及原目录的文件内容。S3 浏览器专项在 1280 和 390 像素视口上传多层目录后，从侧栏进入子目录再回到根目录。
+
 ### 上传队列复验
 
 1. 分别在桌面和窄屏进入子目录，选择含中文、长文件名、零字节文件、两个子目录中同名文件的文件夹，追加单个文件。确认路径、数量、总大小、移除与清空。点击开始前，目标目录应无新增文件。

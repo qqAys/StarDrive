@@ -9,6 +9,7 @@ import sys
 def verify(endpoint):
     from app.storage.drivers.s3.backend import S3Storage, S3Config
     from app.ui.components.directory_cursor import open_directory
+    from app.ui.components.folder_tree import list_folders
 
     config = S3Config(endpoint, "us-east-1", "cursor-sample", "synthetic", "synthetic")
     backend = S3Storage(config, "reader")
@@ -51,6 +52,9 @@ def verify(endpoint):
             )
         finally:
             cursor.close()
+        assert list_folders(backend, Path(".")) == [Path("folder")]
+        assert not list_folders(backend, Path("folder"))
+        print("S3 folder tree: root and child verified")
     finally:
         backend.close()
 

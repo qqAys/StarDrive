@@ -48,8 +48,13 @@
 .sd-upload-confirm { width: 390px; padding: var(--sd-gap); color: var(--stardrive-text); }
 
 .sd-transfer-toggle.q-btn {
-  position: relative;
-  min-height: var(--sd-touch);
+  position: fixed;
+  left: clamp(var(--sd-gutter), calc(100vw - 660px), calc(50% - 104px));
+  bottom: calc(48px + var(--sd-safe));
+  width: 208px;
+  height: 56px;
+  border-radius: var(--sd-panel-radius);
+  font-variant-numeric: tabular-nums;
   max-width: calc(100vw - var(--sd-gutter) * 2);
   color: var(--stardrive-text);
   background: var(--sd-surface);
@@ -59,10 +64,16 @@
   overflow: hidden;
 }
 .sd-transfer-toggle .q-icon { color: var(--sd-action); margin-right: var(--sd-gap); }
-@media (max-width: 940px) {
-  .stardrive-footer-info:has(.sd-transfer-toggle) > :not(.sd-transfer-toggle) { display: none; }
+.sd-transfer-toggle .q-btn__content { flex-wrap: nowrap; }
+.sd-transfer-summary { display: grid; flex: 1; min-width: 0; text-align: start; line-height: 1.4; }
+.sd-transfer-summary > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-transfer-summary small { color: var(--sd-secondary); font-size: var(--sd-small); }
+@media (max-width: 740px), (max-width: 940px) and (max-height: 540px) {
+  .sd-transfer-toggle.q-btn { left: auto; right: var(--sd-gutter); bottom: var(--sd-safe); width: 148px; height: 48px; padding-inline: var(--sd-gap); }
+  body:has(.sd-batch-state) .sd-transfer-toggle { bottom: calc(120px + var(--sd-safe)); }
+  body:has(.sd-transfer-toggle) .sd-stage { padding-bottom: 76px; }
+  body:has(.sd-transfer-toggle) .sd-stage:has(.sd-batch-state) { padding-bottom: 196px; }
 }
-.sd-footer:has(.sd-transfer-toggle) { padding-block: 3px max(3px, env(safe-area-inset-bottom)); }
 .sd-upload .saved { color: var(--sd-success); }
 .sd-upload .failed { color: var(--sd-danger); }
 @media (max-width: 740px), (pointer: coarse) {

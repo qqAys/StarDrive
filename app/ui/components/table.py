@@ -39,6 +39,7 @@ from app.ui.components.dialog import (
 from app.ui.components.directory_cursor import DirectoryCursor, open_directory
 from app.ui.components.directory_page import directory_page
 from app.ui.components.file_view import mount, render_path
+from app.ui.components.folder_tree import BATCH, FolderTree, list_folders
 from app.ui.components.media_preview import MediaDialog
 from app.ui.components.notify import notify
 from app.ui.components.search_dialog import SearchDialog
@@ -186,10 +187,22 @@ class FileBrowserTable:
                 self.recent_paths = [path] + [
                     p for p in self.recent_paths if p != path
                 ][:5]
-            if self.browser_table is None:
+            if not changed or self.browser_table is None:
+                self.folder_tree = FolderTree()
+            folders = (
+                self.cursor.initial_folders
+                if self.cursor
+                else [r["path"] for r in self.directory_rows if r["type"] == "dir"]
+            )
+            self.folder_tree.reveal(path, map(Path, folders), partial=bool(self.cursor))
+            mounted = self.browser_table is not None
+            if not mounted:
                 with self.browser_host:
                     mount(self, initial_path)
-            else:
+            self.controls.props.update(
+                folders=self.folder_tree.rows(), loadingFolder=None
+            )
+            if mounted:
                 if changed or len(path.parts) > 3:
                     self.path_bar.clear()
                     with self.path_bar:
@@ -219,13 +232,63 @@ class FileBrowserTable:
         )
 
     @require_user
+    async def handle_tree(self, event):
+        if (
+            self.busy
+            or event.sender is not self.controls
+            or event.sender.is_deleted
+            or not isinstance(event.args, dict)
+            or not await self.authorize()
+        ):
+            return
+        tree = self.folder_tree
+        target = event.args.get("path")
+        path = tree.visible.get(target) if isinstance(target, str) else None
+        action = event.args.get("action")
+        if path is None:
+            return
+        if action == "open":
+            await self.goto_func(path)
+            return
+        if self.controls.props.get("loadingFolder") is not None:
+            return
+        if action == "more" and path in tree.expanded:
+            tree.limits[path] = tree.limits.get(path, BATCH) + BATCH
+            load = path in tree.partial
+        elif action == "toggle":
+            load = not tree.toggle(path)
+        else:
+            return
+        if load:
+            generation = self._breadcrumb_generation
+            event.sender.props["loadingFolder"] = target
+            try:
+                children = await finish_io(list_folders, self.file_manager, path)
+                if (
+                    not await self.authorize()
+                    or generation is not self._breadcrumb_generation
+                    or event.sender.is_deleted
+                ):
+                    return
+                tree.load(path, children)
+            except Exception:
+                if generation is self._breadcrumb_generation:
+                    notify.error(_("Failed to load directory."))
+                return
+            finally:
+                if (
+                    generation is self._breadcrumb_generation
+                    and not event.sender.is_deleted
+                ):
+                    event.sender.props["loadingFolder"] = None
+        self.controls.props["folders"] = tree.rows()
+
+    @require_user
     async def navigate_sidebar(self, event):
         if self.busy or event.sender is not self.controls or not await self.authorize():
             return
         target = event.args
-        if target == "root":
-            await self.goto_func(Path("."))
-        elif target == "search":
+        if target == "search":
             await self.search_all()
         elif target == "usage":
             if self.controls.props.get("measuring"):
@@ -1144,6 +1207,8 @@ class FileBrowserTable:
             finally:
                 preview.dispose()
             if result not in ("previous", "next", "retry", "download", "share"):
+                if self.controls and self.has_dialog_open and self.owner_matches():
+                    self.controls.run_method("focusPath", path)
                 return
             if not await self.authorize():
                 return
