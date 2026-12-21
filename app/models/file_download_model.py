@@ -1,7 +1,7 @@
 import json
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, DateTime, Enum
+from sqlalchemy import Column, DateTime, Enum, false, true
 from sqlmodel import SQLModel, Field
 
 from app.schemas.file_schema import FileType, FileSource
@@ -75,6 +75,11 @@ class FileDownloadInfo(SQLModel, table=True):
         max_length=256,
         description="Public or temporary URL for direct access (if applicable).",
     )
+
+    enabled: bool = Field(default=True, sa_column_kwargs={"server_default": true()})
+    anonymous: bool = Field(default=False, sa_column_kwargs={"server_default": false()})
+    open_count: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
+    max_opens: int | None = Field(default=None)
 
     expires_at: datetime = Field(
         sa_column=Column(DateTime(timezone=True), index=True),
