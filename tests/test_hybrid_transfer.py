@@ -442,3 +442,24 @@ def test_direct_upload_hidden_paths_require_opt_in(transfer):
     transfer.begin.assert_not_called()
     assert transfer.call(**headers).json()["mode"] == "direct"
     transfer.begin.assert_called_once_with(".config/.env")
+
+
+def test_parallel_direct_tasks_are_bounded_and_independent(transfer):
+    t = transfer
+    handles = [Mock() for _ in range(3)]
+    for handle in handles:
+        handle.sign_part.return_value = "https://synthetic.invalid/part"
+        handle.list_parts.return_value = t.parts
+    t.begin.side_effect = handles
+    tokens = [t.call(**{"X-Upload-Path": name}).json()["token"] for name in "abc"]
+    assert len(set(tokens)) == 3
+    assert t.call().json() == {"mode": "relay"}
+    assert t.call("abort", tokens[1]).json() == {"aborted": True}
+    assert t.call("complete", tokens[2]).json() == {"saved": True}
+    assert t.call("complete", tokens[0]).json() == {"saved": True}
+    handles[1].abort.assert_called_once()
+    handles[1].complete.assert_not_called()
+    for i in (0, 2):
+        handles[i].complete.assert_called_once_with(t.parts)
+        handles[i].abort.assert_not_called()
+    assert not t.destination.pending

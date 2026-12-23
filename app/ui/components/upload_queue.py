@@ -5,7 +5,7 @@ from nicegui import ui
 from app.core.i18n import _
 from app.services.file_service import StorageManager
 from app.services.storage_config_service import storage_config
-from app.services.upload_service import UploadDestination
+from app.services.upload_service import FILE_CONCURRENCY, UploadDestination
 
 
 class UploadQueue(ui.element, component="upload_queue.js"):
@@ -16,6 +16,7 @@ class UploadQueue(ui.element, component="upload_queue.js"):
         self.destination = None
         self.key = None
         self.on("closed", self.release)
+        self._props["concurrency"] = FILE_CONCURRENCY
         self._props["labels"] = {
             "minimize": _("Minimize"),
             "transfers": _("Transfers"),

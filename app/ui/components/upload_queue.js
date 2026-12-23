@@ -1,4 +1,4 @@
-// Keep File objects in the browser. Only a single file is in flight at a time.
+// Keep File objects in the browser.
 async function readEntry(entry, prefix, append, stopped) {
   const path = prefix + entry.name;
   if (entry.isFile) {
@@ -28,7 +28,7 @@ function bytes(value) {
 }
 
 export default {
-  props: { labels: Object },
+  props: { labels: Object, concurrency: Number },
   emits: ["finished","closed"],
   template: `
     <div class="sd-transfer">
@@ -97,7 +97,7 @@ export default {
                 <div dir="auto" class="sd-upload-name">{{ item.path }}</div>
                 <small :class="item.state">{{ item.file ? bytes(item.file.size) + " · " : "" }}
                   {{ item.error || labels[item.state] }}
-                  <span v-if="item === active">{{ percent(item) }}%</span>
+                  <span v-if="inFlight.includes(item)">{{ percent(item) }}%</span>
                 </small>
               </div>
               <q-icon v-if="item.state === 'saved'" name="check_circle" color="positive" size="20px" />
@@ -131,14 +131,16 @@ export default {
   `,
   data() {
     return {
-      minimized: false, commitToken: "", visible: false, directory: ".", destination: "",
+      minimized: false, visible: false, directory: ".", destination: "",
       candidates: [], duplicates: 0, ignoreHidden: true, warning: "",
       reading: false, running: false, stopped: false, started: false,
-      confirmation: null, active: null, xhr: null, loaded: 0, direct: false, partRequests: new Set(),
+      confirmation: null, inFlight: [], requests: new Set(), direct: false,
+      batchCounts: null, batchSaved: 0,
       folderSupported: "webkitdirectory" in document.createElement("input"),
     };
   },
   computed: {
+    active() { return this.inFlight[0]; },
     items() {
       return this.ignoreHidden ? this.candidates.filter(item => !item.hidden) : this.candidates;
     },
@@ -152,15 +154,17 @@ export default {
     },
     busy() { return this.reading || this.running; },
     counts() {
+      if (this.batchCounts) return this.batchCounts;
       const counts = {};
       for (const item of this.items) counts[item.state] = (counts[item.state] || 0) + 1;
       return counts;
     },
     total() { return this.items.reduce((sum, item) => sum + (item.file?.size || 0), 0); },
     savedBytes() {
+      if (this.batchCounts) return this.batchSaved;
       return this.items.reduce((sum, item) => sum + (item.state === "saved" ? item.file?.size || 0 : 0), 0);
     },
-    sent() { return this.savedBytes + this.loaded; },
+    sent() { return this.inFlight.reduce((sum, item) => sum + item.loaded, this.savedBytes); },
     progress() {
       return this.total ? this.sent / this.total : (this.counts.saved || 0) / this.items.length;
     },
@@ -175,10 +179,9 @@ export default {
   },
   methods: {
     bytes,
-    percent(item) { return item.file?.size ? Math.floor(this.loaded * 100 / item.file.size) : 100; },
+    percent(item) { return item.file?.size ? Math.floor(item.loaded * 100 / item.file.size) : 100; },
     cancelRequests() {
-      this.xhr?.abort();
-      for (const part of this.partRequests) part.abort();
+      for (const request of this.requests) request.abort();
     },
     leaving(event) {
       if (this.busy || this.items.some(item=>item.state!=="saved")) {
@@ -196,7 +199,8 @@ export default {
       }
     },
     merging(token) {
-      if (this.active && this.commitToken === token) this.active.state="merging";
+      const item = this.inFlight.find(entry => entry.commitToken === token);
+      if (item) item.state = "merging";
     },
     open(key, directory, direct) {
       this.minimized=false;
@@ -282,35 +286,28 @@ export default {
       this.stopped = false;
       const batch = this.items.filter(item => overwrite ? item.state === "exists" :
         this.counts.queued ? item.state === "queued" : ["failed", "cancelled"].includes(item.state));
+      // Keep running totals instead of walking the whole queue on every XHR event.
+      this.batchSaved = this.savedBytes;
+      this.batchCounts = { ...this.counts };
       let changed = false;
-      try {
-        for (const item of batch) {
-          if (this.stopped) {
-            if (!overwrite) { item.state = "cancelled"; item.error = ""; }
-            continue;
-          }
-          this.active = item;
+      let next = 0;
+      const worker = async () => {
+        while (!this.stopped && next < batch.length) {
+          const item = batch[next++];
+          this.batchCounts[item.state]--;
+          item.loaded = 0;
           item.error = "";
-          item.state = "sending";
-          // Avoid sending a large body just to discover a conflict or full quota.
-          // The PUT repeats the checks because other tabs can change the target.
+          this.inFlight.push(item);
           let result;
-          if (this.direct && item.file?.size) {
-            item.state = "checking";
-            result = await this.directTransfer(item, overwrite);
-          } else if (item.file?.size >= 1024 * 1024) {
-            item.state = "checking";
-            result = await this.transfer(item, overwrite, "check");
+          try {
+            result = await this.uploadItem(item, overwrite);
+          } catch {
+            result = { error: "interrupted" };
           }
-          if (!this.stopped && (!result || result.ready || result.mode === "relay")) {
-            this.loaded = 0;
-            item.state = "sending";
-            result = await this.transfer(item, overwrite);
-          }
-          this.loaded = 0;
-          this.active = this.xhr = null;
+          this.inFlight.splice(this.inFlight.indexOf(item), 1);
           if (result.saved) {
             item.state = "saved";
+            this.batchSaved += item.file?.size || 0;
             changed = true;
           } else if (result.error === "exists") {
             item.state = "exists";
@@ -318,16 +315,43 @@ export default {
             item.state = this.stopped ? "cancelled" : "failed";
             item.error = this.stopped ? "" : this.labels[result.error] || this.labels.storage;
             if (result.error === "quota") item.error += " " + bytes(result.remaining);
-            if (["session", "stale"].includes(result.error)) this.stopped = true;
+            if (["session", "stale"].includes(result.error)) {
+              this.stopped = true;
+              this.cancelRequests();
+            }
+          }
+          this.batchCounts[item.state] = (this.batchCounts[item.state] || 0) + 1;
+        }
+      };
+      try {
+        await Promise.all(Array.from({ length: Math.min(batch.length, this.concurrency) }, worker));
+        if (!overwrite) {
+          for (const item of batch.slice(next)) {
+            item.state = "cancelled";
+            item.error = "";
           }
         }
       } finally {
+        this.batchCounts = null;
         this.running = false;
         this.confirmation = null;
         if (changed) this.$emit("finished");
       }
     },
-    sendPart(url, blob) {
+    async uploadItem(item, overwrite) {
+      item.state = "checking";
+      let result;
+      if (this.direct && item.file?.size) {
+        result = await this.directTransfer(item, overwrite);
+      } else if (item.file?.size >= 1024 * 1024) {
+        result = await this.transfer(item, overwrite, "check");
+      }
+      if (this.stopped || (result && !result.ready && result.mode !== "relay")) return result;
+      item.loaded = 0;
+      item.state = "sending";
+      return this.transfer(item, overwrite);
+    },
+    sendPart(item, url, blob) {
       // Never forward StarDrive headers, cookies or the destination key to storage.
       return new Promise(resolve => {
         const xhr = new XMLHttpRequest();
@@ -339,17 +363,17 @@ export default {
           timer = setTimeout(() => xhr.abort(), 60000);
         };
         xhr.upload.onprogress = event => {
-          this.loaded += event.loaded - loaded;
+          item.loaded += event.loaded - loaded;
           loaded = event.loaded;
           watchdog();
         };
         xhr.onloadend = () => {
           clearTimeout(timer);
-          this.partRequests.delete(xhr);
+          this.requests.delete(xhr);
           resolve(xhr.status >= 200 && xhr.status < 300);
         };
         xhr.send(blob);
-        this.partRequests.add(xhr);
+        this.requests.add(xhr);
         watchdog();
       }).catch(() => false);
     },
@@ -364,15 +388,15 @@ export default {
         const results = await Promise.all(plan.urls.map(url => {
           const part = item.file.slice(offset, offset + plan.partSize);
           offset += part.size;
-          return this.sendPart(url, part);
+          return this.sendPart(item, url, part);
         }));
         if (this.stopped || !results.every(Boolean)) break;
         if (offset === item.file.size) {
           item.state = "verifying";
-          this.commitToken = token;
+          item.commitToken = token;
           // Only the server knows when part verification has finished.
           try { return await control("complete", token); }
-          finally { this.commitToken = ""; }
+          finally { item.commitToken = ""; }
         }
         plan = await control("parts", token);
         if (plan.mode !== "direct") return plan;
@@ -385,7 +409,7 @@ export default {
     },
     transfer(item, overwrite, action = "", token = "") {
       return new Promise(resolve => {
-        const xhr = this.xhr = new XMLHttpRequest();
+        const xhr = new XMLHttpRequest();
         const url = (window.path_prefix || "") + "/api/upload";
         xhr.open(action ? "POST" : "PUT", action ? url + "/" + action : url);
         xhr.responseType = "json";
@@ -397,7 +421,7 @@ export default {
         if (!item.file) xhr.setRequestHeader("X-Upload-Directory", "1");
         if (overwrite) xhr.setRequestHeader("X-Upload-Overwrite", "1");
         if (!action) {
-          xhr.upload.onprogress = event => { this.loaded = event.loaded; };
+          xhr.upload.onprogress = event => { item.loaded = event.loaded; };
           xhr.upload.onload = () => { item.state = "saving"; };
         }
         xhr.onload = () => {
@@ -406,7 +430,9 @@ export default {
                          remaining: xhr.response?.remaining });
         };
         xhr.onerror = xhr.onabort = () => resolve({ error: "interrupted" });
+        xhr.onloadend = () => this.requests.delete(xhr);
         xhr.send(action ? null : item.file);
+        if (action !== "direct/abort") this.requests.add(xhr);
       }).catch(() => ({ error: "interrupted" }));
     },
   },
