@@ -23,6 +23,10 @@ def test_sensitive_log_values_and_url_tokens_are_redacted():
         "cookie": "[redacted]",
         "nested": {"access_token": "[redacted]"},
     }
+    assert "secret" not in redact_url("https://example.test/collect/secret")
+    assert "secret" not in redact_url(
+        "https://example.test/login/?redirect_to=/collect/secret"
+    )
     assert redact_url("https://example.test/share?token=secret&page=2") == (
         "https://example.test/share?token=%5Bredacted%5D&page=2"
     )

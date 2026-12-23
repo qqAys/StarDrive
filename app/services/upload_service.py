@@ -19,6 +19,7 @@ from app.services.file_service import (
     validate_filename,
 )
 from app.services.storage_config_service import storage_config, StorageProfileView
+from app.services.upload_link_service import UploadAdmission
 from app.storage.base import StorageFileNotFoundError
 from app.storage.transfer import MultipartUpload, UploadedPart, browser_url
 
@@ -36,6 +37,27 @@ class UploadDestination:
     controls: int = 0
 
     on_merge: Callable[[str], None] | None = field(default=None, repr=False)
+
+    admission: UploadAdmission | None = None
+
+    async def check_admission(self, target: str | None = None) -> User:
+        admission = self.admission
+        if not admission or self.profile is not storage_config.current_profile:
+            raise UploadRejected("stale")
+        if admission.visitor_id:
+            from app import globals
+
+            visitor = await globals.get_user_manager().current_user()
+            if (
+                not visitor
+                or not visitor.is_active
+                or visitor.id != admission.visitor_id
+            ):
+                raise UploadRejected("session")
+        owner = await admission.authorize(self.manager, self.directory, target)
+        if not owner or self.profile is not storage_config.current_profile:
+            raise UploadRejected("stale")
+        return owner
 
     def register(self) -> str:
         key = secrets.token_urlsafe()
@@ -89,10 +111,16 @@ async def _publish(user, path):
             writes.condition.notify_all()
 
 
+def linked_destination(key: str) -> UploadDestination | None:
+    destination = _destinations.get(key)
+    return destination if destination and destination.admission else None
+
+
 def destination_for(key: str, user: User) -> UploadDestination:
     destination = _destinations.get(key)
     if (
         not destination
+        or destination.admission
         or destination.manager.user_id != user.id
         or destination.profile is not storage_config.current_profile
     ):
@@ -175,10 +203,14 @@ async def save_upload(
     directory: bool = False,
     include_hidden: bool = False,
 ):
+    if destination.admission and (overwrite or include_hidden):
+        raise UploadRejected("denied")
     path = upload_path(destination.directory, relative, include_hidden=include_hidden)
     manager = destination.manager
     # Serialize the check and publish across tabs, without blocking other users.
     async with _publish(user, path):
+        if destination.admission:
+            user = await destination.check_admission(path)
         existing = await _check_target(
             destination, user, path, size, overwrite, directory
         )
@@ -198,6 +230,10 @@ async def save_upload(
                 yield chunk
             if received != size:
                 raise UploadRejected("length")
+            if destination.admission:
+                # The relay drivers publish only after the producer finishes.
+                latest = await destination.check_admission(path)
+                await _check_target(destination, latest, path, size, False)
 
         await manager.upload_file(checked_stream(), path)
 
@@ -312,6 +348,8 @@ async def direct_upload(
     overwrite=False,
     include_hidden=False,
 ):
+    if destination.admission:
+        raise UploadRejected("denied")
     # Claim a slot or consume a token before yielding to another request.
     _check_owner(destination, user)
     if action == "start":

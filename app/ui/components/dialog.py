@@ -456,6 +456,7 @@ class MetadataDialog(Dialog):
                 "move": self.on_move_button_click,
                 "download": self.on_download_button_click,
                 "share": self.on_share_button_click,
+                "collect": self.on_upload_link_click,
             }
             if action in handlers and await self.authorize():
                 await handlers[action]()
@@ -556,6 +557,13 @@ class MetadataDialog(Dialog):
                     on_click=lambda: self.dialog.submit("download"),
                 )
 
+            if self.is_dir:
+                ui.button(
+                    _("Upload link"),
+                    icon="drive_folder_upload",
+                    on_click=lambda: self.dialog.submit("collect"),
+                ).props("outline").classes("w-full")
+
         return await self.dialog
 
     async def calculate_dir_size(self):
@@ -650,6 +658,18 @@ class MetadataDialog(Dialog):
                     )
                 )
             await self.refresh_browser()
+
+    async def on_upload_link_click(self):
+        from app.ui.components.share_dialog import ShareDialog
+
+        if self.is_dir:
+            await ShareDialog(
+                self.current_user,
+                self.authorize,
+                self.metadata,
+                manager=self.file_manager,
+                upload=True,
+            ).open()
 
     async def on_share_button_click(self):
         from app.ui.components.share_dialog import ShareDialog

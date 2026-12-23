@@ -1,4 +1,4 @@
-"""Private, same-origin browser transfer. Paths stay out of request URLs."""
+"""Same-origin browser transfer for private and invited uploads. Paths stay out of request URLs."""
 
 import asyncio
 from urllib.parse import unquote
@@ -12,6 +12,7 @@ from app.services.upload_service import (
     UploadRejected,
     destination_for,
     direct_upload,
+    linked_destination,
     save_upload,
 )
 from app.storage.base import StorageError, StoragePermissionError
@@ -23,15 +24,21 @@ router = APIRouter(prefix="/api")
 @router.post("/upload/check")
 @router.put("/upload")
 async def upload(request: Request):
-    user = await globals.get_user_manager().current_user()
-    if not user or not user.is_active:
-        return JSONResponse({"error": "session"}, 401)
-
     check = request.method == "POST"
     headers = request.headers
     try:
-        destination = destination_for(headers.get("x-upload-destination", ""), user)
+        key = headers.get("x-upload-destination", "")
         action = request.path_params.get("action")
+        destination = linked_destination(key)
+        if destination:
+            if action or request.session.get("id") != destination.admission.session_id:
+                raise UploadRejected("denied")
+            user = await destination.check_admission()
+        else:
+            user = await globals.get_user_manager().current_user()
+            if not user or not user.is_active:
+                return JSONResponse({"error": "session"}, 401)
+            destination = destination_for(key, user)
         if action and action != "start":
             return await _control(
                 destination,
@@ -78,6 +85,8 @@ async def upload(request: Request):
         if isinstance(cause, UploadRejected):
             reason, *details = cause.args
             status = {
+                "denied": 403,
+                "session": 401,
                 "exists": 409,
                 "typeConflict": 409,
                 "quota": 413,
@@ -85,7 +94,7 @@ async def upload(request: Request):
                 "interrupted": 503,
             }
             data = {"error": reason}
-            if details:
+            if details and destination and not destination.admission:
                 data["remaining"] = details[0]
             return JSONResponse(data, status.get(reason, 400))
         if isinstance(error, (StoragePermissionError, PermissionError)):

@@ -5,7 +5,7 @@ from app.api import auth, download, health, preview, upload
 from app.ui.pages import setup
 from app.ui.pages import account
 from app.ui.pages import console
-from app.ui.pages import login, browser, profile, share
+from app.ui.pages import login, browser, profile, share, collect
 
 
 def setup_routes():
@@ -16,6 +16,7 @@ def setup_routes():
     app.include_router(account.reset_router)
     app.include_router(browser.router)
     app.include_router(share.router)
+    app.include_router(collect.router)
     app.include_router(profile.router)
     app.include_router(console.router)
     app.include_router(download.router)

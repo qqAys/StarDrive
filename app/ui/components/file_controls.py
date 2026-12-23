@@ -20,6 +20,8 @@ class FileControls(ui.element, component="file_controls.js"):
                 "files": _("My files"),
                 "search": _("Search all files"),
                 "history": _("Share history"),
+                "uploads": _("Upload links"),
+                "collect": _("Upload link"),
                 "expand": _("Expand folder"),
                 "collapse": _("Collapse folder"),
                 "more": _("Load more folders"),

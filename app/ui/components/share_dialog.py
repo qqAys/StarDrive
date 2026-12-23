@@ -1,11 +1,12 @@
 from datetime import datetime, timedelta, timezone
 from typing import Callable
 
-from nicegui import ui
+from nicegui import app, ui
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.i18n import _
 from app.models.file_download_model import FileDownloadInfo
+from app.models.upload_link import UploadLink
 from app.models.user_model import User
 from app.schemas.file_schema import FileSource, FileMetadata, DirMetadata
 from app.security.access_code import generate_access_code
@@ -18,6 +19,13 @@ from app.services.file_service import (
     delete_share_link,
     generate_download_url,
     get_user_share_links,
+)
+from app.services.upload_link_service import (
+    create_upload_link,
+    current_target,
+    delete_upload_link,
+    get_user_upload_links,
+    set_upload_enabled,
 )
 from app.services.user_service import get_user_timezone
 from app.ui.components.clipboard import copy_to_clipboard
@@ -36,12 +44,25 @@ class ShareDialog(Dialog):
         metadata: FileMetadata | DirMetadata | None = None,
         *,
         manager: StorageManager | None = None,
+        upload: bool = False,
     ):
         super().__init__()
         self.current_user = current_user
         self.authorize = authorize
         self.metadata = metadata
         self.manager = manager
+        self.upload = upload
+        self.get_links = get_user_upload_links if upload else get_user_share_links
+        self.set_enabled = set_upload_enabled if upload else set_share_enabled
+        self.delete_link = delete_upload_link if upload else delete_share_link
+        self.link_label = _("Upload link") if upload else _("Share link")
+        self.links_label = _("Upload links") if upload else _("Share links")
+        self.copied = _("Upload link copied.") if upload else _("Share link copied.")
+        self.save_error = (
+            _("Could not save the upload link. Check the folder and try again.")
+            if upload
+            else _("Could not save the share link. Refresh and try again.")
+        )
         self.page = 1
         self.total = 0
         self.search = ""
@@ -50,7 +71,7 @@ class ShareDialog(Dialog):
     async def refresh(self):
         if self.dialog.is_deleted or not await self.authorize():
             return
-        links, total = await get_user_share_links(
+        links, total = await self.get_links(
             self.current_user,
             self.metadata.path if self.metadata else None,
             search=self.search,
@@ -66,15 +87,23 @@ class ShareDialog(Dialog):
         self.results.clear()
         with self.results:
             with ui.row().classes("w-full items-center justify-between"):
-                ui.label(_("{count} sharing links").format(count=total)).classes(
-                    "font-semibold"
-                )
+                ui.label(
+                    (
+                        _("Upload links ({count})")
+                        if self.upload
+                        else _("{count} sharing links")
+                    ).format(count=total)
+                ).classes("font-semibold")
                 if pages > 1:
                     ui.pagination(
                         1, pages, value=self.page, on_change=self.change_page
                     ).props("max-pages=5")
             if not links:
-                ui.label(_("No share links found.")).classes("sd-count")
+                ui.label(
+                    _("No upload links found.")
+                    if self.upload
+                    else _("No share links found.")
+                ).classes("sd-count")
             for link in links:
                 self.render_link(link)
 
@@ -121,21 +150,34 @@ class ShareDialog(Dialog):
     async def remove(self, link):
         if not await ConfirmDialog(
             _("Confirm Delete"),
-            _("Are you sure you want to delete this share link?"),
+            (
+                _("Delete this upload link? Files already received will be kept.")
+                if self.upload
+                else _("Are you sure you want to delete this share link?")
+            ),
             warning=True,
         ).open():
             return
         if self.dialog.is_deleted or not await self.authorize():
             return
         with self.dialog:
-            if await delete_share_link(self.current_user, link.id):
-                notify.success(_("Share link deleted"))
+            if await self.delete_link(self.current_user, link.id):
+                notify.success(
+                    _("Upload link deleted") if self.upload else _("Share link deleted")
+                )
             await self.refresh()
 
-    def render_link(self, link: FileDownloadInfo):
+    def render_link(self, link: FileDownloadInfo | UploadLink):
         async def copy():
             if await self.authorize():
-                await copy_to_clipboard(link.url, _("Share link copied to clipboard."))
+                await copy_to_clipboard(
+                    link.url,
+                    (
+                        self.copied
+                        if self.upload
+                        else _("Share link copied to clipboard.")
+                    ),
+                )
 
         async def copy_code():
             if await self.authorize():
@@ -148,21 +190,29 @@ class ShareDialog(Dialog):
         async def toggle():
             if await self.authorize():
                 with self.dialog:
-                    await set_share_enabled(
-                        self.current_user, link.id, not link.enabled
-                    )
+                    await self.set_enabled(self.current_user, link.id, not link.enabled)
                     await self.refresh()
 
         expired = link.expired
-        available = link.active_share and not link.exhausted
+        different_profile = self.upload and not current_target(link)
+        available = (
+            link.enabled
+            and not expired
+            and not link.exhausted
+            and not different_profile
+        )
         with ui.card().props("flat bordered").classes("sd-share-record w-full gap-2"):
             if not self.metadata:
                 ui.label(link.path).classes("font-semibold break-all")
             with ui.row().classes("w-full items-center gap-2 text-xs"):
                 if expired:
                     status = _("Expired")
+                elif self.upload and not link.enabled:
+                    status = _("Disabled")
                 elif link.exhausted:
                     status = _("Limit reached")
+                elif different_profile:
+                    status = _("Other storage profile")
                 elif not link.enabled:
                     status = _("Disabled")
                 else:
@@ -175,10 +225,19 @@ class ShareDialog(Dialog):
                         count=link.open_count, limit=link.max_opens
                     )
                 )
-                if link.anonymous:
+                if self.upload:
+                    ui.badge(
+                        (
+                            _("Anonymous upload")
+                            if link.anonymous
+                            else _("Sign-in required")
+                        ),
+                        color="secondary",
+                    )
+                elif link.anonymous:
                     ui.badge(_("Anonymous share"), color="secondary")
                 ui.label(
-                    _("Shared on")
+                    (_("Created") if self.upload else _("Shared on"))
                     + " "
                     + datetime_to_human_readable(link.created_at_utc, self.timezone)
                 )
@@ -191,11 +250,11 @@ class ShareDialog(Dialog):
                         )
                     )
                 )
-            ui.input(_("Share link"), value=link.url).props(
+            ui.input(self.link_label, value=link.url).props(
                 "readonly dense outlined"
             ).classes("w-full")
-            with ui.row().classes("w-full items-center gap-2"):
-                if link.access_code:
+            if link.access_code:
+                with ui.row().classes("w-full items-center gap-2"):
                     ui.icon("key").classes("sd-muted")
                     ui.label(_("Access code")).classes("sd-count")
                     ui.label(link.access_code).classes("sd-access-code select-all")
@@ -204,7 +263,8 @@ class ShareDialog(Dialog):
                     ).props("flat dense round")
                     copy_button.tooltip(_("Copy access code"))
                     copy_button.props["aria-label"] = _("Copy access code")
-                else:
+            elif not self.upload:
+                with ui.row().classes("w-full items-center gap-2"):
                     ui.icon("public").classes("sd-muted")
                     ui.label(_("Public Access")).classes("sd-count")
             with ui.row().classes("sd-share-actions w-full justify-end gap-2"):
@@ -218,7 +278,9 @@ class ShareDialog(Dialog):
                     _("Disable") if link.enabled else _("Enable"),
                     icon="pause" if link.enabled else "play_arrow",
                     on_click=toggle,
-                ).props("flat dense").set_enabled(not expired and not link.exhausted)
+                ).props("flat dense").set_enabled(
+                    not expired and (self.upload or not link.exhausted)
+                )
                 ui.button(
                     _("Delete"),
                     icon="delete",
@@ -229,11 +291,14 @@ class ShareDialog(Dialog):
     async def open(self):
         with self.dialog, ui.card().classes("sd-share-dialog w-full"):
             with ui.row(wrap=False).classes("w-full items-center"):
-                title = (
-                    _("Share {file}").format(file=self.metadata.name)
-                    if self.metadata
-                    else _("Share history")
-                )
+                if self.metadata:
+                    title = (
+                        _("Collect files in {file}")
+                        if self.upload
+                        else _("Share {file}")
+                    ).format(file=self.metadata.name)
+                else:
+                    title = _("Upload links") if self.upload else _("Share history")
                 ui.label(title).classes("text-lg font-bold break-all flex-1")
                 reload = ui.button(icon="refresh", on_click=self.refresh).props(
                     "flat dense round"
@@ -250,7 +315,7 @@ class ShareDialog(Dialog):
                     .classes("w-full") as self.tabs
                 ):
                     ui.tab("create", _("New link"))
-                    ui.tab("links", _("Share links"))
+                    ui.tab("links", self.links_label)
                 with ui.column().classes("w-full gap-3") as form:
                     self.render_form()
                 form.bind_visibility_from(
@@ -273,11 +338,16 @@ class ShareDialog(Dialog):
                     ui.button(icon="search", on_click=search).props(
                         "flat dense round"
                     ).tooltip(_("Search"))
-                ui.button(
-                    _("Clear invalid links"),
-                    icon="cleaning_services",
-                    on_click=self.clear_invalid,
-                ).props("flat dense no-caps").classes("self-end")
+                if self.upload:
+                    ui.label(
+                        _("To create a link, choose Upload link from a folder’s menu.")
+                    ).classes("sd-count")
+                else:
+                    ui.button(
+                        _("Clear invalid links"),
+                        icon="cleaning_services",
+                        on_click=self.clear_invalid,
+                    ).props("flat dense no-caps").classes("self-end")
             self.results = ui.column().classes("w-full gap-3")
             await self.refresh()
             if self.metadata:
@@ -345,6 +415,10 @@ class ShareDialog(Dialog):
         limit.bind_visibility_from(mode, "value", lambda value: value == "custom")
         ui.label(
             _(
+                "Opening or refreshing the page counts once. Uploading files does not count."
+            )
+            if self.upload
+            else _(
                 "Opening or refreshing the page counts once. Browsing and downloading do not count."
             )
         ).classes("sd-count").bind_visibility_from(
@@ -353,10 +427,19 @@ class ShareDialog(Dialog):
         ui.separator()
         with ui.row().classes("w-full gap-2 items-center justify-between"):
             access = ui.switch(_("Require access code"))
-            anonymous = ui.switch(_("Anonymous share"))
-        ui.label(_("Visitors will not see your email address.")).classes(
-            "sd-count"
-        ).bind_visibility_from(anonymous, "value")
+            anonymous = ui.switch(
+                _("Anonymous upload") if self.upload else _("Anonymous share")
+            )
+        if self.upload:
+            ui.label(
+                _(
+                    "Anonymous upload lets anyone with the link upload without signing in. Existing files cannot be replaced."
+                )
+            ).classes("sd-count")
+        else:
+            ui.label(_("Visitors will not see your email address.")).classes(
+                "sd-count"
+            ).bind_visibility_from(anonymous, "value")
 
         async def copy_code():
             if await self.authorize():
@@ -394,7 +477,7 @@ class ShareDialog(Dialog):
                 if await self.authorize():
                     await submit()
             except SQLAlchemyError:
-                notify.error(_("Could not save the share link. Refresh and try again."))
+                notify.error(self.save_error)
             finally:
                 if not create.is_deleted:
                     create.enable()
@@ -410,12 +493,14 @@ class ShareDialog(Dialog):
                     notify.warning(_("Enter a positive whole number."))
                     return
                 max_opens = int(limit.value)
-            _links, total = await get_user_share_links(
-                self.current_user, self.metadata.path
-            )
+            _links, total = await self.get_links(self.current_user, self.metadata.path)
             if total >= 10:
                 notify.error(
                     _(
+                        "Maximum number of upload links reached. Delete some before creating a new one."
+                    )
+                    if self.upload
+                    else _(
                         "Maximum number of share links reached. Delete some before creating a new one."
                     )
                 )
@@ -448,19 +533,47 @@ class ShareDialog(Dialog):
                     return
             if self.dialog.is_deleted or not await self.authorize():
                 return
-            url = await generate_download_url(
-                current_user=self.current_user,
-                target_path=self.metadata.path,
-                name=self.metadata.name,
-                type_=self.metadata.type,
-                source=FileSource.SHARE,
-                expire_datetime_utc=selected_dt,
-                expire_days=duration,
-                never_expires=expiry.value == "never",
+            options = dict(
                 access_code=code.value if access.value else None,
                 anonymous=anonymous.value,
                 max_opens=max_opens,
             )
+            if self.upload:
+                service_url = app.storage.general.get("service_url")
+                if not service_url:
+                    notify.error(
+                        _(
+                            "Set the Service URL in the console before creating upload links."
+                        )
+                    )
+                    return
+                url = await create_upload_link(
+                    self.current_user,
+                    self.manager,
+                    self.metadata.path,
+                    service_url,
+                    expires_at=(
+                        utc_now() + timedelta(days=duration)
+                        if duration
+                        else selected_dt
+                    ),
+                    **options,
+                )
+                if not url:
+                    notify.error(self.save_error)
+                    return
+            else:
+                url = await generate_download_url(
+                    current_user=self.current_user,
+                    target_path=self.metadata.path,
+                    name=self.metadata.name,
+                    type_=self.metadata.type,
+                    source=FileSource.SHARE,
+                    expire_datetime_utc=selected_dt,
+                    expire_days=duration,
+                    never_expires=expiry.value == "never",
+                    **options,
+                )
             if url and not self.dialog.is_deleted:
                 await self.refresh()
                 if self.dialog.is_deleted:
@@ -468,7 +581,7 @@ class ShareDialog(Dialog):
                 self.tabs.value = "links"
                 if access.value:
                     code.set_value(generate_access_code())
-                await copy_to_clipboard(url, message=_("Share link copied."))
+                await copy_to_clipboard(url, message=self.copied)
 
         with ui.row().classes("w-full justify-end"):
             create = ui.button(_("Create link"), icon="add_link", on_click=on_confirm)
