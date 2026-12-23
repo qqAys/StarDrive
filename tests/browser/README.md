@@ -48,6 +48,8 @@ uv run --locked pybabel compile -d app/locales
 "$tools" tests/browser/workspace_views.py "$browser_run/views"
 "$tools" tests/browser/workspace_operations.py "$browser_run/operations"
 "$tools" tests/browser/share_controls.py "$browser_run/shares"
+"$tools" tests/browser/upload_links.py "$browser_run/upload-links"
+SD_THEME=liqi SD_BROWSER=webkit "$tools" tests/browser/upload_links.py "$browser_run/upload-links-liqi"
 "$tools" tests/browser/workspace_appearance.py "$browser_run/default"
 SD_THEME=custom "$tools" tests/browser/workspace_appearance.py "$browser_run/custom"
 SD_THEME=liqi SD_BROWSER=webkit "$tools" tests/browser/workspace_appearance.py "$browser_run/liqi"

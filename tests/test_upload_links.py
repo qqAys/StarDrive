@@ -217,3 +217,43 @@ def test_recheck_before_publishing(invitation, reason, monkeypatch):
             assert not await links.active_upload_link(t.link.id)
 
     asyncio.run(run())
+
+
+def test_creation_requires_valid_folder_owner_deadline_and_limit(invitation):
+    async def run():
+        async with invitation() as t:
+
+            async def create(
+                user=t.owner,
+                path="收件",
+                service_url="https://example.test",
+                deadline=None,
+                limit=None,
+            ):
+                return await links.create_upload_link(
+                    user,
+                    t.manager,
+                    path,
+                    service_url,
+                    expires_at=deadline,
+                    max_opens=limit,
+                    anonymous=False,
+                )
+
+            (t.root / "file").touch()
+            assert not await create(t.other)
+            assert not await create(path="收件/file")
+            assert not await create(path="missing")
+            assert not await create(service_url="")
+            assert not await create(deadline=utc_now() - timedelta(seconds=1))
+            for limit in (0, -1, True, 1.5, 2**53):
+                assert not await create(limit=limit)
+            deadline = utc_now() + timedelta(days=1)
+            url = await create(deadline=deadline, limit=2)
+            saved, owner = await links.active_upload_link(url.split("/")[-1])
+            assert owner.id == t.owner.id
+            assert saved.expires_at_utc == deadline
+            assert saved.max_opens == 2 and not saved.anonymous
+            assert (await links.get_user_upload_links(t.owner, "收件"))[1] == 2
+
+    asyncio.run(run())
