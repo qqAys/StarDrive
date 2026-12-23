@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from PIL import Image
 from nicegui import app, ui
 from fastapi.responses import Response
+from app.ui.theme import apply_page_theme
 from app.ui.components.media_preview import MediaDialog
 import app.ui.components.media_preview as dialogs
 
@@ -30,6 +31,7 @@ dialogs.create_storage_preview_url = lambda user, path: f"/synthetic/{path}"
 
 @ui.page("/")
 def index():
+    apply_page_theme()
     for backend in ("LocalStorage", "AliyunOSSStorage"):
         for name in ("wide", "tall", "small", "missing"):
 

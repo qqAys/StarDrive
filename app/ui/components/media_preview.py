@@ -25,7 +25,6 @@ from app.services.file_service import (
 )
 from app.storage.common.io import finish_io
 from app.ui.components.dialog import Dialog
-from app.ui.components.label import label
 from app.ui.components.preview_assets import (
     CODE_PREVIEW_STYLE_JS,
     HIGHLIGHT_RUNTIME_JS,
@@ -35,6 +34,10 @@ from app.ui.components.preview_assets import (
 )
 from app.ui.components.preview_shell import PreviewKeys, preview_bar, preview_button
 from app.ui.theme import theme
+
+
+class ImageViewport(ui.element, component="image_viewport.js"):
+    """Use Quasar TouchPan for dragging zoomed images locally."""
 
 
 class MediaType(Enum):
@@ -426,19 +429,6 @@ class MediaDialog(Dialog):
                 .classes("sd-preview w-[1200px] max-w-[90vw]")
                 .props(f"data-preview-id={self.dialog.id}"),
             ):
-                if self.position and self.media_type != MediaType.TEXT:
-                    preview_bar(
-                        self.dialog,
-                        Path(self.remote_path).name,
-                        *self.position,
-                        retry=self.media_type
-                        in (
-                            MediaType.PDF,
-                            MediaType.OFFICE,
-                            MediaType.VIDEO,
-                            MediaType.AUDIO,
-                        ),
-                    )
                 if self.media_type == MediaType.IMAGE:
                     self._render_image()
                 elif self.media_type == MediaType.VIDEO:
@@ -469,16 +459,25 @@ class MediaDialog(Dialog):
                     f"document.getElementById({json.dumps(preview_id)})?._disposeTextLayout?.();"
                 )
 
-    def _render_header(self, title: str):
-        if self.position:
-            return
-        with ui.row().classes("w-full items-center justify-between px-4 py-2"):
-            ui.label(title).classes("font-bold break-all")
-            ui.button(icon="close", on_click=lambda: self.dialog.submit(None)).props(
-                f'flat dense aria-label="{_("Close")}"'
+    def _render_header(self, title: str, *, tools=None, truncated=False):
+        with ui.element("header").classes("w-full shrink-0"):
+            preview_bar(
+                self.dialog,
+                Path(self.remote_path).name if self.position else title,
+                *(self.position or ()),
+                retry=bool(self.position)
+                and self.media_type
+                in (
+                    MediaType.PDF,
+                    MediaType.OFFICE,
+                    MediaType.VIDEO,
+                    MediaType.AUDIO,
+                ),
+                tools=tools,
             )
+            self._render_text_limit_notice(truncated)
 
-    def _render_text_header(self, preview_id: str):
+    def _render_text_header(self, preview_id: str, truncated: bool):
         def tools():
             wrap = preview_button("wrap_text", _("Wrap lines")).props(
                 "aria-pressed=false"
@@ -512,8 +511,10 @@ class MediaDialog(Dialog):
                 }""",
             )
 
-        preview_bar(
-            self.dialog, Path(self.media_path).name, *(self.position or ()), tools=tools
+            self._render_text_find(preview_id)
+
+        self._render_header(
+            Path(self.media_path).name, tools=tools, truncated=truncated
         )
 
     def _render_text_find(self, preview_id: str):
@@ -574,42 +575,51 @@ class MediaDialog(Dialog):
         self.image_zoom_step = max(0, min(6, step))
         percent = 100 + self.image_zoom_step * 50
         self.image_canvas.style(f"width: {percent}%; height: {percent}%")
+        self.image_viewport.props["scale"] = percent / 100
         self.image_zoom_label.set_text(f"{percent}%")
         self.image_zoom_out.set_enabled(self.image_zoom_step > 0)
         self.image_zoom_in.set_enabled(self.image_zoom_step < 6)
         self.image_zoom_reset.set_enabled(self.image_zoom_step > 0)
 
+    def _image_tools(self):
+        self.image_zoom_out = preview_button(
+            "zoom_out",
+            _("Zoom out"),
+            lambda: self._set_image_zoom(self.image_zoom_step - 1),
+        )
+        self.image_zoom_label = ui.label("100%").classes("sd-image-scale")
+        self.image_zoom_in = preview_button(
+            "zoom_in",
+            _("Zoom in"),
+            lambda: self._set_image_zoom(self.image_zoom_step + 1),
+        )
+        self.image_zoom_reset = preview_button(
+            "fit_screen", _("Fit to window"), lambda: self._set_image_zoom(0)
+        )
+        if should_render_image_information(self.is_streaming_backend, self.image_info):
+            with preview_button("info_outline", _("Image Information")):
+                with ui.menu().classes("sd-image-info"):
+                    for key, value in self.image_info.items():
+                        if key != _("GPS"):
+                            with ui.row().classes("w-full gap-2"):
+                                ui.label(key).classes("w-24 shrink-0 font-medium")
+                                ui.label(str(value)).classes("flex-1 min-w-0 break-all")
+                    if _("GPS") in self.image_info:
+                        gps = self.image_info[_("GPS")]
+                        ui.label(_("Location")).classes("font-medium")
+                        location = ui.leaflet(
+                            center=(gps["Latitude"], gps["Longitude"]),
+                            zoom=15,
+                        ).classes("w-full h-48 rounded-lg overflow-hidden")
+                        location.marker(latlng=location.center)
+
     def _render_image(self):
-        self._render_header(Path(self.media_path).name)
         self.image_zoom_step = 0
-        with ui.row().classes("w-full items-center gap-2 px-4 flex-wrap"):
-            self.image_zoom_out = (
-                ui.button(
-                    icon="zoom_out",
-                    on_click=lambda: self._set_image_zoom(self.image_zoom_step - 1),
-                )
-                .props("flat dense")
-                .tooltip(_("Zoom out"))
-            )
-            self.image_zoom_out.props(f'aria-label="{_("Zoom out")}"')
-            self.image_zoom_label = ui.label("100%")
-            self.image_zoom_in = (
-                ui.button(
-                    icon="zoom_in",
-                    on_click=lambda: self._set_image_zoom(self.image_zoom_step + 1),
-                )
-                .props("flat dense")
-                .tooltip(_("Zoom in"))
-            )
-            self.image_zoom_in.props(f'aria-label="{_("Zoom in")}"')
-            self.image_zoom_reset = ui.button(
-                _("Fit to window"), on_click=lambda: self._set_image_zoom(0)
-            ).props("flat dense")
-        with (
-            ui.element("div")
-            .classes("w-full overflow-auto stardrive-image-viewport")
-            .style("height: 55vh; min-height: 0")
-        ):
+        self._render_header(Path(self.media_path).name, tools=self._image_tools)
+        self.image_viewport = ImageViewport().classes(
+            "w-full overflow-auto stardrive-image-viewport"
+        )
+        with self.image_viewport:
             self.image_canvas = ui.element("div").style("width: 100%; height: 100%")
             with self.image_canvas:
                 image = (
@@ -626,37 +636,6 @@ class MediaDialog(Dialog):
                             )
         self._set_image_zoom(0)
 
-        if not should_render_image_information(
-            self.is_streaming_backend, self.image_info
-        ):
-            return
-
-        with ui.card_section().classes("w-full"):
-            with ui.row(wrap=False).classes("w-full items-start gap-6"):
-                # 左侧信息
-                with ui.column().classes("flex-1 min-w-0"):
-                    label(_("Image Information"), extra_classes="text-lg font-bold")
-
-                    with ui.column().classes("gap-2 text-sm"):
-                        for k, v in self.image_info.items():
-                            if k == _("GPS"):
-                                continue
-                            with ui.row().classes("gap-2 break-all"):
-                                ui.label(k).classes("w-24 shrink-0 font-medium")
-                                ui.label(str(v)).classes("flex-1")
-
-                # 右侧地图
-                if _("GPS") in self.image_info:
-                    gps = self.image_info[_("GPS")]
-                    with ui.column().classes("flex-1 min-w-[300px]"):
-                        label(_("Location"), extra_classes="text-lg font-bold")
-
-                        m = ui.leaflet(
-                            center=(gps["Latitude"], gps["Longitude"]),
-                            zoom=15,
-                        ).classes("w-full rounded-l overflow-hidden")
-                        m.marker(latlng=m.center)
-
     def _render_video(self):
         self._render_header(Path(self.media_path).name)
         self.video_ref = ui.video(
@@ -667,15 +646,11 @@ class MediaDialog(Dialog):
 
     def _render_audio(self):
         self._render_header(Path(self.media_path).name)
-        with ui.column().classes("w-full items-center gap-4 p-6"):
-            ui.icon("music_note", size="64px")
-            ui.label(Path(self.media_path).name).classes("text-lg")
-
-            self.audio_ref = ui.audio(
-                self.preview_url or self.media_path,
-                controls=True,
-                autoplay=False,
-            ).classes("w-full")
+        self.audio_ref = ui.audio(
+            self.preview_url or self.media_path,
+            controls=True,
+            autoplay=False,
+        ).classes("w-full")
 
     def _render_pdf(self, pdf_path: Path | str):
         self._render_header(Path(pdf_path).name)
@@ -736,9 +711,7 @@ class MediaDialog(Dialog):
             )
             if len(candidate.encode("utf-8")) <= MAX_LINE_NUMBER_MIRROR_BYTES:
                 line_mirror = candidate
-        self._render_text_header(preview_id)
-        self._render_text_find(preview_id)
-        self._render_text_limit_notice(truncated)
+        self._render_text_header(preview_id, truncated)
         should_highlight = should_highlight_text(self.media_path, text, truncated)
         if should_highlight:
             ensure_highlight_assets()
@@ -783,29 +756,26 @@ class MediaDialog(Dialog):
         self.text_layout_timer = ui.timer(0.1, watch_layout, once=True)
 
     def _render_markdown(self):
-        self._render_header(Path(self.media_path).name)
         text, truncated = self.prepared_text or self._read_text_preview()
-        self._render_text_limit_notice(truncated)
+        self._render_header(Path(self.media_path).name, truncated=truncated)
         ensure_highlight_assets()
         with ui.scroll_area().classes("w-full h-[75vh] px-4"):
             ui.markdown(text).classes("stardrive-markdown-preview w-full")
 
     def _render_csv(self):
-        self._render_header(Path(self.media_path).name)
         text, truncated = self.prepared_text or self._read_text_preview()
-        self._render_text_limit_notice(truncated)
-
         delimiter = "\t" if self.suffix == ".tsv" else ","
         rows = list(csv.reader(text.splitlines(), delimiter=delimiter))
+        if rows and not rows[0]:
+            self._render_text()
+            return
+        self._render_header(Path(self.media_path).name, truncated=truncated)
         if not rows:
             ui.label(_("This file is empty.")).classes("p-6")
             return
 
         headers = rows[0][:20]
         body_rows = rows[1:201]
-        if not headers:
-            self._render_text()
-            return
 
         columns = [
             {
