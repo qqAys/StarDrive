@@ -52,7 +52,7 @@ export default {
             </div>
           </div>
           <div class="sd-upload-path"><q-icon name="folder_open" size="18px" />
-            {{ labels.to }} · {{ labels.home }}{{ directory === "." ? "" : " / " + directory }}</div>
+            <span>{{ labels.to }}</span> <bdi>{{ labels.home }}{{ directory === "." ? "" : " / " + directory }}</bdi></div>
           <small>{{ labels.stay }}</small>
         </header>
         <section v-if="!busy" class="sd-upload-drop" :class="{compact: items.length}">
@@ -70,14 +70,14 @@ export default {
           </div>
           <small v-if="!items.length">{{ folderSupported ? labels.hint : labels.unsupported }}</small>
         </section>
-        <div v-if="reading" role="status"><q-spinner /> {{ labels.reading }} · {{ items.length }}</div>
+        <div v-if="reading" role="status"><q-spinner /> {{ labels.reading }} {{ items.length }}</div>
         <small v-if="warning || ignored" role="alert" :class="warning ? 'sd-upload-warning' : 'sd-muted'">
-          {{ warning }} <span v-if="ignored">{{ labels.ignored }} · {{ ignored }}</span>
+          {{ warning }} <span v-if="ignored">{{ labels.ignored }} {{ ignored }}</span>
         </small>
         <template v-if="items.length">
           <div class="sd-upload-summary">
             <div class="row items-center justify-between">
-              <b>{{ labels.count }} · {{ items.length }}</b>
+              <b>{{ labels.count }} {{ items.length }}</b>
               <span>{{ busy ? bytes(sent) + " / " : "" }}{{ bytes(total) }}</span>
             </div>
             <q-linear-progress v-if="running" rounded size="7px" :value="progress" />
@@ -103,9 +103,11 @@ export default {
               <q-icon :name="item.file ? 'description' : 'folder'" size="22px" />
               <div class="col">
                 <div dir="auto" class="sd-upload-name">{{ item.path }}</div>
-                <small :class="item.state">{{ item.file ? bytes(item.file.size) + " · " : "" }}
-                  {{ item.error || labels[item.state] }}
-                  <span v-if="inFlight.includes(item)">{{ percent(item) }}%</span>
+                <small class="sd-upload-detail">
+                  <span v-if="item.file">{{ bytes(item.file.size) }}</span>
+                  <span :class="item.state">{{ item.error || labels[item.state] }}
+                    <span v-if="inFlight.includes(item)">{{ percent(item) }}%</span>
+                  </span>
                 </small>
               </div>
               <q-icon v-if="item.state === 'saved'" name="check_circle" color="positive" size="20px" />

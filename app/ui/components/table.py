@@ -443,7 +443,7 @@ class FileBrowserTable:
                 )
             else:
                 table.props[":pagination-label"] = "(a,b) => a + '–' + b"
-                self.count_label.text = _("Storage order · sort or filter to scan all")
+                self.count_label.text = _("Storage order. Sort or filter to scan all.")
             self.publish_page()
         except Exception:
             self.close_cursor()

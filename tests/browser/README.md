@@ -42,6 +42,8 @@ tools="$STARDRIVE_BROWSER_TOOLS_PYTHON"
 uv pip install --python "$tools" psutil
 "$tools" -m playwright install webkit
 uv run --locked pybabel compile -d app/locales
+"$tools" tests/browser/upload_queue.py "$browser_run/queue"
+"$tools" tests/browser/deep_folders.py "$browser_run/tree"
 "$tools" tests/browser/workspace_acceptance.py "$browser_run/workspace"
 "$tools" tests/browser/workspace_views.py "$browser_run/views"
 "$tools" tests/browser/workspace_operations.py "$browser_run/operations"

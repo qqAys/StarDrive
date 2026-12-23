@@ -136,7 +136,7 @@ def mount(controller, initial_path):
                       type="button" @click.stop="$parent.$emit('folder', {name: props.row.raw_name})"
                       @dblclick.stop @keydown.stop @keyup.stop><b>{{ props.row.raw_name }}</b></button>
               <b v-else :title="props.row.raw_name" dir="auto">{{ props.row.raw_name }}</b>
-              <small><span v-if="props.row.type === 'file'">{{ props.row.size }} · </span>{{ props.row.updated_at }}</small>
+              <small><span v-if="props.row.type === 'file'">{{ props.row.size }}</span>{{ props.row.updated_at }}</small>
             </div>
           </div>
         </q-td>

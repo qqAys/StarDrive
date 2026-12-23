@@ -10,8 +10,8 @@
 
 | 列表与网格 | 窄屏交互 |
 | --- | --- |
-| [中文桌面列表](workspace/list.png) · [英文网格与缩略图](workspace/grid.png) | [双列网格](workspace/phone.png) · [liqi 深色](workspace/dark.png) |
-| [横屏文本预览](workspace/preview.png) | [底部菜单](workspace/sheet.png) · [320 px 批选](workspace/batch.png) |
+| [中文桌面列表](workspace/list.png)、[英文网格与缩略图](workspace/grid.png) | [双列网格](workspace/phone.png)、[liqi 深色](workspace/dark.png) |
+| [横屏文本预览](workspace/preview.png) | [底部菜单](workspace/sheet.png)、[320 px 批选](workspace/batch.png) |
 
 ![桌面网格、缩略图和空间统计](workspace/grid.png)
 

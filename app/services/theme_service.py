@@ -49,7 +49,7 @@ THEME_PRESETS: dict[str, ThemePreset] = {
     "stardrive": ThemePreset("stardrive", "StarDrive", DefaultTheme),
     "forest": ThemePreset("forest", "Forest", ForestTheme),
     "graphite": ThemePreset("graphite", "Graphite", GraphiteTheme),
-    "liqi": ThemePreset("liqi", "StarDrive · liqi", LiqiTheme),
+    "liqi": ThemePreset("liqi", "StarDrive (liqi)", LiqiTheme),
 }
 
 

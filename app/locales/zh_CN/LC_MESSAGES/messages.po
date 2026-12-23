@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  0.1.0\n"
 "Report-Msgid-Bugs-To: me@qqays.xyz\n"
-"POT-Creation-Date: 2026-12-21 15:02+0800\n"
+"POT-Creation-Date: 2026-12-23 08:39+0800\n"
 "PO-Revision-Date: 2025-12-31 09:28+0000\n"
 "Last-Translator: Jinx <me@qqays.xyz>\n"
 "Language: zh_CN\n"
@@ -263,9 +263,9 @@ msgstr "拍摄日期"
 msgid "Date modified"
 msgstr "修改日期"
 
-#: app/services/file_service.py:1050 app/ui/components/media_preview.py:642
-#: app/ui/components/media_preview.py:649
-#: app/ui/components/media_preview.py:650
+#: app/services/file_service.py:1050 app/ui/components/media_preview.py:603
+#: app/ui/components/media_preview.py:607
+#: app/ui/components/media_preview.py:608
 msgid "GPS"
 msgstr "GPS"
 
@@ -557,14 +557,14 @@ msgstr "复制到剪贴板失败"
 
 #: app/ui/components/dialog.py:85 app/ui/components/dialog.py:115
 #: app/ui/components/dialog.py:174 app/ui/components/dialog.py:414
-#: app/ui/components/upload_queue.py:46 app/ui/pages/admin/storage.py:151
+#: app/ui/components/upload_queue.py:53 app/ui/pages/admin/storage.py:151
 #: app/ui/pages/admin/users.py:192 app/ui/pages/admin/users.py:323
 msgid "Cancel"
 msgstr "取消"
 
 #: app/ui/components/dialog.py:89 app/ui/components/dialog.py:118
 #: app/ui/components/dialog.py:177 app/ui/components/dialog.py:418
-#: app/ui/components/upload_queue.py:45
+#: app/ui/components/upload_queue.py:52
 msgid "Confirm"
 msgstr "确定"
 
@@ -663,12 +663,11 @@ msgid "Metadata"
 msgstr "元数据"
 
 #: app/ui/components/dialog.py:471 app/ui/components/file_controls.py:33
-#: app/ui/components/media_preview.py:390
-#: app/ui/components/media_preview.py:478
-#: app/ui/components/media_preview.py:950
-#: app/ui/components/media_preview.py:966 app/ui/components/preview_shell.py:41
+#: app/ui/components/media_preview.py:393
+#: app/ui/components/media_preview.py:920
+#: app/ui/components/media_preview.py:936 app/ui/components/preview_shell.py:41
 #: app/ui/components/search_dialog.py:143 app/ui/components/share_dialog.py:245
-#: app/ui/components/upload_queue.py:41 app/ui/pages/admin/users.py:230
+#: app/ui/components/upload_queue.py:48 app/ui/pages/admin/users.py:230
 msgid "Close"
 msgstr "关闭"
 
@@ -807,7 +806,7 @@ msgstr "下载 **`{name}`** 吗？"
 
 #: app/ui/components/file_controls.py:20 app/ui/components/file_view.py:172
 #: app/ui/components/header.py:43 app/ui/components/search_dialog.py:131
-#: app/ui/components/search_dialog.py:151 app/ui/components/upload_queue.py:27
+#: app/ui/components/search_dialog.py:151 app/ui/components/upload_queue.py:34
 msgid "My files"
 msgstr "我的文件"
 
@@ -985,7 +984,7 @@ msgstr "排序"
 msgid "Refresh"
 msgstr "刷新"
 
-#: app/ui/components/file_view.py:373
+#: app/ui/components/file_view.py:373 app/ui/components/upload_queue.py:63
 msgid "All items"
 msgstr "全部条目"
 
@@ -1031,149 +1030,147 @@ msgstr "账户"
 msgid "Login"
 msgstr "登录"
 
-#: app/ui/components/media_preview.py:389
+#: app/ui/components/media_preview.py:392
 msgid "Preparing preview…"
 msgstr "正在准备预览…"
 
-#: app/ui/components/media_preview.py:411
-#: app/ui/components/media_preview.py:623
+#: app/ui/components/media_preview.py:414
+#: app/ui/components/media_preview.py:633
 msgid "Could not load preview."
 msgstr "无法加载预览。"
 
-#: app/ui/components/media_preview.py:412
-#: app/ui/components/media_preview.py:625
-#: app/ui/components/media_preview.py:844 app/ui/components/preview_shell.py:35
+#: app/ui/components/media_preview.py:415
+#: app/ui/components/media_preview.py:635
+#: app/ui/components/media_preview.py:814 app/ui/components/preview_shell.py:35
 #: app/ui/components/table.py:156
 msgid "Retry"
 msgstr "重试"
 
-#: app/ui/components/media_preview.py:483
+#: app/ui/components/media_preview.py:482
 msgid "Wrap lines"
 msgstr "自动换行"
 
-#: app/ui/components/media_preview.py:496
-#: app/ui/components/media_preview.py:531
+#: app/ui/components/media_preview.py:495
+#: app/ui/components/media_preview.py:532
 msgid "Find in preview"
 msgstr "在预览中查找"
 
-#: app/ui/components/media_preview.py:522
-#: app/ui/components/media_preview.py:541
+#: app/ui/components/media_preview.py:523
+#: app/ui/components/media_preview.py:542
 msgid "Enter text to find."
 msgstr "输入要查找的文本。"
 
-#: app/ui/components/media_preview.py:523
+#: app/ui/components/media_preview.py:524
 msgid "No matches."
 msgstr "无匹配。"
 
-#: app/ui/components/media_preview.py:524
+#: app/ui/components/media_preview.py:525
 #, python-brace-format
 msgid "{current} of {total} matches"
 msgstr "第 {current} 项，共 {total} 项匹配"
 
-#: app/ui/components/media_preview.py:537
+#: app/ui/components/media_preview.py:538
 msgid ""
 "Find searches only the loaded preview; matching is literal and case-"
 "sensitive (up to 1,000 characters)."
 msgstr "仅查找已加载的预览内容；区分大小写，按字面匹配（最多 1,000 个字符）。"
 
-#: app/ui/components/media_preview.py:565
+#: app/ui/components/media_preview.py:566
 msgid "Previous match"
 msgstr "上一个匹配"
 
-#: app/ui/components/media_preview.py:566
+#: app/ui/components/media_preview.py:567
 msgid "Next match"
 msgstr "下一个匹配"
 
-#: app/ui/components/media_preview.py:592
-#: app/ui/components/media_preview.py:594
+#: app/ui/components/media_preview.py:587
 msgid "Zoom out"
 msgstr "缩小"
 
-#: app/ui/components/media_preview.py:602
-#: app/ui/components/media_preview.py:604
+#: app/ui/components/media_preview.py:593
 msgid "Zoom in"
 msgstr "放大"
 
-#: app/ui/components/media_preview.py:606
+#: app/ui/components/media_preview.py:597
 msgid "Fit to window"
 msgstr "适应窗口"
 
-#: app/ui/components/media_preview.py:638
+#: app/ui/components/media_preview.py:600
 msgid "Image Information"
 msgstr "图片信息"
 
-#: app/ui/components/media_preview.py:652
+#: app/ui/components/media_preview.py:609
 msgid "Location"
 msgstr "位置"
 
-#: app/ui/components/media_preview.py:713
+#: app/ui/components/media_preview.py:688
 #, python-brace-format
 msgid "Preview is limited to the first {size} MB."
 msgstr "预览仅限文件前 {size} MB 的内容。"
 
-#: app/ui/components/media_preview.py:801
+#: app/ui/components/media_preview.py:774
 msgid "This file is empty."
 msgstr "此文件为空。"
 
-#: app/ui/components/media_preview.py:852
+#: app/ui/components/media_preview.py:822
 #, python-brace-format
 msgid ""
 "Preview is not available for {suffix} files because LibreOffice is not "
 "installed."
 msgstr "由于未安装 LibreOffice，无法预览 {suffix} 文件。"
 
-#: app/ui/components/media_preview.py:853
+#: app/ui/components/media_preview.py:823
 msgid "this file type"
 msgstr "此类文件"
 
-#: app/ui/components/media_preview.py:881
+#: app/ui/components/media_preview.py:851
 msgid "Preview conversion timed out."
 msgstr "预览转换超时。"
 
-#: app/ui/components/media_preview.py:883
-#: app/ui/components/media_preview.py:889
+#: app/ui/components/media_preview.py:853
+#: app/ui/components/media_preview.py:859
 msgid "Failed to convert this file for preview."
 msgstr "无法转换此文件以供预览。"
 
-#: app/ui/components/media_preview.py:900
+#: app/ui/components/media_preview.py:870
 msgid "Office preview needs LibreOffice"
 msgstr "Office 预览需要 LibreOffice"
 
-#: app/ui/components/media_preview.py:905
+#: app/ui/components/media_preview.py:875
 msgid ""
 "LibreOffice is required on the StarDrive server to preview Word, Excel, "
 "and PowerPoint files."
 msgstr "StarDrive 服务器需要安装 LibreOffice，才能预览 Word、Excel 和 PowerPoint 文件。"
 
-#: app/ui/components/media_preview.py:916
+#: app/ui/components/media_preview.py:886
 msgid ""
 "This is a server configuration step. Visitors do not need to install "
 "anything on their own computers."
 msgstr "这是服务器配置步骤。访问者无需在自己的电脑上安装任何内容。"
 
-#: app/ui/components/media_preview.py:922
+#: app/ui/components/media_preview.py:892
 msgid "Ask a server administrator to install LibreOffice:"
 msgstr "请服务器管理员安装 LibreOffice："
 
-#: app/ui/components/media_preview.py:943
+#: app/ui/components/media_preview.py:913
 msgid ""
 "For Docker deployments, rebuild and redeploy using this project's "
 "Dockerfile; it already includes LibreOffice."
 msgstr "对于 Docker 部署，请使用本项目的 Dockerfile 重新构建并部署；其中已包含 LibreOffice。"
 
-#: app/ui/components/media_preview.py:948
+#: app/ui/components/media_preview.py:918
 msgid "After installation, restart StarDrive and reopen this file."
 msgstr "安装后，请重启 StarDrive 并重新打开此文件。"
 
-#: app/ui/components/media_preview.py:955
+#: app/ui/components/media_preview.py:925
 msgid "unknown"
 msgstr "未知"
 
-#: app/ui/components/media_preview.py:959
+#: app/ui/components/media_preview.py:929
 msgid "Preview unavailable"
 msgstr "无法预览"
 
-#: app/ui/components/media_preview.py:962
+#: app/ui/components/media_preview.py:932
 #, python-brace-format
 msgid "Preview is not available for this file type: {suffix}"
 msgstr "此文件类型无法预览：{suffix}"
@@ -1193,7 +1190,7 @@ msgstr "在 {folder} 中搜索"
 
 #: app/ui/components/search_dialog.py:146
 #, python-brace-format
-msgid "Name only · {path} and subfolders. List filters do not apply."
+msgid "Search names in {path} and its subfolders. List filters do not apply."
 msgstr "仅按名称搜索 {path} 及其子目录，不应用列表筛选条件。"
 
 #: app/ui/components/search_dialog.py:166
@@ -1470,7 +1467,7 @@ msgid "Path does not exist. Navigating to home directory."
 msgstr "路径不存在。正在跳转到主目录。"
 
 #: app/ui/components/table.py:446
-msgid "Storage order · sort or filter to scan all"
+msgid "Storage order. Sort or filter to scan all."
 msgstr "按存储顺序显示，排序或筛选将读取整个目录"
 
 #: app/ui/components/table.py:452
@@ -1505,7 +1502,7 @@ msgstr "已位于根目录，无法继续返回。"
 msgid "Path copied to clipboard."
 msgstr "路径已复制到剪贴板。"
 
-#: app/ui/components/table.py:768 app/ui/components/upload_queue.py:66
+#: app/ui/components/table.py:768 app/ui/components/upload_queue.py:74
 msgid "Account or storage changed. Reload this page."
 msgstr "账号或存储已变更，请刷新页面。"
 
@@ -1538,7 +1535,7 @@ msgid "New directory created successfully: {path}"
 msgstr "新目录创建成功：{path}"
 
 #: app/ui/components/table.py:937 app/ui/components/table.py:940
-#: app/ui/components/upload_queue.py:77 app/ui/pages/admin/users.py:89
+#: app/ui/components/upload_queue.py:85 app/ui/pages/admin/users.py:89
 msgid "Done"
 msgstr "完成"
 
@@ -1596,179 +1593,179 @@ msgstr "获取文件元数据失败"
 msgid "Failed to open preview: {error}"
 msgstr "无法打开预览：{error}"
 
-#: app/ui/components/upload_queue.py:20
+#: app/ui/components/upload_queue.py:27
 msgid "Minimize"
 msgstr "最小化"
 
-#: app/ui/components/upload_queue.py:21
+#: app/ui/components/upload_queue.py:28
 msgid "Transfers"
 msgstr "传输任务"
 
-#: app/ui/components/upload_queue.py:22
+#: app/ui/components/upload_queue.py:29
 msgid "Keep this page open. Reloading or leaving stops the queue."
 msgstr "请保持此页面打开，刷新或离开会中断队列。"
 
-#: app/ui/components/upload_queue.py:23
+#: app/ui/components/upload_queue.py:30
 msgid "Verifying parts and quota…"
 msgstr "正在校验分片和配额…"
 
-#: app/ui/components/upload_queue.py:24
+#: app/ui/components/upload_queue.py:31
 msgid "Merging parts…"
 msgstr "正在合并分片…"
 
-#: app/ui/components/upload_queue.py:25
+#: app/ui/components/upload_queue.py:32
 msgid "Upload files and folders"
 msgstr "上传文件和文件夹"
 
-#: app/ui/components/upload_queue.py:26
+#: app/ui/components/upload_queue.py:33
 msgid "Upload to"
 msgstr "保存到"
 
-#: app/ui/components/upload_queue.py:28
+#: app/ui/components/upload_queue.py:35
 msgid "Choose files"
 msgstr "选择文件"
 
-#: app/ui/components/upload_queue.py:29
+#: app/ui/components/upload_queue.py:36
 msgid "Choose folder"
 msgstr "选择文件夹"
 
-#: app/ui/components/upload_queue.py:30
+#: app/ui/components/upload_queue.py:37
 msgid "Drop files or folders here"
 msgstr "拖放文件或文件夹到这里"
 
-#: app/ui/components/upload_queue.py:32
+#: app/ui/components/upload_queue.py:39
 msgid "Folder selection keeps the folder name and skips empty folders."
 msgstr "选择文件夹时保留原目录结构，跳过空文件夹。"
 
-#: app/ui/components/upload_queue.py:34
+#: app/ui/components/upload_queue.py:41
 msgid "Folder selection is unavailable in this browser."
 msgstr "当前浏览器不支持选择文件夹。"
 
-#: app/ui/components/upload_queue.py:35
+#: app/ui/components/upload_queue.py:42
 msgid "Reading folder…"
 msgstr "正在读取文件夹…"
 
-#: app/ui/components/upload_queue.py:36
+#: app/ui/components/upload_queue.py:43
 msgid "Some items could not be read. Check the selection."
 msgstr "部分项目无法读取，请核对上传列表。"
 
-#: app/ui/components/upload_queue.py:37
+#: app/ui/components/upload_queue.py:44
 msgid "Ignore hidden files and folders"
 msgstr "忽略隐藏文件和文件夹"
 
-#: app/ui/components/upload_queue.py:38
+#: app/ui/components/upload_queue.py:45
 msgid "Hidden or duplicate items skipped"
 msgstr "已跳过隐藏或重复项"
 
-#: app/ui/components/upload_queue.py:39
+#: app/ui/components/upload_queue.py:46
 msgid "No files found in this folder."
 msgstr "文件夹中没有可上传的文件。"
 
-#: app/ui/components/upload_queue.py:40
+#: app/ui/components/upload_queue.py:47
 msgid "Items"
 msgstr "项目"
 
-#: app/ui/components/upload_queue.py:42
+#: app/ui/components/upload_queue.py:49
 msgid "Remove"
 msgstr "移除"
 
-#: app/ui/components/upload_queue.py:43
+#: app/ui/components/upload_queue.py:50
 msgid "Clear list"
 msgstr "清空列表"
 
-#: app/ui/components/upload_queue.py:44
+#: app/ui/components/upload_queue.py:51
 msgid "Start upload"
 msgstr "开始上传"
 
-#: app/ui/components/upload_queue.py:47
+#: app/ui/components/upload_queue.py:54
 msgid "Checking destination…"
 msgstr "正在检查目标位置…"
 
-#: app/ui/components/upload_queue.py:48
+#: app/ui/components/upload_queue.py:55
 msgid "Stop upload"
 msgstr "停止上传"
 
-#: app/ui/components/upload_queue.py:49
+#: app/ui/components/upload_queue.py:56
 msgid "Stop uploading? Saved items will be kept."
 msgstr "停止上传？已保存的项目会保留。"
 
-#: app/ui/components/upload_queue.py:50
+#: app/ui/components/upload_queue.py:57
 msgid "Retry unfinished"
 msgstr "重试未完成项"
 
-#: app/ui/components/upload_queue.py:51
+#: app/ui/components/upload_queue.py:58
 msgid "Waiting"
 msgstr "等待上传"
 
-#: app/ui/components/upload_queue.py:52
+#: app/ui/components/upload_queue.py:59
 msgid "Uploading"
 msgstr "上传中"
 
-#: app/ui/components/upload_queue.py:53
+#: app/ui/components/upload_queue.py:60
 msgid "Saving…"
 msgstr "正在保存…"
 
-#: app/ui/components/upload_queue.py:54
+#: app/ui/components/upload_queue.py:61
 msgid "Saved"
 msgstr "已保存"
 
-#: app/ui/components/upload_queue.py:55 app/ui/pages/admin/rows.py:37
+#: app/ui/components/upload_queue.py:62 app/ui/pages/admin/rows.py:37
 msgid "Failed"
 msgstr "失败"
 
-#: app/ui/components/upload_queue.py:56
+#: app/ui/components/upload_queue.py:64
 msgid "Cancelled"
 msgstr "已取消"
 
-#: app/ui/components/upload_queue.py:57
+#: app/ui/components/upload_queue.py:65
 msgid "Skipped existing file"
 msgstr "已跳过同名文件"
 
-#: app/ui/components/upload_queue.py:59
+#: app/ui/components/upload_queue.py:67
 msgid "Existing files are skipped. You can replace them after upload."
 msgstr "默认跳过同名文件，上传结束后可选择覆盖。"
 
-#: app/ui/components/upload_queue.py:61
+#: app/ui/components/upload_queue.py:69
 msgid "Replace skipped files"
 msgstr "覆盖同名文件"
 
-#: app/ui/components/upload_queue.py:63
+#: app/ui/components/upload_queue.py:71
 msgid "Overwrite all skipped files? Their current contents will be lost."
 msgstr "确认覆盖列表中所有已跳过的同名文件？原内容将丢失。"
 
-#: app/ui/components/upload_queue.py:65
+#: app/ui/components/upload_queue.py:73
 msgid "Sign in again, then reopen this page."
 msgstr "请重新登录后再打开此页面。"
 
-#: app/ui/components/upload_queue.py:67
+#: app/ui/components/upload_queue.py:75
 msgid "Invalid file or folder name."
 msgstr "文件名或文件夹名无效。"
 
-#: app/ui/components/upload_queue.py:68
+#: app/ui/components/upload_queue.py:76
 msgid "File size changed. Choose the file again."
 msgstr "文件大小有变化，请重新选择文件。"
 
-#: app/ui/components/upload_queue.py:69
+#: app/ui/components/upload_queue.py:77
 msgid "Not enough space. Remaining"
 msgstr "空间不足，剩余"
 
-#: app/ui/components/upload_queue.py:70
+#: app/ui/components/upload_queue.py:78
 msgid "Write permission denied."
 msgstr "没有写入权限。"
 
-#: app/ui/components/upload_queue.py:71
+#: app/ui/components/upload_queue.py:79
 msgid "A file and a folder cannot share this path."
 msgstr "文件与文件夹路径冲突。"
 
-#: app/ui/components/upload_queue.py:72
+#: app/ui/components/upload_queue.py:80
 msgid "Could not save. Check storage and retry."
 msgstr "保存失败，请检查存储后重试。"
 
-#: app/ui/components/upload_queue.py:74
+#: app/ui/components/upload_queue.py:82
 msgid "Upload interrupted. Check the destination before retrying."
 msgstr "上传中断，请核对目标目录后重试。"
 
-#: app/ui/components/upload_queue.py:76
+#: app/ui/components/upload_queue.py:84
 msgid "Request too large. Check the proxy limit."
 msgstr "请求过大，请检查代理限制。"
 
@@ -1988,8 +1985,8 @@ msgid "Back"
 msgstr "返回"
 
 #: app/ui/pages/error_page.py:106
-msgid "# 500 · Internal server error"
-msgstr "# 500 - 服务器内部错误"
+msgid "# 500 Internal server error"
+msgstr "# 500 服务器内部错误"
 
 #: app/ui/pages/error_page.py:110
 #, python-brace-format

@@ -14,6 +14,9 @@
 .sd-upload small, .sd-upload-path { font-size: var(--sd-caption); color: var(--sd-secondary); }
 .sd-current { display: flex; align-items: center; gap: var(--sd-gap); white-space: nowrap; line-height: 20px; }
 .sd-current > :first-child { flex: 1; min-width: 0; }
+.sd-upload-detail { display: flex; column-gap: var(--sd-gap); flex-wrap: wrap; }
+.sd-upload-path > span { margin-inline-end: var(--sd-unit); }
+.sd-upload-path > bdi { color: var(--stardrive-text); }
 .sd-upload-path { display: block; overflow-wrap: anywhere; max-height: 58px; overflow: auto; }
 .sd-upload-drop {
   display: flex;

@@ -58,7 +58,7 @@ def check(p):
     guest.reload()
     expect(
         guest.get_by_role(
-            "heading", name="404 · This share link is no longer available", exact=True
+            "heading", name="404 This share link is no longer available", exact=True
         )
     ).to_be_visible()
     expect(guest.get_by_role("button", name="Download", exact=True)).to_have_count(0)

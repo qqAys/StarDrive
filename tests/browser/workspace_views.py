@@ -158,12 +158,12 @@ def check(p):
     queue.locator("input:not([webkitdirectory])").first.set_input_files(
         {"name": ".env", "mimeType": "text/plain", "buffer": b"sample"}
     )
-    expect(queue).to_contain_text("Items · 1")
-    expect(queue).to_contain_text("Hidden or duplicate items skipped · 2")
+    expect(queue).to_contain_text("Items 1")
+    expect(queue).to_contain_text("Hidden or duplicate items skipped 2")
     toggle.click()
-    expect(queue).to_contain_text("Items · 3")
+    expect(queue).to_contain_text("Items 3")
     toggle.click()
-    expect(queue).to_contain_text("Items · 1")
+    expect(queue).to_contain_text("Items 1")
     toggle.click()
     snapshot("include-hidden")
     button("Start upload").click()
@@ -192,10 +192,10 @@ def check(p):
                 data=dict(items=[], files=[str(dropped)], dragOperationsMask=1),
             ),
         )
-    expect(queue).to_contain_text("Items · 1")
-    expect(queue).to_contain_text("Hidden or duplicate items skipped · 1")
+    expect(queue).to_contain_text("Items 1")
+    expect(queue).to_contain_text("Hidden or duplicate items skipped 1")
     toggle.click()
-    expect(queue).to_contain_text("Items · 2")
+    expect(queue).to_contain_text("Items 2")
     toggle.click()
     button("Start upload").click()
     expect(queue).to_contain_text("Saved 1")

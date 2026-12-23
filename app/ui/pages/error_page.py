@@ -46,7 +46,7 @@ def render_404(
     with ui.column().classes(
         "flex justify-center items-center h-screen w-full text-center flex-nowrap"
     ):
-        ui.markdown(f"# 404 · {exception}").classes("text-base")
+        ui.markdown(f"# 404 {exception}").classes("text-base")
 
         if custom_note:
             ui.markdown(custom_note).classes("text-base")
@@ -103,7 +103,7 @@ def render_50x(request_uuid: str, exception: str = ""):
     with ui.column().classes(
         "flex justify-center items-center h-screen w-full text-center flex-nowrap"
     ):
-        ui.markdown(_("# 500 · Internal server error")).classes("text-base")
+        ui.markdown(_("# 500 Internal server error")).classes("text-base")
 
         ui.markdown(
             _(

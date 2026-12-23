@@ -398,7 +398,7 @@ def upload_folder(page, width):
     icon(page, "cloud_upload").click()
     card = page.locator(".sd-upload")
     card.locator("input[webkitdirectory]").set_input_files(folder)
-    expect(card).to_contain_text("Items · 3")
+    expect(card).to_contain_text("Items 3")
     assert card.evaluate(
         "e => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().right <= innerWidth"
     )
