@@ -71,6 +71,11 @@ class AuthLoggingMiddleware(BaseHTTPMiddleware):
                 )
             return RedirectResponse("/login/", status_code=303)
 
+        # First-time senders may never visit a signed-in page.
+        if path.startswith("/collect/") and "default_lang" not in app.storage.user:
+            if language := self.get_browser_language(request):
+                app.storage.user["default_lang"] = language
+
         # Allow access without authentication for public routes
         if is_route_unrestricted(path):
             logger.debug({"auth": "pass", "reason": "unrestricted", **log_ctx})

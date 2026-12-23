@@ -285,11 +285,14 @@ class FileBrowserTable:
         target = event.args
         if target == "search":
             await self.search_all()
-        elif target == "shares":
+        elif target in ("shares", "uploads"):
             from app.ui.components.share_dialog import ShareDialog
 
             await ShareDialog(
-                self.current_user, self.authorize, manager=self.file_manager
+                self.current_user,
+                self.authorize,
+                manager=self.file_manager,
+                upload=target == "uploads",
             ).open()
         elif target == "usage":
             if self.controls.props.get("measuring"):
@@ -838,7 +841,15 @@ class FileBrowserTable:
             return await self._open_preview_by_path(path)
         if action == "copy":
             return await copy_to_clipboard(path, message=_("Path copied to clipboard."))
-        if action not in ("info", "share", "rename", "move", "delete", "download"):
+        if action not in (
+            "info",
+            "share",
+            "collect",
+            "rename",
+            "move",
+            "delete",
+            "download",
+        ):
             return
         if self.action_pending:
             return

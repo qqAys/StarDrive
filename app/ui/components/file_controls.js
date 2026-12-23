@@ -26,6 +26,7 @@ export default {
             <q-btn v-if="mobile" icon="close" round flat :aria-label="labels.close" @click="setExpanded(false)" />
           </div>
           <q-btn flat align="left" icon="link" :label="labels.history" @click="navigate('shares')" />
+          <q-btn flat align="left" icon="drive_folder_upload" :label="labels.uploads" @click="navigate('uploads')" />
           <div class="sd-sidebar-scroll">
             <div class="sd-folder-tree">
               <template v-for="node in folders" :key="node.path">
@@ -92,6 +93,7 @@ export default {
           : ["preview", "visibility"],
         ["download", "download"],
         ["share", "share"],
+        ...(this.target.type === "dir" ? [["collect", "drive_folder_upload"]] : []),
         ["rename", "edit"],
         ["move", "drive_file_move"],
         ["copy", "content_copy"],
