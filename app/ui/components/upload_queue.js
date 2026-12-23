@@ -86,8 +86,11 @@ export default {
               <span v-for="state in ['saved','exists','failed','cancelled']" :key="state"
                     v-show="counts[state]" :class="state">{{ labels[state] }} {{ counts[state] }}</span>
             </div>
-            <small v-if="active" class="sd-current">{{ active.path }} · {{ labels[active.state] }}
-              {{ percent(active) }}%</small>
+            <small v-if="active" class="sd-current">
+              <span class="ellipsis" dir="auto" :title="active.path">{{ active.path }}</span>
+              <span>{{ labels[active.state] }} {{ percent(active) }}%</span>
+              <span v-if="inFlight.length > 1">+{{ inFlight.length - 1 }}</span>
+            </small>
           </div>
           <q-virtual-scroll :items="items" :virtual-scroll-item-size="60" class="sd-upload-list"
                             v-slot="{ item, index }">

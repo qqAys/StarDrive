@@ -12,7 +12,9 @@
 .sd-upload > :not(.sd-upload-list) { flex-shrink: 0; }
 .sd-upload strong { font-size: var(--sd-heading); }
 .sd-upload small, .sd-upload-path { font-size: var(--sd-caption); color: var(--sd-secondary); }
-.sd-upload-path, .sd-current { display: block; overflow-wrap: anywhere; max-height: 58px; overflow: auto; }
+.sd-current { display: flex; align-items: center; gap: var(--sd-gap); white-space: nowrap; line-height: 20px; }
+.sd-current > :first-child { flex: 1; min-width: 0; }
+.sd-upload-path { display: block; overflow-wrap: anywhere; max-height: 58px; overflow: auto; }
 .sd-upload-drop {
   display: flex;
   flex-direction: column;
@@ -29,7 +31,7 @@
 .sd-upload-buttons { justify-content: center; }
 .sd-upload-buttons .q-btn { min-height: 40px; }
 .sd-upload footer { justify-content: flex-end; }
-.sd-upload-summary { display: grid; gap: 6px; font-variant-numeric: tabular-nums; }
+.sd-upload-summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-variant-numeric: tabular-nums; }
 .sd-upload-results { font-size: var(--sd-caption); }
 .sd-upload .sd-upload-warning { color: var(--sd-danger); }
 .sd-upload-list { min-height: 64px; max-height: 38dvh; border-block: 1px solid var(--sd-line); }
