@@ -75,6 +75,12 @@ class Config(BaseSettings):
     NICEGUI_TIMER_INTERVAL: float = 2
 
     DIRECT_TRANSFER: bool = True
+    UPLOAD_CONCURRENCY: int = Field(3, ge=1, le=8)
+    UPLOAD_PART_CONCURRENCY: int = Field(3, ge=1, le=6)
+    UPLOAD_PART_MIB: int = Field(8, ge=5, le=512)
+    UPLOAD_PART_TIMEOUT_SECONDS: int = Field(60, ge=5, le=900)
+    UPLOAD_CHECK_MIB: int = Field(1, ge=0, le=1024)
+    UPLOAD_DIRECT_MIN_KIB: int = Field(0, ge=0, le=1048576)
     DEFAULT_DOWNLOAD_LINK_TTL: ClassVar[timedelta] = timedelta(seconds=30)
 
     SYSTEM_DEFAULT_TIMEZONE: ClassVar[timezone] = timezone.utc

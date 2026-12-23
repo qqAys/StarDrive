@@ -121,9 +121,24 @@ location / {
 
 此次驱动拆分保持 `LocalStorage`、`AliyunOSS`、`S3`、数据表、凭据格式与原有文件位置。回滚前结束传输，确认目标版本支持活跃驱动，保留原密钥和完整备份，切回旧版本后核对档案和双用户抽样文件摘要。无需移动用户文件。新增驱动见[开发指南](DRIVER_DEVELOPMENT.md)。
 
+### 网页上传参数
+
+修改环境变量并重启应用。使用仓库 Compose 文件时，修改 .env 后用 docker compose up -d 重建服务。
+
+| 环境变量 | 默认值 | 范围 | 用途 |
+| --- | --- | --- | --- |
+| `STARDRIVE_UPLOAD_CONCURRENCY` | 3 | 1–8 | 每页同时处理的文件数，也是每个账号同时写入的上限。设为 1 恢复顺序上传。 |
+| `STARDRIVE_UPLOAD_PART_CONCURRENCY` | 3 | 1–6 | 每个直传文件同时上传的分片数。 |
+| `STARDRIVE_UPLOAD_PART_MIB` | 8 | 5–512 | 直传起始分片大小（MiB），超大文件自动调大。 |
+| `STARDRIVE_UPLOAD_PART_TIMEOUT_SECONDS` | 60 | 5–900 | 直传分片无进度的超时秒数。 |
+| `STARDRIVE_UPLOAD_CHECK_MIB` | 1 | 0–1024 | 达到此大小（MiB）的中转文件先检查冲突和配额。0 表示所有文件都预检。 |
+| `STARDRIVE_UPLOAD_DIRECT_MIN_KIB` | 0 | 0–1048576 | 小于此大小（KiB）的文件直接走中转，适合大量小文件。0 表示非空文件均可尝试直传。 |
+
+直传的分片请求峰值为文件并发数乘以分片并发数。先用同一批文件对比耗时和失败率，再逐步调整。大量小文件可试用 `STARDRIVE_UPLOAD_DIRECT_MIN_KIB=256` 减少分片签名和合并请求，中转会占用应用的网络与临时空间。有配额的账号仍串行检查并写入，避免重复使用剩余额度。
+
 ### 浏览器直传
 
-默认按活跃档案选择传输方式。OSS 和 S3 的非空文件可分片直传，站内单文件下载可直连。Local、空文件、目录标记、预览、分享和归档继续走应用。已有的同源上传和下载接口保留。仅内网可访问的存储、需要隐藏 Bucket 地址或需要所有流量经过反代时，将 `STARDRIVE_DIRECT_TRANSFER=false` 传给应用并重启。Compose 部署需显式添加到服务的 `environment`。
+默认按活跃档案选择传输方式。OSS 和 S3 的非空文件可分片直传，站内单文件下载可直连。Local、空文件、目录标记、预览、分享和归档继续走应用。已有的同源上传和下载接口保留。仅内网可访问的存储、需要隐藏 Bucket 地址或需要所有流量经过反代时，将 `STARDRIVE_DIRECT_TRANSFER=false` 传给应用并重启。仓库的 Compose 文件已传入此开关。
 
 1. 使用浏览器能访问的独立 HTTPS 存储域名，避免与站点共用 Cookie。HTTP 仅允许回环地址用于本机测试，站点也需通过回环地址访问。若有内容安全策略，在 `connect-src` 中允许实际对象域名。
 2. Bucket 的 CORS 规则只允许需要的站点来源（含协议和非默认端口），允许 `PUT`、`GET` 和请求头 `Range`、`Content-Type`，暴露响应头 `Content-Disposition`。允许浏览器预检。无需开放匿名访问。下载先读取首字节，能确认附件响应才直连，否则回到同源下载。

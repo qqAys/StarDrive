@@ -463,3 +463,19 @@ def test_parallel_direct_tasks_are_bounded_and_independent(transfer):
         handles[i].complete.assert_called_once_with(t.parts)
         handles[i].abort.assert_not_called()
     assert not t.destination.pending
+
+
+def test_web_upload_settings(monkeypatch, transfer):
+    from app.config import Config
+    from pydantic import ValidationError
+
+    monkeypatch.setenv("STARDRIVE_UPLOAD_PART_MIB", "12")
+    monkeypatch.setenv("STARDRIVE_UPLOAD_PART_CONCURRENCY", "2")
+    config = Config()
+    monkeypatch.setattr(upload_service, "settings", config)
+    transfer.user.quota_bytes = 0
+    plan = transfer.call(**{"X-Upload-Size": str(36 * MIB)}).json()
+    assert plan["partSize"] == 12 * MIB and len(plan["urls"]) == 2
+    monkeypatch.setenv("STARDRIVE_UPLOAD_CONCURRENCY", "0")
+    with pytest.raises(ValidationError):
+        Config()

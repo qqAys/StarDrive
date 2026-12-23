@@ -2,10 +2,11 @@ from pathlib import Path
 
 from nicegui import ui
 
+from app.config import settings
 from app.core.i18n import _
 from app.services.file_service import StorageManager
 from app.services.storage_config_service import storage_config
-from app.services.upload_service import FILE_CONCURRENCY, UploadDestination
+from app.services.upload_service import UploadDestination
 
 
 class UploadQueue(ui.element, component="upload_queue.js"):
@@ -16,7 +17,12 @@ class UploadQueue(ui.element, component="upload_queue.js"):
         self.destination = None
         self.key = None
         self.on("closed", self.release)
-        self._props["concurrency"] = FILE_CONCURRENCY
+        self._props.update(
+            concurrency=settings.UPLOAD_CONCURRENCY,
+            checkBytes=settings.UPLOAD_CHECK_MIB * 1024**2,
+            directMin=settings.UPLOAD_DIRECT_MIN_KIB * 1024,
+            partTimeout=settings.UPLOAD_PART_TIMEOUT_SECONDS * 1000,
+        )
         self._props["labels"] = {
             "minimize": _("Minimize"),
             "transfers": _("Transfers"),

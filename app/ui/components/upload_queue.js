@@ -28,7 +28,7 @@ function bytes(value) {
 }
 
 export default {
-  props: { labels: Object, concurrency: Number },
+  props: { labels: Object, concurrency: Number, checkBytes: Number, directMin: Number, partTimeout: Number },
   emits: ["finished","closed"],
   template: `
     <div class="sd-transfer">
@@ -341,9 +341,9 @@ export default {
     async uploadItem(item, overwrite) {
       item.state = "checking";
       let result;
-      if (this.direct && item.file?.size) {
+      if (this.direct && item.file?.size && item.file.size >= this.directMin) {
         result = await this.directTransfer(item, overwrite);
-      } else if (item.file?.size >= 1024 * 1024) {
+      } else if (item.file?.size >= this.checkBytes) {
         result = await this.transfer(item, overwrite, "check");
       }
       if (this.stopped || (result && !result.ready && result.mode !== "relay")) return result;
@@ -360,7 +360,7 @@ export default {
         let timer;
         const watchdog = () => {
           clearTimeout(timer);
-          timer = setTimeout(() => xhr.abort(), 60000);
+          timer = setTimeout(() => xhr.abort(), this.partTimeout);
         };
         xhr.upload.onprogress = event => {
           item.loaded += event.loaded - loaded;

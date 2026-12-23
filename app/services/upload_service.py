@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from weakref import WeakValueDictionary, ref
 
+from app.config import settings
 from app.core.logging import logger
 from app.models.user_model import User
 from app.services.file_service import (
@@ -20,9 +21,6 @@ from app.services.file_service import (
 from app.services.storage_config_service import storage_config, StorageProfileView
 from app.storage.base import StorageFileNotFoundError
 from app.storage.transfer import MultipartUpload, UploadedPart, browser_url
-
-
-FILE_CONCURRENCY = 3
 
 
 class UploadRejected(Exception):
@@ -59,7 +57,7 @@ class _Writes:
         if (
             self.exclusive
             or (limited and self.paths)
-            or len(self.paths) >= FILE_CONCURRENCY
+            or len(self.paths) >= settings.UPLOAD_CONCURRENCY
         ):
             return False
         return not any(
@@ -222,14 +220,17 @@ class DirectUpload:
 
     @property
     def part_size(self):
-        return max(8, (self.size - 1) // (MAX_PARTS * MIB) + 1) * MIB
+        return (
+            max(settings.UPLOAD_PART_MIB, (self.size - 1) // (MAX_PARTS * MIB) + 1)
+            * MIB
+        )
 
     def length(self, number):
         return min(self.part_size, self.size - (number - 1) * self.part_size)
 
     def sign_batch(self, site_host: str):
         urls = []
-        for _ in range(3):
+        for _ in range(settings.UPLOAD_PART_CONCURRENCY):
             length = self.length(self.next_part)
             if length <= 0:
                 break
@@ -314,7 +315,10 @@ async def direct_upload(
     # Claim a slot or consume a token before yielding to another request.
     _check_owner(destination, user)
     if action == "start":
-        if len(destination.pending) + destination.controls >= FILE_CONCURRENCY:
+        if (
+            len(destination.pending) + destination.controls
+            >= settings.UPLOAD_CONCURRENCY
+        ):
             return {"mode": "relay"}
     else:
         pending = destination.pending.get(token)
