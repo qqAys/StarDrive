@@ -26,6 +26,8 @@ def test_complete_legacy_database_is_backed_up_and_stamped(tmp_path):
     path = tmp_path / "local.db"
     engine = create_engine(f"sqlite:///{path}")
     SQLModel.metadata.create_all(engine)
+    with engine.begin() as connection:
+        connection.exec_driver_sql("DROP TABLE upload_links")
     engine.dispose()
 
     migrate_database(database_url(path))
@@ -85,3 +87,43 @@ def test_share_controls_upgrade_and_restore_0003(tmp_path):
             == "0003_initial_admin_password"
         )
         assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+
+
+def test_upload_links_upgrade_and_restore_0004(tmp_path):
+    path = tmp_path / "local.db"
+    backup = tmp_path / "before.db"
+    with sqlite3.connect(path) as db, sqlite3.connect(backup) as saved:
+        db.executescript(
+            """
+            CREATE TABLE alembic_version (version_num VARCHAR(32) PRIMARY KEY);
+            INSERT INTO alembic_version VALUES ('0004_share_controls');
+            CREATE TABLE users (id VARCHAR(26) PRIMARY KEY);
+            INSERT INTO users VALUES ('owner');
+            CREATE TABLE file_downloads (
+                id VARCHAR(26) PRIMARY KEY, name VARCHAR(256) NOT NULL,
+                type VARCHAR(5) NOT NULL, path VARCHAR(512) NOT NULL, base_path VARCHAR(512) NOT NULL,
+                user_id VARCHAR(26) REFERENCES users(id), share_id VARCHAR(26) REFERENCES file_downloads(id),
+                access_code VARCHAR(16), source VARCHAR(8) NOT NULL, url VARCHAR(256),
+                expires_at DATETIME, created_at DATETIME, enabled BOOLEAN NOT NULL DEFAULT 1,
+                anonymous BOOLEAN NOT NULL DEFAULT 0, open_count INTEGER NOT NULL DEFAULT 0, max_opens INTEGER);
+            INSERT INTO file_downloads VALUES
+              ('old','a','DIR','a','.','owner',NULL,'code','SHARE','old-url',NULL,'2026-01-01',0,1,2,3);
+        """
+        )
+        db.backup(saved)
+        original = db.execute("SELECT * FROM file_downloads").fetchone()
+    migrate_database(database_url(path))
+    migrate_database(database_url(path))
+    with sqlite3.connect(path) as db, sqlite3.connect(backup) as saved:
+        assert db.execute("SELECT * FROM file_downloads").fetchone() == original
+        assert db.execute("SELECT COUNT(*) FROM upload_links").fetchone() == (0,)
+        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == (
+            "0005_upload_links",
+        )
+        saved.backup(db)
+        assert db.execute("SELECT * FROM file_downloads").fetchone() == original
+        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == (
+            "0004_share_controls",
+        )
+        assert not db.execute("PRAGMA table_info(upload_links)").fetchall()
+        assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)

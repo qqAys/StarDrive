@@ -64,7 +64,8 @@ def migrate_database(database_url: str) -> None:
     database_path = _sqlite_path(database_url)
     database_path.parent.mkdir(parents=True, exist_ok=True)
     config = _alembic_config()
-    expected_tables = set(SQLModel.metadata.tables)
+    # Tables added after the pre-Alembic baseline are created by migrations.
+    expected_tables = set(SQLModel.metadata.tables) - {"upload_links"}
     engine = create_engine(_sync_database_url(database_url))
 
     try:
