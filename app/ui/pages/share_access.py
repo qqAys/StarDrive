@@ -1,18 +1,29 @@
+from pathlib import Path
+
 from nicegui import ui, app
 
 from app.config import settings
 from app.core.i18n import _
 from app.models.file_download_model import FileDownloadInfo
+from app.models.upload_link import UploadLink
 from app.schemas.file_schema import FileType
 from app.ui.components.base import BaseLayout, auth_card, auth_logo
 from app.ui.components.notify import notify
 
 
 async def render_share_access_page(
-    share_info: FileDownloadInfo,
+    share_info: FileDownloadInfo | UploadLink,
     share_by: str | None = None,
 ):
-    item_type = _("Folder") if share_info.type == FileType.DIR else _("File")
+    if isinstance(share_info, UploadLink):
+        title = _("Upload files and folders")
+        name = Path(share_info.path).name
+        access_key = f"collect:{share_info.id}:access"
+    else:
+        item_type = _("Folder") if share_info.type == FileType.DIR else _("File")
+        title = _("Access shared {item_type}").format(item_type=item_type.lower())
+        name = share_info.name
+        access_key = f"share:{share_info.id}:access"
 
     async with BaseLayout().render(
         header=False,
@@ -32,7 +43,7 @@ async def render_share_access_page(
                 return
 
             notify.success(_("Access granted"))
-            app.storage.user[f"share:{share_info.id}:access"] = True
+            app.storage.user[access_key] = True
 
             ui.timer(
                 settings.NICEGUI_TIMER_INTERVAL,
@@ -45,9 +56,7 @@ async def render_share_access_page(
             auth_logo()
 
             # Title
-            ui.label(
-                _("Access shared {item_type}").format(item_type=item_type.lower())
-            ).classes("text-2xl font-bold")
+            ui.label(title).classes("text-2xl font-bold")
 
             # Subtitle
             ui.label(_("Enter the access code to continue")).classes(
@@ -58,7 +67,7 @@ async def render_share_access_page(
             with ui.column().classes(
                 "stardrive-auth-description w-full text-xs text-gray-500 mb-4 gap-1 break-all"
             ):
-                ui.label(_("Name: {name}").format(name=share_info.name))
+                ui.label(_("Name: {name}").format(name=name))
 
                 if not share_info.anonymous and share_info.user_id and share_by:
                     ui.label(_("Shared by {user}").format(user=share_by))

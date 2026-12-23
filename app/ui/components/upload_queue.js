@@ -28,7 +28,7 @@ function bytes(value) {
 }
 
 export default {
-  props: { labels: Object, concurrency: Number, checkBytes: Number, directMin: Number, partTimeout: Number },
+  props: { invited: Boolean, labels: Object, concurrency: Number, checkBytes: Number, directMin: Number, partTimeout: Number },
   emits: ["finished","closed"],
   template: `
     <div class="sd-transfer">
@@ -62,7 +62,7 @@ export default {
             <q-icon name="cloud_upload" size="42px" color="primary" />
             <b>{{ labels.drop }}</b>
           </template>
-          <q-toggle v-model="ignoreHidden" dense :disable="started" :label="labels.ignoreHidden" />
+          <q-toggle v-if="!invited" v-model="ignoreHidden" dense :disable="started" :label="labels.ignoreHidden" />
           <div class="sd-upload-buttons">
             <q-btn outline no-caps color="primary" icon="note_add" :label="labels.files" @click="$refs.files.click()" />
             <q-btn v-if="folderSupported" outline no-caps color="primary" icon="drive_folder_upload"
@@ -120,7 +120,7 @@ export default {
           <q-btn v-if="busy" outline no-caps color="negative" icon="stop" :label="labels.stop" @click="confirmation = 'stop'" />
           <template v-else>
             <q-btn flat no-caps :label="labels.clear" @click="clear" />
-            <q-btn v-if="counts.exists" outline no-caps color="negative" :label="labels.replace" @click="confirmation = 'replace'" />
+            <q-btn v-if="counts.exists && !invited" outline no-caps color="negative" :label="labels.replace" @click="confirmation = 'replace'" />
             <q-btn v-if="counts.queued || counts.failed || counts.cancelled" unelevated no-caps color="primary"
                    icon="upload" :label="counts.queued ? labels.start : labels.retry" @click="run(false)" />
             <q-btn v-else-if="items.length" color="primary" no-caps :label="labels.done" @click="close" />
@@ -334,7 +334,7 @@ export default {
           } else {
             item.state = this.stopped ? "cancelled" : "failed";
             item.error = this.stopped ? "" : this.labels[result.error] || this.labels.storage;
-            if (result.error === "quota") item.error += " " + bytes(result.remaining);
+            if (result.error === "quota" && !this.invited) item.error += " " + bytes(result.remaining);
             if (["session", "stale"].includes(result.error)) {
               this.stopped = true;
               this.cancelRequests();

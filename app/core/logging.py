@@ -27,9 +27,13 @@ SENSITIVE_LOG_KEYS = {
     "token",
     "access_token",
     "refresh_token",
+    "redirect_to",
+    "x-upload-destination",
+    "referer",
 }
 TOKEN_PATH_PREFIXES = (
     "/share/",
+    "/collect/",
     "/api/preview-file/",
     "/api/download-form-browser/",
 )

@@ -10,14 +10,18 @@ from app.services.upload_service import UploadDestination
 
 
 class UploadQueue(ui.element, component="upload_queue.js"):
-    def __init__(self, manager: StorageManager):
+    def __init__(
+        self, manager: StorageManager, *, invitation: UploadDestination | None = None
+    ):
         super().__init__()
         self.manager = manager
+        self.invitation = invitation
         self.profile = storage_config.current_profile
         self.destination = None
         self.key = None
         self.on("closed", self.release)
         self._props.update(
+            invited=invitation is not None,
             concurrency=settings.UPLOAD_CONCURRENCY,
             checkBytes=settings.UPLOAD_CHECK_MIB * 1024**2,
             directMin=settings.UPLOAD_DIRECT_MIN_KIB * 1024,
@@ -85,6 +89,16 @@ class UploadQueue(ui.element, component="upload_queue.js"):
             "done": _("Done"),
         }
 
+        if invitation:
+            self._props["labels"].update(
+                home=invitation.directory.name,
+                policy=_(
+                    "Existing files are skipped. Hidden files and folders are ignored."
+                ),
+                quota=_("Not enough space in the destination folder."),
+                stale=_("This upload link is no longer available"),
+            )
+
     def release(self, event):
         if event.args == self.key:
             self.destination = None
@@ -99,12 +113,16 @@ class UploadQueue(ui.element, component="upload_queue.js"):
             self.run_method("restore")
             return
         self.destination = UploadDestination(
-            self.manager, directory, self.profile, on_merge=self.merging
+            self.manager,
+            directory,
+            self.profile,
+            on_merge=self.merging,
+            admission=self.invitation.admission if self.invitation else None,
         )
         self.key = self.destination.register()
         self.run_method(
             "open",
             self.key,
-            directory.as_posix(),
-            bool(self.manager.capabilities.direct_upload),
+            "." if self.invitation else directory.as_posix(),
+            not self.invitation and bool(self.manager.capabilities.direct_upload),
         )

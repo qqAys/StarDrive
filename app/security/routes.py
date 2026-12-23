@@ -16,6 +16,7 @@ UNRESTRICTED_PAGE_ROUTES = (
     "/forgot-password*",
     "/reset-password*",
     "/share*",
+    "/collect/*",
     "/api/healthz",
     "/api*",
 )
