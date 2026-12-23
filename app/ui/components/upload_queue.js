@@ -83,8 +83,13 @@ export default {
             <q-linear-progress v-if="running" rounded size="7px" :value="progress" />
             <small v-if="!started">{{ labels.policy }}</small>
             <div v-else class="sd-upload-results" role="status">
-              <span v-for="state in ['saved','exists','failed','cancelled']" :key="state"
+              <span v-for="state in ['saved','exists','cancelled']" :key="state"
                     v-show="counts[state]" :class="state">{{ labels[state] }} {{ counts[state] }}</span>
+              <q-btn v-if="counts.failed" dense no-caps rounded :outline="!failedOnly"
+                     color="negative" :aria-pressed="failedOnly" icon="filter_list"
+                     :label="labels.failed + ' ' + counts.failed" @click="failedOnly = !failedOnly" />
+              <q-btn v-if="failedOnly" flat dense no-caps color="primary" :label="labels.all"
+                     @click="failedOnly = false" />
             </div>
             <small v-if="active" class="sd-current">
               <span class="ellipsis" dir="auto" :title="active.path">{{ active.path }}</span>
@@ -92,8 +97,8 @@ export default {
               <span v-if="inFlight.length > 1">+{{ inFlight.length - 1 }}</span>
             </small>
           </div>
-          <q-virtual-scroll :items="items" :virtual-scroll-item-size="60" class="sd-upload-list"
-                            v-slot="{ item, index }">
+          <q-virtual-scroll :key="failedOnly" :items="visibleItems" :virtual-scroll-item-size="60" class="sd-upload-list"
+                            v-slot="{ item }">
             <div class="sd-upload-item" :key="item.path">
               <q-icon :name="item.file ? 'description' : 'folder'" size="22px" />
               <div class="col">
@@ -105,7 +110,7 @@ export default {
               </div>
               <q-icon v-if="item.state === 'saved'" name="check_circle" color="positive" size="20px" />
               <q-btn v-else-if="!busy" flat round icon="close" :aria-label="labels.remove + ' ' + item.path"
-                     @click="remove(index)" />
+                     @click="remove(item)" />
             </div>
           </q-virtual-scroll>
         </template>
@@ -134,7 +139,7 @@ export default {
   `,
   data() {
     return {
-      minimized: false, visible: false, directory: ".", destination: "",
+      failedOnly: false, minimized: false, visible: false, directory: ".", destination: "",
       candidates: [], duplicates: 0, ignoreHidden: true, warning: "",
       reading: false, running: false, stopped: false, started: false,
       confirmation: null, inFlight: [], requests: new Set(), direct: false,
@@ -146,6 +151,9 @@ export default {
     active() { return this.inFlight[0]; },
     items() {
       return this.ignoreHidden ? this.candidates.filter(item => !item.hidden) : this.candidates;
+    },
+    visibleItems() {
+      return this.failedOnly ? this.items.filter(item => item.state === "failed") : this.items;
     },
     ignored() { return this.duplicates + this.candidates.length - this.items.length; },
     transferStatus() {
@@ -215,6 +223,7 @@ export default {
       this.visible = true;
     },
     clear() {
+      this.failedOnly = false;
       this.candidates = [];
       this.duplicates = 0;
       this.started = false;
@@ -224,11 +233,15 @@ export default {
       this.clear();
       this.visible = false;
     },
-    remove(index) {
-      this.candidates.splice(this.candidates.indexOf(this.items[index]), 1);
+    remove(item) {
+      const index = this.candidates.indexOf(item);
+      if (index < 0) return;
+      this.candidates.splice(index, 1);
+      if (!this.counts.failed) this.failedOnly = false;
       if (!this.candidates.length) this.clear();
     },
     collector() {
+      this.failedOnly = false;
       const paths = new Set(this.candidates.map(item => item.path));
       this.warning = "";
       return (path, file) => {
@@ -285,6 +298,7 @@ export default {
     },
     async run(overwrite) {
       if (this.busy) return;
+      this.failedOnly = false;
       this.running = this.started = true;
       this.stopped = false;
       const batch = this.items.filter(item => overwrite ? item.state === "exists" :
@@ -298,6 +312,7 @@ export default {
         while (!this.stopped && next < batch.length) {
           const item = batch[next++];
           this.batchCounts[item.state]--;
+          if (!this.batchCounts.failed) this.failedOnly = false;
           item.loaded = 0;
           item.error = "";
           this.inFlight.push(item);

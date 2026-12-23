@@ -32,7 +32,7 @@
 .sd-upload-buttons .q-btn { min-height: 40px; }
 .sd-upload footer { justify-content: flex-end; }
 .sd-upload-summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-variant-numeric: tabular-nums; }
-.sd-upload-results { font-size: var(--sd-caption); }
+.sd-upload-results { min-height: 30px; align-items: center; font-size: var(--sd-caption); }
 .sd-upload .sd-upload-warning { color: var(--sd-danger); }
 .sd-upload-list { min-height: 64px; max-height: 38dvh; border-block: 1px solid var(--sd-line); }
 .sd-upload-item { display: flex; gap: var(--sd-space); align-items: center; padding: 9px 4px; }

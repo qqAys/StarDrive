@@ -60,6 +60,7 @@ class UploadQueue(ui.element, component="upload_queue.js"):
             "saving": _("Saving…"),
             "saved": _("Saved"),
             "failed": _("Failed"),
+            "all": _("All items"),
             "cancelled": _("Cancelled"),
             "exists": _("Skipped existing file"),
             "policy": _(
