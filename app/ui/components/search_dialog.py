@@ -143,7 +143,7 @@ class SearchDialog(Dialog):
                 ).props["aria-label"] = _("Close")
             ui.label(
                 _(
-                    "Name only · {path} and subfolders. List filters do not apply."
+                    "Search names in {path} and its subfolders. List filters do not apply."
                 ).format(
                     path=(
                         str(self.current_path)

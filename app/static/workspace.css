@@ -43,6 +43,7 @@
 .sd-entry button { border: none; padding: 6px 0; background: none; cursor: pointer; text-align: left; color: inherit; }
 .sd-entry button:hover { color: var(--sd-action); text-decoration: underline; }
 .sd-entry small { display: none; }
+.sd-entry small > span { margin-inline-end: var(--sd-gap); white-space: nowrap; }
 
 @media (max-width:740px) {
   .sd-toolbar .q-btn { padding: 6px 8px; font-size: var(--sd-caption); }
@@ -143,7 +144,7 @@
   order: -1;
   position: sticky;
   top: 78px;
-  flex: 0 0 clamp(192px, 16vw, 240px);
+  flex: 0 0 clamp(clamp(192px, 16vw, 240px), calc(188px + var(--tree-depth, 0) * 12px), min(30vw, 400px));
   min-width: 0;
 }
 .sd-sidebar {
@@ -193,7 +194,13 @@
   padding: var(--sd-space) var(--sd-space) 0;
   color: var(--stardrive-text);
 }
-.sd-folder { display: flex; padding-inline-start: min(calc(var(--depth) * 12px), 32%); }
+.sd-folder {
+  display: flex;
+  margin-inline-start: calc(var(--depth) * 12px);
+  min-width: 176px;
+}
+.sd-folder-tree { min-width: 100%; }
+.sd-folder .sd-folder-link .q-icon { flex: none; }
 .sd-folder .q-btn { padding-inline: var(--sd-unit); min-height: 36px; }
 .sd-folder .sd-branch { width: 30px; flex: none; }
 .sd-folder .sd-folder-link { flex: 1; min-width: 0; }

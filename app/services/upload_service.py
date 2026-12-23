@@ -3,11 +3,14 @@
 import asyncio
 import re
 import secrets
+import unicodedata
+from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from weakref import WeakValueDictionary, ref
 
+from app.config import settings
 from app.core.logging import logger
 from app.models.user_model import User
 from app.services.file_service import (
@@ -29,15 +32,10 @@ class UploadDestination:
     manager: StorageManager
     directory: Path
     profile: StorageProfileView | None
-    pending: "DirectUpload | None" = field(default=None, repr=False)
+    pending: dict[str, "DirectUpload"] = field(default_factory=dict, repr=False)
+    controls: int = 0
 
     on_merge: Callable[[str], None] | None = field(default=None, repr=False)
-
-    def detach_upload(self):
-        if self.pending:
-            self.pending.timer.cancel()
-            self.pending.timer = None
-            self.pending = None
 
     def register(self) -> str:
         key = secrets.token_urlsafe()
@@ -47,7 +45,48 @@ class UploadDestination:
 
 # Only the NiceGUI page retains its destination. A key alone grants no access.
 _destinations: WeakValueDictionary[str, UploadDestination] = WeakValueDictionary()
-_locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
+
+
+class _Writes:
+    def __init__(self):
+        self.condition = asyncio.Condition()
+        self.paths: set[Path] = set()
+        self.exclusive = False
+
+    def available(self, path, limited):
+        if (
+            self.exclusive
+            or (limited and self.paths)
+            or len(self.paths) >= settings.UPLOAD_CONCURRENCY
+        ):
+            return False
+        return not any(
+            path.is_relative_to(other) or other.is_relative_to(path)
+            for other in self.paths
+        )
+
+
+_writes: WeakValueDictionary[str, _Writes] = WeakValueDictionary()
+
+
+@asynccontextmanager
+async def _publish(user, path):
+    # Quota snapshots must cover publication across tabs and both transports.
+    # On unlimited accounts only overlapping paths need to wait for each other.
+    writes = _writes.setdefault(user.id, _Writes())
+    key = Path(unicodedata.normalize("NFC", path.casefold()))
+    limited = (user.quota_bytes or 0) > 0
+    async with writes.condition:
+        await writes.condition.wait_for(lambda: writes.available(key, limited))
+        writes.paths.add(key)
+        writes.exclusive = limited
+    try:
+        yield
+    finally:
+        async with writes.condition:
+            writes.paths.remove(key)
+            writes.exclusive = False
+            writes.condition.notify_all()
 
 
 def destination_for(key: str, user: User) -> UploadDestination:
@@ -139,7 +178,7 @@ async def save_upload(
     path = upload_path(destination.directory, relative, include_hidden=include_hidden)
     manager = destination.manager
     # Serialize the check and publish across tabs, without blocking other users.
-    async with _locks.setdefault(user.id, asyncio.Lock()):
+    async with _publish(user, path):
         existing = await _check_target(
             destination, user, path, size, overwrite, directory
         )
@@ -181,14 +220,17 @@ class DirectUpload:
 
     @property
     def part_size(self):
-        return max(8, (self.size - 1) // (MAX_PARTS * MIB) + 1) * MIB
+        return (
+            max(settings.UPLOAD_PART_MIB, (self.size - 1) // (MAX_PARTS * MIB) + 1)
+            * MIB
+        )
 
     def length(self, number):
         return min(self.part_size, self.size - (number - 1) * self.part_size)
 
     def sign_batch(self, site_host: str):
         urls = []
-        for _ in range(3):
+        for _ in range(settings.UPLOAD_PART_CONCURRENCY):
             length = self.length(self.next_part)
             if length <= 0:
                 break
@@ -229,14 +271,13 @@ class DirectUpload:
             logger.warning("Multipart cleanup unconfirmed")
 
 
-async def _expire(destination_ref, user_id, pending, generation):
-    async with _locks.setdefault(user_id, asyncio.Lock()):
-        destination = destination_ref()
-        if pending.timer is not generation:
-            return
-        if destination is not None and destination.pending is pending:
-            destination.pending = None
-        await pending.abort()
+async def _expire(destination_ref, pending, generation):
+    if pending.timer is not generation:
+        return
+    destination = destination_ref()
+    if destination is not None:
+        destination.pending.pop(pending.token, None)
+    await pending.abort()
 
 
 async def _sign(destination, user, pending, site_host):
@@ -250,13 +291,12 @@ async def _sign(destination, user, pending, site_host):
         raise UploadRejected("stale")
     # A timer must not extend the lifetime of the page's destination key.
     page = ref(destination)
-    user_id = user.id
     timer = asyncio.get_running_loop().call_later(
         PART_TTL * 2,
-        lambda: asyncio.create_task(_expire(page, user_id, pending, timer)),
+        lambda: asyncio.create_task(_expire(page, pending, timer)),
     )
     pending.timer = timer
-    destination.pending = pending
+    destination.pending[pending.token] = pending
     return plan
 
 
@@ -272,10 +312,26 @@ async def direct_upload(
     overwrite=False,
     include_hidden=False,
 ):
-    """Keep checks and final publication serialized with relay writes, never part PUTs."""
-    async with _locks.setdefault(user.id, asyncio.Lock()):
-        _check_owner(destination, user)
-        pending = destination.pending
+    # Claim a slot or consume a token before yielding to another request.
+    _check_owner(destination, user)
+    if action == "start":
+        if (
+            len(destination.pending) + destination.controls
+            >= settings.UPLOAD_CONCURRENCY
+        ):
+            return {"mode": "relay"}
+    else:
+        pending = destination.pending.get(token)
+        if not pending or action not in {"parts", "abort", "complete"}:
+            raise UploadRejected("stale")
+        if action == "parts" and pending.length(pending.next_part) <= 0:
+            raise UploadRejected("invalid")
+        del destination.pending[token]
+        pending.timer.cancel()
+        pending.timer = None
+
+    destination.controls += 1
+    try:
         if action == "start":
             path = upload_path(
                 destination.directory, relative, include_hidden=include_hidden
@@ -284,11 +340,6 @@ async def direct_upload(
             begin = destination.manager.capabilities.direct_upload
             if not begin or not 0 < size <= 5 * 1024**4:
                 return {"mode": "relay"}
-            if pending:
-                # A previous start response may have been lost in transit.
-                destination.detach_upload()
-                await pending.abort()
-                _check_owner(destination, user)
             try:
                 upload = await asyncio.to_thread(begin, path)
             except Exception:
@@ -300,22 +351,16 @@ async def direct_upload(
                 site_host,
             )
 
-        if (
-            not pending
-            or pending.token != token
-            or action not in {"parts", "abort", "complete"}
-        ):
-            raise UploadRejected("stale")
-        if action == "parts" and pending.length(pending.next_part) <= 0:
-            raise UploadRejected("invalid")
-        destination.detach_upload()
         if action == "parts":
             return await _sign(destination, user, pending, site_host)
         if action == "abort":
             await pending.abort()
             return {"aborted": True}
 
-        return await _complete(destination, user, pending)
+        async with _publish(user, pending.path):
+            return await _complete(destination, user, pending)
+    finally:
+        destination.controls -= 1
 
 
 async def _complete(destination, user, pending):

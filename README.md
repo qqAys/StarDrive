@@ -42,8 +42,8 @@ StarDrive is a self-hosted web file manager for individuals and small teams.
 | 部署、升级、配置存储或恢复数据 | [部署与运维](docs/OPERATIONS.md) |
 | 新增存储驱动、编写契约测试 | [驱动开发指南](docs/DRIVER_DEVELOPMENT.md) |
 | 搭建开发环境、参与翻译或提交 PR | [贡献指南](CONTRIBUTING.md) |
-| 查看架构边界或接手 AI 开发 | [架构](docs/ARCHITECTURE.md) · [AI 开发入口](AGENTS.md) · [AI 开发与自动维护](docs/AI_MAINTENANCE.md) |
-| 查看版本和镜像 | [Release](https://github.com/qqAys/StarDrive/releases) · [变更记录](CHANGELOG.md) |
+| 查看架构边界或接手 AI 开发 | [架构](docs/ARCHITECTURE.md)、[AI 开发入口](AGENTS.md)、[AI 开发与自动维护](docs/AI_MAINTENANCE.md) |
+| 查看版本和镜像 | [Release](https://github.com/qqAys/StarDrive/releases)、[变更记录](CHANGELOG.md) |
 
 普通问题与建议可提交到 [GitHub Issues](https://github.com/qqAys/StarDrive/issues/new/choose)。安全问题请按 [安全政策](SECURITY.md) 私下报告。
 

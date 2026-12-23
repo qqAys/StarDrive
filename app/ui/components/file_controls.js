@@ -18,6 +18,7 @@ export default {
   template: `
     <div class="sd-controls" :class="{'sd-grid-state':grid,'sd-batch-state':batch}">
       <component :is="mobile?'q-dialog':'aside'" v-if="mobile || expanded"
+        :style="mobile ? null : {'--tree-depth':treeDepth}"
         position="left" :model-value="expanded" @update:model-value="setExpanded">
         <div role="navigation" class="sd-sidebar" :aria-label="labels.files">
           <div class="sd-sidebar-top">
@@ -81,6 +82,9 @@ export default {
     anchorPath: null,
   }),
   computed: {
+    treeDepth() {
+      return this.folders.reduce((max, node) => Math.max(max, node.depth), 0);
+    },
     actions() {
       return [
         this.target.type === "dir"
@@ -208,7 +212,13 @@ export default {
       const active = document.querySelector(".sd-folder [aria-current]");
       const pane = active?.closest(".sd-sidebar-scroll");
       if (!pane) return;
-      const offset = active.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+      const bounds = pane.getBoundingClientRect();
+      const row = active.closest(".sd-folder").getBoundingClientRect();
+      const offset = row.top - bounds.top;
+      // Keep the branch toggle and label visible without scrolling the workspace.
+      if (row.left < bounds.left) pane.scrollLeft += row.left - bounds.left;
+      else if (row.right > bounds.left + pane.clientWidth)
+        pane.scrollLeft += row.right - bounds.left - pane.clientWidth;
       if (offset < 0 || offset + active.offsetHeight > pane.clientHeight)
         pane.scrollTop += offset - pane.clientHeight / 2;
     },

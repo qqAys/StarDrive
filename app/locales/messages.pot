@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 15:02+0800\n"
+"POT-Creation-Date: 2026-12-23 08:39+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -261,9 +261,9 @@ msgstr ""
 msgid "Date modified"
 msgstr ""
 
-#: app/services/file_service.py:1050 app/ui/components/media_preview.py:642
-#: app/ui/components/media_preview.py:649
-#: app/ui/components/media_preview.py:650
+#: app/services/file_service.py:1050 app/ui/components/media_preview.py:603
+#: app/ui/components/media_preview.py:607
+#: app/ui/components/media_preview.py:608
 msgid "GPS"
 msgstr ""
 
@@ -552,14 +552,14 @@ msgstr ""
 
 #: app/ui/components/dialog.py:85 app/ui/components/dialog.py:115
 #: app/ui/components/dialog.py:174 app/ui/components/dialog.py:414
-#: app/ui/components/upload_queue.py:46 app/ui/pages/admin/storage.py:151
+#: app/ui/components/upload_queue.py:53 app/ui/pages/admin/storage.py:151
 #: app/ui/pages/admin/users.py:192 app/ui/pages/admin/users.py:323
 msgid "Cancel"
 msgstr ""
 
 #: app/ui/components/dialog.py:89 app/ui/components/dialog.py:118
 #: app/ui/components/dialog.py:177 app/ui/components/dialog.py:418
-#: app/ui/components/upload_queue.py:45
+#: app/ui/components/upload_queue.py:52
 msgid "Confirm"
 msgstr ""
 
@@ -658,12 +658,11 @@ msgid "Metadata"
 msgstr ""
 
 #: app/ui/components/dialog.py:471 app/ui/components/file_controls.py:33
-#: app/ui/components/media_preview.py:390
-#: app/ui/components/media_preview.py:478
-#: app/ui/components/media_preview.py:950
-#: app/ui/components/media_preview.py:966 app/ui/components/preview_shell.py:41
+#: app/ui/components/media_preview.py:393
+#: app/ui/components/media_preview.py:920
+#: app/ui/components/media_preview.py:936 app/ui/components/preview_shell.py:41
 #: app/ui/components/search_dialog.py:143 app/ui/components/share_dialog.py:245
-#: app/ui/components/upload_queue.py:41 app/ui/pages/admin/users.py:230
+#: app/ui/components/upload_queue.py:48 app/ui/pages/admin/users.py:230
 msgid "Close"
 msgstr ""
 
@@ -802,7 +801,7 @@ msgstr ""
 
 #: app/ui/components/file_controls.py:20 app/ui/components/file_view.py:172
 #: app/ui/components/header.py:43 app/ui/components/search_dialog.py:131
-#: app/ui/components/search_dialog.py:151 app/ui/components/upload_queue.py:27
+#: app/ui/components/search_dialog.py:151 app/ui/components/upload_queue.py:34
 msgid "My files"
 msgstr ""
 
@@ -980,7 +979,7 @@ msgstr ""
 msgid "Refresh"
 msgstr ""
 
-#: app/ui/components/file_view.py:373
+#: app/ui/components/file_view.py:373 app/ui/components/upload_queue.py:63
 msgid "All items"
 msgstr ""
 
@@ -1026,149 +1025,147 @@ msgstr ""
 msgid "Login"
 msgstr ""
 
-#: app/ui/components/media_preview.py:389
+#: app/ui/components/media_preview.py:392
 msgid "Preparing preview…"
 msgstr ""
 
-#: app/ui/components/media_preview.py:411
-#: app/ui/components/media_preview.py:623
+#: app/ui/components/media_preview.py:414
+#: app/ui/components/media_preview.py:633
 msgid "Could not load preview."
 msgstr ""
 
-#: app/ui/components/media_preview.py:412
-#: app/ui/components/media_preview.py:625
-#: app/ui/components/media_preview.py:844 app/ui/components/preview_shell.py:35
+#: app/ui/components/media_preview.py:415
+#: app/ui/components/media_preview.py:635
+#: app/ui/components/media_preview.py:814 app/ui/components/preview_shell.py:35
 #: app/ui/components/table.py:156
 msgid "Retry"
 msgstr ""
 
-#: app/ui/components/media_preview.py:483
+#: app/ui/components/media_preview.py:482
 msgid "Wrap lines"
 msgstr ""
 
-#: app/ui/components/media_preview.py:496
-#: app/ui/components/media_preview.py:531
+#: app/ui/components/media_preview.py:495
+#: app/ui/components/media_preview.py:532
 msgid "Find in preview"
 msgstr ""
 
-#: app/ui/components/media_preview.py:522
-#: app/ui/components/media_preview.py:541
+#: app/ui/components/media_preview.py:523
+#: app/ui/components/media_preview.py:542
 msgid "Enter text to find."
 msgstr ""
 
-#: app/ui/components/media_preview.py:523
+#: app/ui/components/media_preview.py:524
 msgid "No matches."
 msgstr ""
 
-#: app/ui/components/media_preview.py:524
+#: app/ui/components/media_preview.py:525
 #, python-brace-format
 msgid "{current} of {total} matches"
 msgstr ""
 
-#: app/ui/components/media_preview.py:537
+#: app/ui/components/media_preview.py:538
 msgid ""
 "Find searches only the loaded preview; matching is literal and case-"
 "sensitive (up to 1,000 characters)."
 msgstr ""
 
-#: app/ui/components/media_preview.py:565
+#: app/ui/components/media_preview.py:566
 msgid "Previous match"
 msgstr ""
 
-#: app/ui/components/media_preview.py:566
+#: app/ui/components/media_preview.py:567
 msgid "Next match"
 msgstr ""
 
-#: app/ui/components/media_preview.py:592
-#: app/ui/components/media_preview.py:594
+#: app/ui/components/media_preview.py:587
 msgid "Zoom out"
 msgstr ""
 
-#: app/ui/components/media_preview.py:602
-#: app/ui/components/media_preview.py:604
+#: app/ui/components/media_preview.py:593
 msgid "Zoom in"
 msgstr ""
 
-#: app/ui/components/media_preview.py:606
+#: app/ui/components/media_preview.py:597
 msgid "Fit to window"
 msgstr ""
 
-#: app/ui/components/media_preview.py:638
+#: app/ui/components/media_preview.py:600
 msgid "Image Information"
 msgstr ""
 
-#: app/ui/components/media_preview.py:652
+#: app/ui/components/media_preview.py:609
 msgid "Location"
 msgstr ""
 
-#: app/ui/components/media_preview.py:713
+#: app/ui/components/media_preview.py:688
 #, python-brace-format
 msgid "Preview is limited to the first {size} MB."
 msgstr ""
 
-#: app/ui/components/media_preview.py:801
+#: app/ui/components/media_preview.py:774
 msgid "This file is empty."
 msgstr ""
 
-#: app/ui/components/media_preview.py:852
+#: app/ui/components/media_preview.py:822
 #, python-brace-format
 msgid ""
 "Preview is not available for {suffix} files because LibreOffice is not "
 "installed."
 msgstr ""
 
-#: app/ui/components/media_preview.py:853
+#: app/ui/components/media_preview.py:823
 msgid "this file type"
 msgstr ""
 
-#: app/ui/components/media_preview.py:881
+#: app/ui/components/media_preview.py:851
 msgid "Preview conversion timed out."
 msgstr ""
 
-#: app/ui/components/media_preview.py:883
-#: app/ui/components/media_preview.py:889
+#: app/ui/components/media_preview.py:853
+#: app/ui/components/media_preview.py:859
 msgid "Failed to convert this file for preview."
 msgstr ""
 
-#: app/ui/components/media_preview.py:900
+#: app/ui/components/media_preview.py:870
 msgid "Office preview needs LibreOffice"
 msgstr ""
 
-#: app/ui/components/media_preview.py:905
+#: app/ui/components/media_preview.py:875
 msgid ""
 "LibreOffice is required on the StarDrive server to preview Word, Excel, "
 "and PowerPoint files."
 msgstr ""
 
-#: app/ui/components/media_preview.py:916
+#: app/ui/components/media_preview.py:886
 msgid ""
 "This is a server configuration step. Visitors do not need to install "
 "anything on their own computers."
 msgstr ""
 
-#: app/ui/components/media_preview.py:922
+#: app/ui/components/media_preview.py:892
 msgid "Ask a server administrator to install LibreOffice:"
 msgstr ""
 
-#: app/ui/components/media_preview.py:943
+#: app/ui/components/media_preview.py:913
 msgid ""
 "For Docker deployments, rebuild and redeploy using this project's "
 "Dockerfile; it already includes LibreOffice."
 msgstr ""
 
-#: app/ui/components/media_preview.py:948
+#: app/ui/components/media_preview.py:918
 msgid "After installation, restart StarDrive and reopen this file."
 msgstr ""
 
-#: app/ui/components/media_preview.py:955
+#: app/ui/components/media_preview.py:925
 msgid "unknown"
 msgstr ""
 
-#: app/ui/components/media_preview.py:959
+#: app/ui/components/media_preview.py:929
 msgid "Preview unavailable"
 msgstr ""
 
-#: app/ui/components/media_preview.py:962
+#: app/ui/components/media_preview.py:932
 #, python-brace-format
 msgid "Preview is not available for this file type: {suffix}"
 msgstr ""
@@ -1188,7 +1185,7 @@ msgstr ""
 
 #: app/ui/components/search_dialog.py:146
 #, python-brace-format
-msgid "Name only · {path} and subfolders. List filters do not apply."
+msgid "Search names in {path} and its subfolders. List filters do not apply."
 msgstr ""
 
 #: app/ui/components/search_dialog.py:166
@@ -1465,7 +1462,7 @@ msgid "Path does not exist. Navigating to home directory."
 msgstr ""
 
 #: app/ui/components/table.py:446
-msgid "Storage order · sort or filter to scan all"
+msgid "Storage order. Sort or filter to scan all."
 msgstr ""
 
 #: app/ui/components/table.py:452
@@ -1500,7 +1497,7 @@ msgstr ""
 msgid "Path copied to clipboard."
 msgstr ""
 
-#: app/ui/components/table.py:768 app/ui/components/upload_queue.py:66
+#: app/ui/components/table.py:768 app/ui/components/upload_queue.py:74
 msgid "Account or storage changed. Reload this page."
 msgstr ""
 
@@ -1530,7 +1527,7 @@ msgid "New directory created successfully: {path}"
 msgstr ""
 
 #: app/ui/components/table.py:937 app/ui/components/table.py:940
-#: app/ui/components/upload_queue.py:77 app/ui/pages/admin/users.py:89
+#: app/ui/components/upload_queue.py:85 app/ui/pages/admin/users.py:89
 msgid "Done"
 msgstr ""
 
@@ -1588,179 +1585,179 @@ msgstr ""
 msgid "Failed to open preview: {error}"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:20
+#: app/ui/components/upload_queue.py:27
 msgid "Minimize"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:21
+#: app/ui/components/upload_queue.py:28
 msgid "Transfers"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:22
+#: app/ui/components/upload_queue.py:29
 msgid "Keep this page open. Reloading or leaving stops the queue."
 msgstr ""
 
-#: app/ui/components/upload_queue.py:23
+#: app/ui/components/upload_queue.py:30
 msgid "Verifying parts and quota…"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:24
+#: app/ui/components/upload_queue.py:31
 msgid "Merging parts…"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:25
+#: app/ui/components/upload_queue.py:32
 msgid "Upload files and folders"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:26
+#: app/ui/components/upload_queue.py:33
 msgid "Upload to"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:28
+#: app/ui/components/upload_queue.py:35
 msgid "Choose files"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:29
+#: app/ui/components/upload_queue.py:36
 msgid "Choose folder"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:30
+#: app/ui/components/upload_queue.py:37
 msgid "Drop files or folders here"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:32
+#: app/ui/components/upload_queue.py:39
 msgid "Folder selection keeps the folder name and skips empty folders."
 msgstr ""
 
-#: app/ui/components/upload_queue.py:34
+#: app/ui/components/upload_queue.py:41
 msgid "Folder selection is unavailable in this browser."
 msgstr ""
 
-#: app/ui/components/upload_queue.py:35
+#: app/ui/components/upload_queue.py:42
 msgid "Reading folder…"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:36
+#: app/ui/components/upload_queue.py:43
 msgid "Some items could not be read. Check the selection."
 msgstr ""
 
-#: app/ui/components/upload_queue.py:37
+#: app/ui/components/upload_queue.py:44
 msgid "Ignore hidden files and folders"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:38
+#: app/ui/components/upload_queue.py:45
 msgid "Hidden or duplicate items skipped"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:39
+#: app/ui/components/upload_queue.py:46
 msgid "No files found in this folder."
 msgstr ""
 
-#: app/ui/components/upload_queue.py:40
+#: app/ui/components/upload_queue.py:47
 msgid "Items"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:42
+#: app/ui/components/upload_queue.py:49
 msgid "Remove"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:43
+#: app/ui/components/upload_queue.py:50
 msgid "Clear list"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:44
+#: app/ui/components/upload_queue.py:51
 msgid "Start upload"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:47
+#: app/ui/components/upload_queue.py:54
 msgid "Checking destination…"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:48
+#: app/ui/components/upload_queue.py:55
 msgid "Stop upload"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:49
+#: app/ui/components/upload_queue.py:56
 msgid "Stop uploading? Saved items will be kept."
 msgstr ""
 
-#: app/ui/components/upload_queue.py:50
+#: app/ui/components/upload_queue.py:57
 msgid "Retry unfinished"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:51
+#: app/ui/components/upload_queue.py:58
 msgid "Waiting"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:52
+#: app/ui/components/upload_queue.py:59
 msgid "Uploading"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:53
+#: app/ui/components/upload_queue.py:60
 msgid "Saving…"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:54
+#: app/ui/components/upload_queue.py:61
 msgid "Saved"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:55 app/ui/pages/admin/rows.py:37
+#: app/ui/components/upload_queue.py:62 app/ui/pages/admin/rows.py:37
 msgid "Failed"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:56
+#: app/ui/components/upload_queue.py:64
 msgid "Cancelled"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:57
+#: app/ui/components/upload_queue.py:65
 msgid "Skipped existing file"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:59
+#: app/ui/components/upload_queue.py:67
 msgid "Existing files are skipped. You can replace them after upload."
 msgstr ""
 
-#: app/ui/components/upload_queue.py:61
+#: app/ui/components/upload_queue.py:69
 msgid "Replace skipped files"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:63
+#: app/ui/components/upload_queue.py:71
 msgid "Overwrite all skipped files? Their current contents will be lost."
 msgstr ""
 
-#: app/ui/components/upload_queue.py:65
+#: app/ui/components/upload_queue.py:73
 msgid "Sign in again, then reopen this page."
 msgstr ""
 
-#: app/ui/components/upload_queue.py:67
+#: app/ui/components/upload_queue.py:75
 msgid "Invalid file or folder name."
 msgstr ""
 
-#: app/ui/components/upload_queue.py:68
+#: app/ui/components/upload_queue.py:76
 msgid "File size changed. Choose the file again."
 msgstr ""
 
-#: app/ui/components/upload_queue.py:69
+#: app/ui/components/upload_queue.py:77
 msgid "Not enough space. Remaining"
 msgstr ""
 
-#: app/ui/components/upload_queue.py:70
+#: app/ui/components/upload_queue.py:78
 msgid "Write permission denied."
 msgstr ""
 
-#: app/ui/components/upload_queue.py:71
+#: app/ui/components/upload_queue.py:79
 msgid "A file and a folder cannot share this path."
 msgstr ""
 
-#: app/ui/components/upload_queue.py:72
+#: app/ui/components/upload_queue.py:80
 msgid "Could not save. Check storage and retry."
 msgstr ""
 
-#: app/ui/components/upload_queue.py:74
+#: app/ui/components/upload_queue.py:82
 msgid "Upload interrupted. Check the destination before retrying."
 msgstr ""
 
-#: app/ui/components/upload_queue.py:76
+#: app/ui/components/upload_queue.py:84
 msgid "Request too large. Check the proxy limit."
 msgstr ""
 
@@ -1980,7 +1977,7 @@ msgid "Back"
 msgstr ""
 
 #: app/ui/pages/error_page.py:106
-msgid "# 500 · Internal server error"
+msgid "# 500 Internal server error"
 msgstr ""
 
 #: app/ui/pages/error_page.py:110

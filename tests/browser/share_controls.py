@@ -46,7 +46,7 @@ def check(page):
     def unavailable(guest):
         expect(
             guest.get_by_role(
-                "heading", name="404 · This share link is no longer available"
+                "heading", name="404 This share link is no longer available"
             )
         ).to_be_visible()
 

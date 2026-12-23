@@ -20,3 +20,15 @@
   .sd-preview-find [role=status] { order: 1; width: 100%; }
 }
 .q-dialog__inner > .sd-preview { overflow: auto; }
+.sd-preview-find { order: 1; }
+.sd-preview:has(.stardrive-image-viewport) { display: flex; flex-flow: column nowrap; }
+.stardrive-image-viewport { container-type: size; height: 75dvh; min-height: 0; flex: 1 1 auto; overscroll-behavior: contain; }
+/* Keep letterboxing outside the scroll range, even for panoramic images. */
+.stardrive-image-viewport > div {
+  max-width: max(100cqw, 100cqh * var(--ratio) * var(--scale));
+  max-height: max(100cqh, 100cqw / var(--ratio) * var(--scale));
+}
+.stardrive-image-viewport.sd-zoomed { cursor: grab; touch-action: none; user-select: none; }
+.stardrive-image-viewport.sd-zoomed:active { cursor: grabbing; }
+.sd-image-scale { min-width: 5ch; text-align: center; font-variant-numeric: tabular-nums; }
+.sd-image-info { width: min(360px, 90vw); padding: 16px; line-height: 1.8; color: var(--stardrive-text); background: var(--sd-surface); }

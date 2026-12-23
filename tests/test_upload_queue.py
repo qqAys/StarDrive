@@ -266,3 +266,27 @@ def test_oss_upload_uses_user_prefix_and_directory_markers(queue):
         "synthetic/users/one/目标/资料/测试.txt": b"data",
         "synthetic/users/one/目标/资料/空/": b"",
     }
+
+
+def test_unlimited_uploads_overlap_without_racing_same_target(queue):
+    queue.user.quota_bytes = 0
+
+    async def run():
+        gate = asyncio.Barrier(2)
+
+        async def stream():
+            await asyncio.wait_for(gate.wait(), 3)
+            yield b"x"
+
+        return await asyncio.gather(
+            *(
+                save_upload(queue.destination, queue.user, path, stream(), 1)
+                for path in ("a", "a", "b")
+            ),
+            return_exceptions=True,
+        )
+
+    results = asyncio.run(run())
+    assert results.count(None) == 2
+    assert [e.args for e in results if isinstance(e, UploadRejected)] == [("exists",)]
+    assert (queue.root / "a").read_bytes() == (queue.root / "b").read_bytes() == b"x"

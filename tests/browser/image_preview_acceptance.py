@@ -62,7 +62,7 @@ with (ROOT / "image-preview-browser.log").open("w") as log:
             browser = pw.chromium.launch(**options)
             for width, height in ((1440, 900), (390, 844)):
                 context = browser.new_context(
-                    viewport={"width": width, "height": height}
+                    viewport={"width": width, "height": height}, has_touch=width == 390
                 )
                 page = context.new_page()
                 errors = []
@@ -102,9 +102,21 @@ with (ROOT / "image-preview-browser.log").open("w") as log:
                             arg=container.get_attribute("id"),
                         )
                         metadata = container.locator(":scope > .q-card__section")
-                        metadata_count = metadata.count()
-                        for index in range(metadata_count):
-                            expect(metadata.nth(index)).to_be_visible()
+                        expect(metadata).to_have_count(0)
+                        bar = container.locator(".sd-preview-bar")
+                        expect(
+                            bar.get_by_role("button", name="Zoom in")
+                        ).to_be_visible()
+                        info = bar.get_by_role("button", name="Image Information")
+                        if backend == "LocalStorage":
+                            info.click()
+                            expect(page.locator(".sd-image-info")).to_contain_text(
+                                "File size"
+                            )
+                            page.keyboard.press("Escape")
+                            expect(page.locator(".sd-image-info")).not_to_be_visible()
+                        else:
+                            expect(info).to_have_count(0)
                         expect(
                             dialog.get_by_role("button", name="Enter fullscreen")
                         ).to_have_count(0)
@@ -142,8 +154,55 @@ with (ROOT / "image-preview-browser.log").open("w") as log:
                         expect(zoom).to_be_disabled()
                         viewport = dialog.locator("div.overflow-auto")
                         assert viewport.evaluate(
-                            "e => e.scrollWidth > e.clientWidth && e.scrollHeight > e.clientHeight"
+                            "e => e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight"
                         )
+                        viewport.evaluate("e=>e.scrollTo(0,0)")
+                        box = viewport.bounding_box()
+                        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+                        page.mouse.move(x, y)
+                        page.mouse.down()
+                        page.mouse.move(x - 64, y - 60, steps=8)
+                        page.mouse.up()
+                        # A wide image can have only a few pixels of vertical travel on a phone.
+                        dragged = """e=>
+                            e.scrollLeft >= Math.min(30,e.scrollWidth-e.clientWidth) &&
+                            e.scrollTop >= Math.min(30,e.scrollHeight-e.clientHeight)"""
+                        assert viewport.evaluate(dragged)
+                        if width == 390 and sample == "wide":
+                            # Quasar finishes mouse gestures asynchronously before a new touch.
+                            page.wait_for_timeout(150)
+                            viewport.evaluate("e=>e.scrollTo(0,0)")
+                            session = context.new_cdp_session(page)
+                            for kind, offset in [
+                                ("touchStart", 0),
+                                ("touchMove", 20),
+                                ("touchMove", 70),
+                                ("touchMove", 100),
+                                ("touchEnd", None),
+                            ]:
+                                session.send(
+                                    "Input.dispatchTouchEvent",
+                                    {
+                                        "type": kind,
+                                        "touchPoints": (
+                                            []
+                                            if offset is None
+                                            else [{"x": x - offset, "y": y - offset}]
+                                        ),
+                                    },
+                                )
+                            session.detach()
+                            assert viewport.evaluate(dragged)
+                        if sample != "missing":
+                            assert viewport.evaluate(
+                                """e=>{
+                              const img = e.querySelector("img");
+                              const ratio = img.naturalWidth / img.naturalHeight;
+                              const width = Math.min(e.clientWidth, e.clientHeight*ratio)*4;
+                              return Math.abs(e.scrollWidth-Math.max(width,e.clientWidth))<2 &&
+                                Math.abs(e.scrollHeight-Math.max(width/ratio,e.clientHeight))<2;
+                            }"""
+                            )
                         # All four corners of the image layout box remain reachable.
                         for x, y in ((0, 0), (1, 0), (1, 1), (0, 1)):
                             assert viewport.evaluate(
