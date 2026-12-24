@@ -355,11 +355,11 @@ class ShareDialog(Dialog):
         expiry = (
             ui.toggle(
                 {
+                    "never": _("Never expires"),
                     "days": _("Days"),
                     "date": _("Date and time"),
-                    "never": _("Never expires"),
                 },
-                value="days",
+                value="never",
             )
             .props("spread unelevated")
             .classes("w-full")

@@ -2,6 +2,7 @@
 
 from playwright.sync_api import expect
 
+from link_form import check_link_defaults
 from workspace_benchmark import data, env, out, password, run, url as base_url
 
 env["SD_TEST_SHARING"] = "1"
@@ -58,8 +59,8 @@ def check(page):
     page.locator(".sd-command-list").get_by_text(
         "Create upload link", exact=True
     ).click()
+    check_link_defaults(dialog)
     click("One time")
-    click("Never expires")
     anonymous = dialog.get_by_role("switch", name="Anonymous upload")
     expect(anonymous).to_be_checked()
     dialog.get_by_text("Require access code", exact=True).click()
@@ -71,6 +72,7 @@ def check(page):
     screenshot("mobile")
     click("Create link")
     expect(links).to_have_count(1)
+    expect(dialog.locator(".sd-share-record")).to_contain_text("Never expires")
     url = links.first.input_value()
     screenshot("record")
     chinese = browser.new_page(locale="zh-CN", viewport=dict(width=390, height=844))

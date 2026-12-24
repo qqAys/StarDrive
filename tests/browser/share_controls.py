@@ -2,6 +2,7 @@
 
 from playwright.sync_api import expect
 
+from link_form import check_link_defaults
 from workspace_benchmark import data, env, out, run, url as base_url
 
 env["SD_TEST_SHARING"] = "1"
@@ -28,7 +29,9 @@ def check(page):
 
     def share(name):
         page.locator("tbody tr").filter(has_text=name).locator(".sd-more").click()
-        page.locator(".sd-command-list").get_by_text("Create share link", exact=True).click()
+        page.locator(".sd-command-list").get_by_text(
+            "Create share link", exact=True
+        ).click()
 
     def fit(width, label):
         page.set_viewport_size(dict(width=width, height=680))
@@ -53,7 +56,7 @@ def check(page):
     expect(page.locator(".sd-nav-toggle")).to_have_attribute("aria-expanded", "true")
     page.evaluate("document.fonts.ready")
     share("original.txt")
-    click("Never expires")
+    check_link_defaults(dialog)
     click("One time")
     dialog.get_by_text("Anonymous share", exact=True).click()
     dialog.get_by_text("Require access code", exact=True).click()
@@ -67,6 +70,7 @@ def check(page):
         fit(width, "form")
     click("Create link")
     expect(link).to_be_visible()
+    expect(dialog.locator(".sd-share-record")).to_contain_text("Never expires")
     url = link.input_value()
     if chromium:
         expect(page.get_by_text("Share link copied.", exact=True)).to_be_visible()
