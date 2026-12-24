@@ -2,6 +2,7 @@
 
 from playwright.sync_api import expect
 
+from link_form import check_link_defaults
 from workspace_benchmark import data, env, out, run, url as base_url
 
 env["SD_TEST_SHARING"] = "1"
@@ -28,7 +29,9 @@ def check(page):
 
     def share(name):
         page.locator("tbody tr").filter(has_text=name).locator(".sd-more").click()
-        page.locator(".sd-command-list").get_by_text("Share", exact=True).click()
+        page.locator(".sd-command-list").get_by_text(
+            "Create share link", exact=True
+        ).click()
 
     def fit(width, label):
         page.set_viewport_size(dict(width=width, height=680))
@@ -53,9 +56,17 @@ def check(page):
     expect(page.locator(".sd-nav-toggle")).to_have_attribute("aria-expanded", "true")
     page.evaluate("document.fonts.ready")
     share("original.txt")
-    click("Never expires")
+    expect(
+        dialog.get_by_text("Share links for “original.txt”", exact=True)
+    ).to_be_visible()
+    check_link_defaults(dialog)
     click("One time")
-    dialog.get_by_text("Anonymous share", exact=True).click()
+    anonymous = dialog.get_by_role("switch", name="Anonymous share")
+    expect(anonymous).not_to_be_checked()
+    anonymous.click()
+    expect(
+        dialog.get_by_text("Visitors will not see your email address.")
+    ).to_have_count(0)
     dialog.get_by_text("Require access code", exact=True).click()
     field = dialog.get_by_label("Access code", exact=True)
     expect(field).to_be_visible()
@@ -67,6 +78,7 @@ def check(page):
         fit(width, "form")
     click("Create link")
     expect(link).to_be_visible()
+    expect(dialog.locator(".sd-share-record")).to_contain_text("Never expires")
     url = link.input_value()
     if chromium:
         expect(page.get_by_text("Share link copied.", exact=True)).to_be_visible()
@@ -76,9 +88,7 @@ def check(page):
         expect(page.get_by_text("Access code copied.", exact=True)).to_be_visible()
         assert page.evaluate("navigator.clipboard.readText()") == code
         click("Copy")
-        expect(
-            page.get_by_text("Share link copied to clipboard.", exact=True)
-        ).to_be_visible()
+        expect(page.get_by_text("Share link copied.", exact=True)).to_be_visible()
         assert page.evaluate("navigator.clipboard.readText()") == url
     guest = page.context.browser.new_page(viewport=dict(width=320, height=650))
     guest.set_default_timeout(6000)
@@ -108,8 +118,9 @@ def check(page):
     expect(dialog.get_by_text("Limit reached", exact=True)).to_be_visible()
     click("Close")
     page.locator(".sd-nav-toggle").click()
-    page.locator(".sd-sidebar").get_by_text("Share history", exact=True).click()
+    page.locator(".sd-sidebar").get_by_text("Share links", exact=True).click()
     expect(dialog.get_by_text("Opens: 1 / 1", exact=True)).to_be_visible()
+    expect(dialog.get_by_text("Share links", exact=True)).to_be_visible()
     fit(320, "history")
     click("Clear invalid links")
     page.get_by_role("button", name="Cancel", exact=True).click()
@@ -189,12 +200,13 @@ def check(page):
     page.get_by_role("button", name="Save language", exact=True).click()
     page.get_by_role("button", name="保存语言", exact=True).wait_for()
     page.goto(base_url + "/home/")
-    page.locator(".sd-sidebar").get_by_text("分享历史", exact=True).click()
+    page.locator(".sd-sidebar").get_by_text("分享链接", exact=True).click()
     expect(dialog.get_by_text("次数已用完", exact=True).first).to_be_visible()
     fit(1440, "history-zh")
     dialog.get_by_role("button", name="关闭", exact=True).click()
     page.locator("tbody tr").filter(has_text="Notes.md").locator(".sd-more").click()
-    page.locator(".sd-command-list").get_by_text("分享", exact=True).click()
+    page.locator(".sd-command-list").get_by_text("创建分享链接", exact=True).click()
+    expect(dialog.get_by_text("「Notes.md」的分享链接", exact=True)).to_be_visible()
     dialog.get_by_text("一次性", exact=True).click()
     dialog.get_by_text("匿名分享", exact=True).click()
     fit(390, "form-zh")

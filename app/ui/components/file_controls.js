@@ -25,7 +25,7 @@ export default {
             <q-btn flat align="left" icon="search" :label="labels.search" @click="navigate('search')" />
             <q-btn v-if="mobile" icon="close" round flat :aria-label="labels.close" @click="setExpanded(false)" />
           </div>
-          <q-btn flat align="left" icon="link" :label="labels.history" @click="navigate('shares')" />
+          <q-btn flat align="left" icon="link" :label="labels.shares" @click="navigate('shares')" />
           <q-btn flat align="left" icon="drive_folder_upload" :label="labels.uploads" @click="navigate('uploads')" />
           <div class="sd-sidebar-scroll">
             <div class="sd-folder-tree">

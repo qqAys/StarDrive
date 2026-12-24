@@ -2,6 +2,7 @@
 
 from playwright.sync_api import expect
 
+from link_form import check_link_defaults
 from workspace_benchmark import data, env, out, password, run, url as base_url
 
 env["SD_TEST_SHARING"] = "1"
@@ -55,10 +56,17 @@ def check(page):
         assert (folder / names[0]).read_bytes() == b"sample"
 
     page.locator("tbody tr").filter(has_text="资料").locator(".sd-more").click()
-    page.locator(".sd-command-list").get_by_text("Upload link", exact=True).click()
+    page.locator(".sd-command-list").get_by_text(
+        "Create upload link", exact=True
+    ).click()
+    expect(dialog.get_by_text("Upload links for “资料”", exact=True)).to_be_visible()
+    check_link_defaults(dialog)
     click("One time")
-    click("Never expires")
-    dialog.get_by_text("Anonymous upload", exact=True).click()
+    anonymous = dialog.get_by_role("switch", name="Anonymous upload")
+    expect(anonymous).to_be_checked()
+    expect(
+        dialog.get_by_text("Anonymous upload lets anyone", exact=False)
+    ).to_have_count(0)
     dialog.get_by_text("Require access code", exact=True).click()
     code = dialog.get_by_label("Access code", exact=True)
     expect(code).not_to_have_value("")
@@ -68,6 +76,7 @@ def check(page):
     screenshot("mobile")
     click("Create link")
     expect(links).to_have_count(1)
+    expect(dialog.locator(".sd-share-record")).to_contain_text("Never expires")
     url = links.first.input_value()
     screenshot("record")
     chinese = browser.new_page(locale="zh-CN", viewport=dict(width=390, height=844))
@@ -103,8 +112,15 @@ def check(page):
 
     page.set_viewport_size(dict(width=1440, height=900))
     page.locator("tbody tr").filter(has_text="资料").locator(".sd-more").click()
-    page.locator(".sd-command-list").get_by_text("Upload link", exact=True).click()
-    dialog.get_by_role("tab", name="New link").click()
+    page.locator(".sd-command-list").get_by_text(
+        "Create upload link", exact=True
+    ).click()
+    expect(dialog.get_by_role("tab", name="New link")).to_have_attribute(
+        "aria-selected", "true"
+    )
+    expect(anonymous).to_be_checked()
+    anonymous.click()
+    expect(anonymous).not_to_be_checked()
     click("Custom")
     click("Date and time")
     click("Create link")
@@ -120,6 +136,7 @@ def check(page):
     click("Close")
     page.locator(".sd-sidebar").get_by_text("Upload links", exact=True).click()
     expect(dialog.get_by_text("Opens: 1 / 2", exact=True)).to_be_visible()
+    expect(dialog.get_by_text("Upload links", exact=True)).to_be_visible()
     button(dialog, "Disable").first.click()
     expect(dialog.get_by_text("Disabled", exact=True)).to_be_visible()
     guest.goto(signed_url)
@@ -154,9 +171,14 @@ def check(page):
     page.evaluate("document.fonts.ready")
     page.locator("tbody tr").filter(has_text="资料").locator(".sd-more").click()
     page.locator(".sd-command-list").get_by_text("详情", exact=True).click()
-    button(page.locator(".sd-details"), "上传链接").click()
-    dialog.get_by_role("tab", name="新建链接").click()
-    dialog.locator(".q-toggle").get_by_text("匿名上传", exact=True).click()
+    details = page.locator(".sd-details")
+    expect(button(details, "创建分享链接")).to_be_visible()
+    button(details, "创建上传链接").click()
+    expect(dialog.get_by_role("tab", name="新建链接")).to_have_attribute(
+        "aria-selected", "true"
+    )
+    expect(dialog.get_by_text("「资料」的上传链接", exact=True)).to_be_visible()
+    expect(dialog.get_by_role("switch", name="匿名上传")).to_be_checked()
     page.set_viewport_size(dict(width=390, height=844))
     screenshot("form-zh")
     click("创建链接")

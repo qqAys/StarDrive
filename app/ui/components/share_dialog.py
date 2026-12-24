@@ -91,7 +91,7 @@ class ShareDialog(Dialog):
                     (
                         _("Upload links ({count})")
                         if self.upload
-                        else _("{count} sharing links")
+                        else _("Share links ({count})")
                     ).format(count=total)
                 ).classes("font-semibold")
                 if pages > 1:
@@ -170,14 +170,7 @@ class ShareDialog(Dialog):
     def render_link(self, link: FileDownloadInfo | UploadLink):
         async def copy():
             if await self.authorize():
-                await copy_to_clipboard(
-                    link.url,
-                    (
-                        self.copied
-                        if self.upload
-                        else _("Share link copied to clipboard.")
-                    ),
-                )
+                await copy_to_clipboard(link.url, self.copied)
 
         async def copy_code():
             if await self.authorize():
@@ -237,7 +230,7 @@ class ShareDialog(Dialog):
                 elif link.anonymous:
                     ui.badge(_("Anonymous share"), color="secondary")
                 ui.label(
-                    (_("Created") if self.upload else _("Shared on"))
+                    _("Created")
                     + " "
                     + datetime_to_human_readable(link.created_at_utc, self.timezone)
                 )
@@ -293,12 +286,12 @@ class ShareDialog(Dialog):
             with ui.row(wrap=False).classes("w-full items-center"):
                 if self.metadata:
                     title = (
-                        _("Collect files in {file}")
+                        _("Upload links for “{file}”")
                         if self.upload
-                        else _("Share {file}")
+                        else _("Share links for “{file}”")
                     ).format(file=self.metadata.name)
                 else:
-                    title = _("Upload links") if self.upload else _("Share history")
+                    title = self.links_label
                 ui.label(title).classes("text-lg font-bold break-all flex-1")
                 reload = ui.button(icon="refresh", on_click=self.refresh).props(
                     "flat dense round"
@@ -338,11 +331,7 @@ class ShareDialog(Dialog):
                     ui.button(icon="search", on_click=search).props(
                         "flat dense round"
                     ).tooltip(_("Search"))
-                if self.upload:
-                    ui.label(
-                        _("To create a link, choose Upload link from a folder’s menu.")
-                    ).classes("sd-count")
-                else:
+                if not self.upload:
                     ui.button(
                         _("Clear invalid links"),
                         icon="cleaning_services",
@@ -351,7 +340,7 @@ class ShareDialog(Dialog):
             self.results = ui.column().classes("w-full gap-3")
             await self.refresh()
             if self.metadata:
-                self.tabs.value = "links" if self.total else "create"
+                self.tabs.value = "create"
                 self.results.bind_visibility_from(
                     self.tabs, "value", lambda value: value == "links"
                 )
@@ -366,11 +355,11 @@ class ShareDialog(Dialog):
         expiry = (
             ui.toggle(
                 {
+                    "never": _("Never expires"),
                     "days": _("Days"),
                     "date": _("Date and time"),
-                    "never": _("Never expires"),
                 },
-                value="days",
+                value="never",
             )
             .props("spread unelevated")
             .classes("w-full")
@@ -428,18 +417,9 @@ class ShareDialog(Dialog):
         with ui.row().classes("w-full gap-2 items-center justify-between"):
             access = ui.switch(_("Require access code"))
             anonymous = ui.switch(
-                _("Anonymous upload") if self.upload else _("Anonymous share")
+                _("Anonymous upload") if self.upload else _("Anonymous share"),
+                value=self.upload,
             )
-        if self.upload:
-            ui.label(
-                _(
-                    "Anonymous upload lets anyone with the link upload without signing in. Existing files cannot be replaced."
-                )
-            ).classes("sd-count")
-        else:
-            ui.label(_("Visitors will not see your email address.")).classes(
-                "sd-count"
-            ).bind_visibility_from(anonymous, "value")
 
         async def copy_code():
             if await self.authorize():
