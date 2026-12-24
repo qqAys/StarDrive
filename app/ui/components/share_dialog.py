@@ -286,9 +286,9 @@ class ShareDialog(Dialog):
             with ui.row(wrap=False).classes("w-full items-center"):
                 if self.metadata:
                     title = (
-                        _("Collect files in {file}")
+                        _("Upload links for “{file}”")
                         if self.upload
-                        else _("Share {file}")
+                        else _("Share links for “{file}”")
                     ).format(file=self.metadata.name)
                 else:
                     title = self.links_label

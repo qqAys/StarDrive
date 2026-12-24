@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  0.1.0\n"
 "Report-Msgid-Bugs-To: me@qqays.xyz\n"
-"POT-Creation-Date: 2026-12-24 14:09+0800\n"
+"POT-Creation-Date: 2026-12-24 14:10+0800\n"
 "PO-Revision-Date: 2025-12-09 14:17+0800\n"
 "Last-Translator: Jinx <me@qqays.xyz>\n"
 "Language: en_US\n"
@@ -1360,7 +1360,7 @@ msgstr "Sign-in required"
 msgid "Anonymous share"
 msgstr "Anonymous share"
 
-#: app/ui/components/share_dialog.py:238 app/ui/components/share_dialog.py:360
+#: app/ui/components/share_dialog.py:238 app/ui/components/share_dialog.py:358
 #: app/ui/pages/collect.py:105 app/ui/pages/share.py:220
 #: app/ui/pages/share_access.py:76
 msgid "Never expires"
@@ -1399,13 +1399,13 @@ msgstr "Enable"
 
 #: app/ui/components/share_dialog.py:289
 #, python-brace-format
-msgid "Collect files in {file}"
-msgstr "Collect files in {file}"
+msgid "Upload links for “{file}”"
+msgstr "Upload links for “{file}”"
 
 #: app/ui/components/share_dialog.py:291
 #, python-brace-format
-msgid "Share {file}"
-msgstr ""
+msgid "Share links for “{file}”"
+msgstr "Share links for “{file}”"
 
 #: app/ui/components/share_dialog.py:310
 msgid "New link"
@@ -1419,11 +1419,11 @@ msgstr "Search by path"
 msgid "Validity"
 msgstr "Validity"
 
-#: app/ui/components/share_dialog.py:358
+#: app/ui/components/share_dialog.py:359
 msgid "Days"
 msgstr "Days"
 
-#: app/ui/components/share_dialog.py:359
+#: app/ui/components/share_dialog.py:360
 msgid "Date and time"
 msgstr "Date and time"
 
@@ -3455,3 +3455,9 @@ msgstr ""
 
 #~ msgid "To create a link, choose Upload link from a folder’s menu."
 #~ msgstr "To create a link, choose Upload link from a folder’s menu."
+
+#~ msgid "Collect files in {file}"
+#~ msgstr "Collect files in {file}"
+
+#~ msgid "Share {file}"
+#~ msgstr ""

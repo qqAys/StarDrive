@@ -59,6 +59,7 @@ def check(page):
     page.locator(".sd-command-list").get_by_text(
         "Create upload link", exact=True
     ).click()
+    expect(dialog.get_by_text("Upload links for “资料”", exact=True)).to_be_visible()
     check_link_defaults(dialog)
     click("One time")
     anonymous = dialog.get_by_role("switch", name="Anonymous upload")
@@ -173,6 +174,7 @@ def check(page):
     expect(dialog.get_by_role("tab", name="新建链接")).to_have_attribute(
         "aria-selected", "true"
     )
+    expect(dialog.get_by_text("「资料」的上传链接", exact=True)).to_be_visible()
     expect(dialog.get_by_role("switch", name="匿名上传")).to_be_checked()
     page.set_viewport_size(dict(width=390, height=844))
     screenshot("form-zh")

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 14:09+0800\n"
+"POT-Creation-Date: 2026-12-24 14:10+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1349,7 +1349,7 @@ msgstr ""
 msgid "Anonymous share"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:238 app/ui/components/share_dialog.py:360
+#: app/ui/components/share_dialog.py:238 app/ui/components/share_dialog.py:358
 #: app/ui/pages/collect.py:105 app/ui/pages/share.py:220
 #: app/ui/pages/share_access.py:76
 msgid "Never expires"
@@ -1388,12 +1388,12 @@ msgstr ""
 
 #: app/ui/components/share_dialog.py:289
 #, python-brace-format
-msgid "Collect files in {file}"
+msgid "Upload links for “{file}”"
 msgstr ""
 
 #: app/ui/components/share_dialog.py:291
 #, python-brace-format
-msgid "Share {file}"
+msgid "Share links for “{file}”"
 msgstr ""
 
 #: app/ui/components/share_dialog.py:310
@@ -1408,11 +1408,11 @@ msgstr ""
 msgid "Validity"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:358
+#: app/ui/components/share_dialog.py:359
 msgid "Days"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:359
+#: app/ui/components/share_dialog.py:360
 msgid "Date and time"
 msgstr ""
 
