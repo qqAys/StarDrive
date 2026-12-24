@@ -417,7 +417,8 @@ class ShareDialog(Dialog):
         with ui.row().classes("w-full gap-2 items-center justify-between"):
             access = ui.switch(_("Require access code"))
             anonymous = ui.switch(
-                _("Anonymous upload") if self.upload else _("Anonymous share")
+                _("Anonymous upload") if self.upload else _("Anonymous share"),
+                value=self.upload,
             )
         if self.upload:
             ui.label(

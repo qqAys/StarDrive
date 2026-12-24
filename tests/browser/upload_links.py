@@ -60,7 +60,8 @@ def check(page):
     ).click()
     click("One time")
     click("Never expires")
-    dialog.get_by_text("Anonymous upload", exact=True).click()
+    anonymous = dialog.get_by_role("switch", name="Anonymous upload")
+    expect(anonymous).to_be_checked()
     dialog.get_by_text("Require access code", exact=True).click()
     code = dialog.get_by_label("Access code", exact=True)
     expect(code).not_to_have_value("")
@@ -111,6 +112,9 @@ def check(page):
     expect(dialog.get_by_role("tab", name="New link")).to_have_attribute(
         "aria-selected", "true"
     )
+    expect(anonymous).to_be_checked()
+    anonymous.click()
+    expect(anonymous).not_to_be_checked()
     click("Custom")
     click("Date and time")
     click("Create link")
@@ -167,7 +171,7 @@ def check(page):
     expect(dialog.get_by_role("tab", name="新建链接")).to_have_attribute(
         "aria-selected", "true"
     )
-    dialog.locator(".q-toggle").get_by_text("匿名上传", exact=True).click()
+    expect(dialog.get_by_role("switch", name="匿名上传")).to_be_checked()
     page.set_viewport_size(dict(width=390, height=844))
     screenshot("form-zh")
     click("创建链接")
