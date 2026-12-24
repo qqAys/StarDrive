@@ -61,7 +61,12 @@ def check(page):
     ).to_be_visible()
     check_link_defaults(dialog)
     click("One time")
-    dialog.get_by_text("Anonymous share", exact=True).click()
+    anonymous = dialog.get_by_role("switch", name="Anonymous share")
+    expect(anonymous).not_to_be_checked()
+    anonymous.click()
+    expect(
+        dialog.get_by_text("Visitors will not see your email address.")
+    ).to_have_count(0)
     dialog.get_by_text("Require access code", exact=True).click()
     field = dialog.get_by_label("Access code", exact=True)
     expect(field).to_be_visible()

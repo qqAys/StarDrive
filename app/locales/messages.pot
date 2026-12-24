@@ -1303,7 +1303,7 @@ msgstr ""
 msgid "Share link deleted"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:177 app/ui/components/share_dialog.py:436
+#: app/ui/components/share_dialog.py:177 app/ui/components/share_dialog.py:426
 msgid "Access code copied."
 msgstr ""
 
@@ -1361,7 +1361,7 @@ msgstr ""
 msgid "Expires at {time}"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:252 app/ui/components/share_dialog.py:439
+#: app/ui/components/share_dialog.py:252 app/ui/components/share_dialog.py:429
 #: app/ui/pages/share_access.py:86
 msgid "Access code"
 msgstr ""
@@ -1374,7 +1374,7 @@ msgstr ""
 msgid "Public Access"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:264 app/ui/components/share_dialog.py:456
+#: app/ui/components/share_dialog.py:264 app/ui/components/share_dialog.py:446
 msgid "Copy"
 msgstr ""
 
@@ -1465,53 +1465,43 @@ msgstr ""
 msgid "Require access code"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:426
-msgid ""
-"Anonymous upload lets anyone with the link upload without signing in. "
-"Existing files cannot be replaced."
-msgstr ""
-
-#: app/ui/components/share_dialog.py:430
-msgid "Visitors will not see your email address."
-msgstr ""
-
-#: app/ui/components/share_dialog.py:453
+#: app/ui/components/share_dialog.py:443
 msgid "Regenerate"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:483
+#: app/ui/components/share_dialog.py:473
 msgid "Enter a positive whole number."
 msgstr ""
 
-#: app/ui/components/share_dialog.py:490
+#: app/ui/components/share_dialog.py:480
 msgid ""
 "Maximum number of upload links reached. Delete some before creating a new"
 " one."
 msgstr ""
 
-#: app/ui/components/share_dialog.py:494
+#: app/ui/components/share_dialog.py:484
 msgid ""
 "Maximum number of share links reached. Delete some before creating a new "
 "one."
 msgstr ""
 
-#: app/ui/components/share_dialog.py:506
+#: app/ui/components/share_dialog.py:496
 msgid "Enter a whole number from 1 to 365."
 msgstr ""
 
-#: app/ui/components/share_dialog.py:519
+#: app/ui/components/share_dialog.py:509
 msgid "Please select a valid expire time"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:522
+#: app/ui/components/share_dialog.py:512
 msgid "Expire date cannot be before now"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:536
+#: app/ui/components/share_dialog.py:526
 msgid "Set the Service URL in the console before creating upload links."
 msgstr ""
 
-#: app/ui/components/share_dialog.py:577
+#: app/ui/components/share_dialog.py:567
 msgid "Create link"
 msgstr ""
 

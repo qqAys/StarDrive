@@ -64,6 +64,9 @@ def check(page):
     click("One time")
     anonymous = dialog.get_by_role("switch", name="Anonymous upload")
     expect(anonymous).to_be_checked()
+    expect(
+        dialog.get_by_text("Anonymous upload lets anyone", exact=False)
+    ).to_have_count(0)
     dialog.get_by_text("Require access code", exact=True).click()
     code = dialog.get_by_label("Access code", exact=True)
     expect(code).not_to_have_value("")

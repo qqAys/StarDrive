@@ -1308,7 +1308,7 @@ msgstr "上传链接已删除"
 msgid "Share link deleted"
 msgstr "分享链接已删除"
 
-#: app/ui/components/share_dialog.py:177 app/ui/components/share_dialog.py:436
+#: app/ui/components/share_dialog.py:177 app/ui/components/share_dialog.py:426
 msgid "Access code copied."
 msgstr "访问码已复制。"
 
@@ -1366,7 +1366,7 @@ msgstr "永不过期"
 msgid "Expires at {time}"
 msgstr "有效期至 {time}"
 
-#: app/ui/components/share_dialog.py:252 app/ui/components/share_dialog.py:439
+#: app/ui/components/share_dialog.py:252 app/ui/components/share_dialog.py:429
 #: app/ui/pages/share_access.py:86
 msgid "Access code"
 msgstr "访问码"
@@ -1379,7 +1379,7 @@ msgstr "复制访问码"
 msgid "Public Access"
 msgstr "公共访问"
 
-#: app/ui/components/share_dialog.py:264 app/ui/components/share_dialog.py:456
+#: app/ui/components/share_dialog.py:264 app/ui/components/share_dialog.py:446
 msgid "Copy"
 msgstr "复制"
 
@@ -1470,53 +1470,43 @@ msgstr "每次打开或刷新分享页计一次，页内浏览和下载不重复
 msgid "Require access code"
 msgstr "设置访问码"
 
-#: app/ui/components/share_dialog.py:426
-msgid ""
-"Anonymous upload lets anyone with the link upload without signing in. "
-"Existing files cannot be replaced."
-msgstr "开启匿名上传后，持有链接的人无需登录即可上传。已有文件不会被覆盖。"
-
-#: app/ui/components/share_dialog.py:430
-msgid "Visitors will not see your email address."
-msgstr "访客看不到你的邮箱。"
-
-#: app/ui/components/share_dialog.py:453
+#: app/ui/components/share_dialog.py:443
 msgid "Regenerate"
 msgstr "重新生成"
 
-#: app/ui/components/share_dialog.py:483
+#: app/ui/components/share_dialog.py:473
 msgid "Enter a positive whole number."
 msgstr "请输入正整数。"
 
-#: app/ui/components/share_dialog.py:490
+#: app/ui/components/share_dialog.py:480
 msgid ""
 "Maximum number of upload links reached. Delete some before creating a new"
 " one."
 msgstr "上传链接已达上限，请删除部分链接后再创建。"
 
-#: app/ui/components/share_dialog.py:494
+#: app/ui/components/share_dialog.py:484
 msgid ""
 "Maximum number of share links reached. Delete some before creating a new "
 "one."
 msgstr "已达到分享链接的最大数量。请删除一些链接后再创建新的链接。"
 
-#: app/ui/components/share_dialog.py:506
+#: app/ui/components/share_dialog.py:496
 msgid "Enter a whole number from 1 to 365."
 msgstr "请输入 1 到 365 之间的整数。"
 
-#: app/ui/components/share_dialog.py:519
+#: app/ui/components/share_dialog.py:509
 msgid "Please select a valid expire time"
 msgstr "请选择有效的过期时间"
 
-#: app/ui/components/share_dialog.py:522
+#: app/ui/components/share_dialog.py:512
 msgid "Expire date cannot be before now"
 msgstr "过期日期不能早于当前时间"
 
-#: app/ui/components/share_dialog.py:536
+#: app/ui/components/share_dialog.py:526
 msgid "Set the Service URL in the console before creating upload links."
 msgstr "请先在控制台配置服务地址，再创建上传链接。"
 
-#: app/ui/components/share_dialog.py:577
+#: app/ui/components/share_dialog.py:567
 msgid "Create link"
 msgstr "创建链接"
 
@@ -3089,3 +3079,12 @@ msgstr "已启用多选模式"
 
 #~ msgid "Share {file}"
 #~ msgstr "分享 {file}"
+
+#~ msgid ""
+#~ "Anonymous upload lets anyone with the"
+#~ " link upload without signing in. "
+#~ "Existing files cannot be replaced."
+#~ msgstr "开启匿名上传后，持有链接的人无需登录即可上传。已有文件不会被覆盖。"
+
+#~ msgid "Visitors will not see your email address."
+#~ msgstr "访客看不到你的邮箱。"

@@ -420,16 +420,6 @@ class ShareDialog(Dialog):
                 _("Anonymous upload") if self.upload else _("Anonymous share"),
                 value=self.upload,
             )
-        if self.upload:
-            ui.label(
-                _(
-                    "Anonymous upload lets anyone with the link upload without signing in. Existing files cannot be replaced."
-                )
-            ).classes("sd-count")
-        else:
-            ui.label(_("Visitors will not see your email address.")).classes(
-                "sd-count"
-            ).bind_visibility_from(anonymous, "value")
 
         async def copy_code():
             if await self.authorize():
