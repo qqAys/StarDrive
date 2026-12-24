@@ -120,6 +120,7 @@ def check(page):
     click("Close")
     page.locator(".sd-sidebar").get_by_text("Upload links", exact=True).click()
     expect(dialog.get_by_text("Opens: 1 / 2", exact=True)).to_be_visible()
+    expect(dialog.get_by_text("Upload links", exact=True)).to_be_visible()
     button(dialog, "Disable").first.click()
     expect(dialog.get_by_text("Disabled", exact=True)).to_be_visible()
     guest.goto(signed_url)

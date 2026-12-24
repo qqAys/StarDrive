@@ -76,9 +76,7 @@ def check(page):
         expect(page.get_by_text("Access code copied.", exact=True)).to_be_visible()
         assert page.evaluate("navigator.clipboard.readText()") == code
         click("Copy")
-        expect(
-            page.get_by_text("Share link copied to clipboard.", exact=True)
-        ).to_be_visible()
+        expect(page.get_by_text("Share link copied.", exact=True)).to_be_visible()
         assert page.evaluate("navigator.clipboard.readText()") == url
     guest = page.context.browser.new_page(viewport=dict(width=320, height=650))
     guest.set_default_timeout(6000)
@@ -108,8 +106,9 @@ def check(page):
     expect(dialog.get_by_text("Limit reached", exact=True)).to_be_visible()
     click("Close")
     page.locator(".sd-nav-toggle").click()
-    page.locator(".sd-sidebar").get_by_text("Share history", exact=True).click()
+    page.locator(".sd-sidebar").get_by_text("Share links", exact=True).click()
     expect(dialog.get_by_text("Opens: 1 / 1", exact=True)).to_be_visible()
+    expect(dialog.get_by_text("Share links", exact=True)).to_be_visible()
     fit(320, "history")
     click("Clear invalid links")
     page.get_by_role("button", name="Cancel", exact=True).click()
@@ -189,7 +188,7 @@ def check(page):
     page.get_by_role("button", name="Save language", exact=True).click()
     page.get_by_role("button", name="保存语言", exact=True).wait_for()
     page.goto(base_url + "/home/")
-    page.locator(".sd-sidebar").get_by_text("分享历史", exact=True).click()
+    page.locator(".sd-sidebar").get_by_text("分享链接", exact=True).click()
     expect(dialog.get_by_text("次数已用完", exact=True).first).to_be_visible()
     fit(1440, "history-zh")
     dialog.get_by_role("button", name="关闭", exact=True).click()

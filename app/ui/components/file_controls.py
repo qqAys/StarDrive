@@ -19,7 +19,7 @@ class FileControls(ui.element, component="file_controls.js"):
             labels={
                 "files": _("My files"),
                 "search": _("Search all files"),
-                "history": _("Share history"),
+                "shares": _("Share links"),
                 "uploads": _("Upload links"),
                 "collect": _("Upload link"),
                 "expand": _("Expand folder"),

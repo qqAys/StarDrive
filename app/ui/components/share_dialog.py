@@ -91,7 +91,7 @@ class ShareDialog(Dialog):
                     (
                         _("Upload links ({count})")
                         if self.upload
-                        else _("{count} sharing links")
+                        else _("Share links ({count})")
                     ).format(count=total)
                 ).classes("font-semibold")
                 if pages > 1:
@@ -170,14 +170,7 @@ class ShareDialog(Dialog):
     def render_link(self, link: FileDownloadInfo | UploadLink):
         async def copy():
             if await self.authorize():
-                await copy_to_clipboard(
-                    link.url,
-                    (
-                        self.copied
-                        if self.upload
-                        else _("Share link copied to clipboard.")
-                    ),
-                )
+                await copy_to_clipboard(link.url, self.copied)
 
         async def copy_code():
             if await self.authorize():
@@ -237,7 +230,7 @@ class ShareDialog(Dialog):
                 elif link.anonymous:
                     ui.badge(_("Anonymous share"), color="secondary")
                 ui.label(
-                    (_("Created") if self.upload else _("Shared on"))
+                    _("Created")
                     + " "
                     + datetime_to_human_readable(link.created_at_utc, self.timezone)
                 )
@@ -298,7 +291,7 @@ class ShareDialog(Dialog):
                         else _("Share {file}")
                     ).format(file=self.metadata.name)
                 else:
-                    title = _("Upload links") if self.upload else _("Share history")
+                    title = self.links_label
                 ui.label(title).classes("text-lg font-bold break-all flex-1")
                 reload = ui.button(icon="refresh", on_click=self.refresh).props(
                     "flat dense round"

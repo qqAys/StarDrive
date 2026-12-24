@@ -79,7 +79,7 @@ def check(p):
     expect(folder.get_by_text("资料", exact=True)).to_be_visible()
     guest.close()
     p.locator(".q-dialog").get_by_role("button", name="Close", exact=True).click()
-    click("Share history")
+    click("Share links")
     expect(p.get_by_label("Share link", exact=True)).to_have_count(1)
     query = p.get_by_label("Search by path", exact=True)
     query.fill("original.txt")
