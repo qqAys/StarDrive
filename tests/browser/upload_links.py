@@ -55,7 +55,9 @@ def check(page):
         assert (folder / names[0]).read_bytes() == b"sample"
 
     page.locator("tbody tr").filter(has_text="资料").locator(".sd-more").click()
-    page.locator(".sd-command-list").get_by_text("Upload link", exact=True).click()
+    page.locator(".sd-command-list").get_by_text(
+        "Create upload link", exact=True
+    ).click()
     click("One time")
     click("Never expires")
     dialog.get_by_text("Anonymous upload", exact=True).click()
@@ -103,8 +105,12 @@ def check(page):
 
     page.set_viewport_size(dict(width=1440, height=900))
     page.locator("tbody tr").filter(has_text="资料").locator(".sd-more").click()
-    page.locator(".sd-command-list").get_by_text("Upload link", exact=True).click()
-    dialog.get_by_role("tab", name="New link").click()
+    page.locator(".sd-command-list").get_by_text(
+        "Create upload link", exact=True
+    ).click()
+    expect(dialog.get_by_role("tab", name="New link")).to_have_attribute(
+        "aria-selected", "true"
+    )
     click("Custom")
     click("Date and time")
     click("Create link")
@@ -155,8 +161,12 @@ def check(page):
     page.evaluate("document.fonts.ready")
     page.locator("tbody tr").filter(has_text="资料").locator(".sd-more").click()
     page.locator(".sd-command-list").get_by_text("详情", exact=True).click()
-    button(page.locator(".sd-details"), "上传链接").click()
-    dialog.get_by_role("tab", name="新建链接").click()
+    details = page.locator(".sd-details")
+    expect(button(details, "创建分享链接")).to_be_visible()
+    button(details, "创建上传链接").click()
+    expect(dialog.get_by_role("tab", name="新建链接")).to_have_attribute(
+        "aria-selected", "true"
+    )
     dialog.locator(".q-toggle").get_by_text("匿名上传", exact=True).click()
     page.set_viewport_size(dict(width=390, height=844))
     screenshot("form-zh")

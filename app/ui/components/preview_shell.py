@@ -37,5 +37,5 @@ def preview_bar(dialog, name, index=0, count=0, *, retry=False, tools=None):
             tools()
         if count:
             control("download", _("Download"), "download")
-            control("share", _("Share"), "share")
+            control("share", _("Create share link"), "share")
         control("close", _("Close"), None)

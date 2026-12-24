@@ -39,7 +39,7 @@ def check(p):
         } == {"original.txt": b"original-admin", "Notes.md": b"# Hello"}
     click("Done")
     print("archive", flush=True)
-    action("original.txt", "Share")
+    action("original.txt", "Create share link")
     click("Create link")
     expect(p.get_by_label("Share link", exact=True)).to_be_visible()
     link = p.get_by_label("Share link", exact=True).input_value()
@@ -63,7 +63,7 @@ def check(p):
     ).to_be_visible()
     expect(guest.get_by_role("button", name="Download", exact=True)).to_have_count(0)
     guest.close()
-    action("资料", "Share")
+    action("资料", "Create share link")
     p.get_by_text("Anonymous share", exact=True).click()
     click("Create link")
     expect(p.get_by_label("Share link", exact=True)).to_be_visible()

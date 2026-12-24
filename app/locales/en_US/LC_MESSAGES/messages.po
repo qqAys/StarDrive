@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  0.1.0\n"
 "Report-Msgid-Bugs-To: me@qqays.xyz\n"
-"POT-Creation-Date: 2026-12-24 14:08+0800\n"
+"POT-Creation-Date: 2026-12-24 14:09+0800\n"
 "PO-Revision-Date: 2025-12-09 14:17+0800\n"
 "Last-Translator: Jinx <me@qqays.xyz>\n"
 "Language: en_US\n"
@@ -638,7 +638,7 @@ msgstr "Failed to load directory."
 msgid "Browsing {path}"
 msgstr ""
 
-#: app/ui/components/dialog.py:307 app/ui/components/dialog.py:686
+#: app/ui/components/dialog.py:307 app/ui/components/dialog.py:689
 msgid "Confirm Download"
 msgstr ""
 
@@ -738,45 +738,44 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: app/ui/components/dialog.py:550 app/ui/components/file_controls.py:39
-#: app/ui/components/preview_shell.py:40 app/ui/pages/share.py:104
-msgid "Share"
-msgstr ""
+#: app/ui/components/dialog.py:552 app/ui/components/file_controls.py:39
+#: app/ui/components/preview_shell.py:40
+msgid "Create share link"
+msgstr "Create share link"
 
-#: app/ui/components/dialog.py:555 app/ui/components/file_controls.py:38
+#: app/ui/components/dialog.py:558 app/ui/components/file_controls.py:24
+msgid "Create upload link"
+msgstr "Create upload link"
+
+#: app/ui/components/dialog.py:563 app/ui/components/file_controls.py:38
 #: app/ui/components/file_view.py:277 app/ui/components/preview_shell.py:39
 #: app/ui/pages/share.py:230
 msgid "Download"
 msgstr ""
 
-#: app/ui/components/dialog.py:562 app/ui/components/file_controls.py:24
-#: app/ui/components/share_dialog.py:58
-msgid "Upload link"
-msgstr "Upload link"
-
-#: app/ui/components/dialog.py:573 app/ui/components/file_controls.py:32
+#: app/ui/components/dialog.py:576 app/ui/components/file_controls.py:32
 msgid "Calculating..."
 msgstr ""
 
-#: app/ui/components/dialog.py:580 app/ui/components/table.py:314
+#: app/ui/components/dialog.py:583 app/ui/components/table.py:314
 msgid "Could not calculate usage."
 msgstr "Could not calculate usage."
 
-#: app/ui/components/dialog.py:587 app/ui/components/share_dialog.py:152
+#: app/ui/components/dialog.py:590 app/ui/components/share_dialog.py:152
 msgid "Confirm Delete"
 msgstr ""
 
-#: app/ui/components/dialog.py:588
+#: app/ui/components/dialog.py:591
 #, python-brace-format
 msgid "Are you sure you want to delete **`{name}`**"
 msgstr ""
 
-#: app/ui/components/dialog.py:601
+#: app/ui/components/dialog.py:604
 msgid "Deleted successfully"
 msgstr ""
 
-#: app/ui/components/dialog.py:606 app/ui/components/dialog.py:629
-#: app/ui/components/dialog.py:657 app/ui/components/table.py:1059
+#: app/ui/components/dialog.py:609 app/ui/components/dialog.py:632
+#: app/ui/components/dialog.py:660 app/ui/components/table.py:1059
 #: app/ui/components/table.py:1097
 msgid ""
 "Operation may be partially complete. Check remaining source items and "
@@ -785,31 +784,31 @@ msgstr ""
 "Operation may be partially complete. Check remaining source items and "
 "destination copies before retrying."
 
-#: app/ui/components/dialog.py:618
+#: app/ui/components/dialog.py:621
 msgid "A file or folder with this name already exists."
 msgstr ""
 
-#: app/ui/components/dialog.py:624
+#: app/ui/components/dialog.py:627
 msgid "Renamed successfully"
 msgstr ""
 
-#: app/ui/components/dialog.py:640
+#: app/ui/components/dialog.py:643
 msgid "Cannot move to the same folder."
 msgstr ""
 
-#: app/ui/components/dialog.py:649
+#: app/ui/components/dialog.py:652
 #, python-brace-format
 msgid "Moved successfully to {path}"
 msgstr ""
 
-#: app/ui/components/dialog.py:682
+#: app/ui/components/dialog.py:685
 #, python-brace-format
 msgid ""
 "You selected a folder. It will be compressed into a **single tar.gz "
 "file**. Download **`{name}.tar.gz`**?"
 msgstr ""
 
-#: app/ui/components/dialog.py:685
+#: app/ui/components/dialog.py:688
 #, python-brace-format
 msgid "Download **`{name}`**?"
 msgstr ""
@@ -1230,6 +1229,10 @@ msgid "Search failed. Retry to continue."
 msgstr "Search failed. Retry to continue."
 
 #: app/ui/components/share_dialog.py:58
+msgid "Upload link"
+msgstr "Upload link"
+
+#: app/ui/components/share_dialog.py:58
 msgid "Share link"
 msgstr ""
 
@@ -1275,7 +1278,7 @@ msgstr ""
 msgid "No invalid links found."
 msgstr ""
 
-#: app/ui/components/share_dialog.py:132 app/ui/components/share_dialog.py:340
+#: app/ui/components/share_dialog.py:132 app/ui/components/share_dialog.py:336
 msgid "Clear invalid links"
 msgstr ""
 
@@ -1311,7 +1314,7 @@ msgstr "Upload link deleted"
 msgid "Share link deleted"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:177 app/ui/components/share_dialog.py:439
+#: app/ui/components/share_dialog.py:177 app/ui/components/share_dialog.py:435
 msgid "Access code copied."
 msgstr ""
 
@@ -1345,7 +1348,7 @@ msgstr "Opens: {count}"
 msgid "Opens: {count} / {limit}"
 msgstr "Opens: {count} / {limit}"
 
-#: app/ui/components/share_dialog.py:224 app/ui/components/share_dialog.py:424
+#: app/ui/components/share_dialog.py:224 app/ui/components/share_dialog.py:420
 msgid "Anonymous upload"
 msgstr "Anonymous upload"
 
@@ -1353,11 +1356,11 @@ msgstr "Anonymous upload"
 msgid "Sign-in required"
 msgstr "Sign-in required"
 
-#: app/ui/components/share_dialog.py:231 app/ui/components/share_dialog.py:424
+#: app/ui/components/share_dialog.py:231 app/ui/components/share_dialog.py:420
 msgid "Anonymous share"
 msgstr "Anonymous share"
 
-#: app/ui/components/share_dialog.py:238 app/ui/components/share_dialog.py:364
+#: app/ui/components/share_dialog.py:238 app/ui/components/share_dialog.py:360
 #: app/ui/pages/collect.py:105 app/ui/pages/share.py:220
 #: app/ui/pages/share_access.py:76
 msgid "Never expires"
@@ -1369,7 +1372,7 @@ msgstr "Never expires"
 msgid "Expires at {time}"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:252 app/ui/components/share_dialog.py:442
+#: app/ui/components/share_dialog.py:252 app/ui/components/share_dialog.py:438
 #: app/ui/pages/share_access.py:86
 msgid "Access code"
 msgstr ""
@@ -1382,7 +1385,7 @@ msgstr ""
 msgid "Public Access"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:264 app/ui/components/share_dialog.py:459
+#: app/ui/components/share_dialog.py:264 app/ui/components/share_dialog.py:455
 msgid "Copy"
 msgstr ""
 
@@ -1412,76 +1415,72 @@ msgstr "New link"
 msgid "Search by path"
 msgstr "Search by path"
 
-#: app/ui/components/share_dialog.py:336
-msgid "To create a link, choose Upload link from a folder’s menu."
-msgstr "To create a link, choose Upload link from a folder’s menu."
-
-#: app/ui/components/share_dialog.py:358
+#: app/ui/components/share_dialog.py:354
 msgid "Validity"
 msgstr "Validity"
 
-#: app/ui/components/share_dialog.py:362
+#: app/ui/components/share_dialog.py:358
 msgid "Days"
 msgstr "Days"
 
-#: app/ui/components/share_dialog.py:363
+#: app/ui/components/share_dialog.py:359
 msgid "Date and time"
 msgstr "Date and time"
 
-#: app/ui/components/share_dialog.py:372
+#: app/ui/components/share_dialog.py:368
 msgid "Expire days"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:379
+#: app/ui/components/share_dialog.py:375
 msgid "Expire date"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:384
+#: app/ui/components/share_dialog.py:380
 msgid "Expire time"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:390
+#: app/ui/components/share_dialog.py:386
 msgid "Open limit"
 msgstr "Open limit"
 
-#: app/ui/components/share_dialog.py:394 app/ui/components/table.py:226
+#: app/ui/components/share_dialog.py:390 app/ui/components/table.py:226
 #: app/ui/pages/admin/rows.py:64
 msgid "Unlimited"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:395
+#: app/ui/components/share_dialog.py:391
 msgid "One time"
 msgstr "One time"
 
-#: app/ui/components/share_dialog.py:396 app/ui/pages/admin/appearance.py:24
+#: app/ui/components/share_dialog.py:392 app/ui/pages/admin/appearance.py:24
 msgid "Custom"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:404
+#: app/ui/components/share_dialog.py:400
 msgid "Maximum opens"
 msgstr "Maximum opens"
 
+#: app/ui/components/share_dialog.py:407
+msgid ""
+"Opening or refreshing the page counts once. Uploading files does not "
+"count."
+msgstr ""
+"Opening or refreshing the page counts once. Uploading files does not "
+"count."
+
 #: app/ui/components/share_dialog.py:411
 msgid ""
-"Opening or refreshing the page counts once. Uploading files does not "
-"count."
-msgstr ""
-"Opening or refreshing the page counts once. Uploading files does not "
-"count."
-
-#: app/ui/components/share_dialog.py:415
-msgid ""
 "Opening or refreshing the page counts once. Browsing and downloading do "
 "not count."
 msgstr ""
 "Opening or refreshing the page counts once. Browsing and downloading do "
 "not count."
 
-#: app/ui/components/share_dialog.py:422
+#: app/ui/components/share_dialog.py:418
 msgid "Require access code"
 msgstr "Require access code"
 
-#: app/ui/components/share_dialog.py:429
+#: app/ui/components/share_dialog.py:425
 msgid ""
 "Anonymous upload lets anyone with the link upload without signing in. "
 "Existing files cannot be replaced."
@@ -1489,19 +1488,19 @@ msgstr ""
 "Anonymous upload lets anyone with the link upload without signing in. "
 "Existing files cannot be replaced."
 
-#: app/ui/components/share_dialog.py:433
+#: app/ui/components/share_dialog.py:429
 msgid "Visitors will not see your email address."
 msgstr "Visitors will not see your email address."
 
-#: app/ui/components/share_dialog.py:456
+#: app/ui/components/share_dialog.py:452
 msgid "Regenerate"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:486
+#: app/ui/components/share_dialog.py:482
 msgid "Enter a positive whole number."
 msgstr "Enter a positive whole number."
 
-#: app/ui/components/share_dialog.py:493
+#: app/ui/components/share_dialog.py:489
 msgid ""
 "Maximum number of upload links reached. Delete some before creating a new"
 " one."
@@ -1509,29 +1508,29 @@ msgstr ""
 "Maximum number of upload links reached. Delete some before creating a new"
 " one."
 
-#: app/ui/components/share_dialog.py:497
+#: app/ui/components/share_dialog.py:493
 msgid ""
 "Maximum number of share links reached. Delete some before creating a new "
 "one."
 msgstr ""
 
-#: app/ui/components/share_dialog.py:509
+#: app/ui/components/share_dialog.py:505
 msgid "Enter a whole number from 1 to 365."
 msgstr "Enter a whole number from 1 to 365."
 
-#: app/ui/components/share_dialog.py:522
+#: app/ui/components/share_dialog.py:518
 msgid "Please select a valid expire time"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:525
+#: app/ui/components/share_dialog.py:521
 msgid "Expire date cannot be before now"
 msgstr ""
 
-#: app/ui/components/share_dialog.py:539
+#: app/ui/components/share_dialog.py:535
 msgid "Set the Service URL in the console before creating upload links."
 msgstr "Set the Service URL in the console before creating upload links."
 
-#: app/ui/components/share_dialog.py:580
+#: app/ui/components/share_dialog.py:576
 msgid "Create link"
 msgstr "Create link"
 
@@ -2251,6 +2250,10 @@ msgstr ""
 
 #: app/ui/pages/share.py:81
 msgid "Unknown"
+msgstr ""
+
+#: app/ui/pages/share.py:104
+msgid "Share"
 msgstr ""
 
 #: app/ui/pages/share.py:141
@@ -3449,3 +3452,6 @@ msgstr ""
 
 #~ msgid "Share link copied to clipboard."
 #~ msgstr ""
+
+#~ msgid "To create a link, choose Upload link from a folder’s menu."
+#~ msgstr "To create a link, choose Upload link from a folder’s menu."

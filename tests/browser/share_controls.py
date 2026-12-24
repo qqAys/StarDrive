@@ -28,7 +28,7 @@ def check(page):
 
     def share(name):
         page.locator("tbody tr").filter(has_text=name).locator(".sd-more").click()
-        page.locator(".sd-command-list").get_by_text("Share", exact=True).click()
+        page.locator(".sd-command-list").get_by_text("Create share link", exact=True).click()
 
     def fit(width, label):
         page.set_viewport_size(dict(width=width, height=680))
@@ -193,7 +193,7 @@ def check(page):
     fit(1440, "history-zh")
     dialog.get_by_role("button", name="关闭", exact=True).click()
     page.locator("tbody tr").filter(has_text="Notes.md").locator(".sd-more").click()
-    page.locator(".sd-command-list").get_by_text("分享", exact=True).click()
+    page.locator(".sd-command-list").get_by_text("创建分享链接", exact=True).click()
     dialog.get_by_text("一次性", exact=True).click()
     dialog.get_by_text("匿名分享", exact=True).click()
     fit(390, "form-zh")

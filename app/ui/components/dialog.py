@@ -545,24 +545,27 @@ class MetadataDialog(Dialog):
                     color="negative",
                     on_click=lambda: self.dialog.submit("delete"),
                 ).props("flat stack")
-            with ui.grid(columns=2).classes("w-full gap-3 sd-file-actions"):
+            with ui.grid().classes(
+                "w-full grid-cols-1 sm:grid-cols-2 gap-3 sd-file-actions"
+            ):
                 ui.button(
-                    _("Share"),
+                    _("Create share link"),
                     icon="share",
                     on_click=lambda: self.dialog.submit("share"),
                 ).props("outline")
-                ui.button(
+                if self.is_dir:
+                    ui.button(
+                        _("Create upload link"),
+                        icon="drive_folder_upload",
+                        on_click=lambda: self.dialog.submit("collect"),
+                    ).props("outline")
+                download = ui.button(
                     _("Download"),
                     icon="download",
                     on_click=lambda: self.dialog.submit("download"),
                 )
-
-            if self.is_dir:
-                ui.button(
-                    _("Upload link"),
-                    icon="drive_folder_upload",
-                    on_click=lambda: self.dialog.submit("collect"),
-                ).props("outline").classes("w-full")
+                if self.is_dir:
+                    download.classes("sm:col-span-2")
 
         return await self.dialog
 

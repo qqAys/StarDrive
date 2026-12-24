@@ -331,11 +331,7 @@ class ShareDialog(Dialog):
                     ui.button(icon="search", on_click=search).props(
                         "flat dense round"
                     ).tooltip(_("Search"))
-                if self.upload:
-                    ui.label(
-                        _("To create a link, choose Upload link from a folder’s menu.")
-                    ).classes("sd-count")
-                else:
+                if not self.upload:
                     ui.button(
                         _("Clear invalid links"),
                         icon="cleaning_services",
@@ -344,7 +340,7 @@ class ShareDialog(Dialog):
             self.results = ui.column().classes("w-full gap-3")
             await self.refresh()
             if self.metadata:
-                self.tabs.value = "links" if self.total else "create"
+                self.tabs.value = "create"
                 self.results.bind_visibility_from(
                     self.tabs, "value", lambda value: value == "links"
                 )
