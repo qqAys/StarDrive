@@ -35,6 +35,7 @@ from app.ui.components.dialog import (
     InputDialog,
     MetadataDialog,
     MoveDialog,
+    validate_move_target,
 )
 from app.ui.components.directory_cursor import DirectoryCursor, open_directory
 from app.ui.components.directory_page import directory_page
@@ -1038,6 +1039,10 @@ class FileBrowserTable:
                         "Cannot move items to the same folder. Please select a different destination."
                     )
                 )
+                return
+
+            directories = (item["path"] for item in items if item["type"] == "dir")
+            if not validate_move_target(confirm, directories):
                 return
 
             result = []
