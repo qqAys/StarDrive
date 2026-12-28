@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -326,6 +327,17 @@ class FileBrowserDialog(Dialog):
         return await Dialog.open(self)
 
 
+def validate_move_target(target: Path, directories: Iterable[str]) -> bool:
+    if any(target.is_relative_to(directory) for directory in directories):
+        notify.error(
+            _(
+                "Cannot move a folder into itself or one of its subfolders. Choose another location."
+            )
+        )
+        return False
+    return True
+
+
 class MoveDialog(Dialog):
     """Move dialog that returns the selected target folder path."""
 
@@ -641,6 +653,10 @@ class MetadataDialog(Dialog):
         if target_path and await self.authorize():
             if target_path == self.current_path:
                 notify.error(_("Cannot move to the same folder."))
+                return
+            if self.metadata.is_dir and not validate_move_target(
+                target_path, [self.metadata.path]
+            ):
                 return
             try:
                 await finish_io(

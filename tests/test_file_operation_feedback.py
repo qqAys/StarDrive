@@ -281,6 +281,54 @@ def test_batch_move_rejects_invalid_destination(oss_browser, monkeypatch, destin
     assert client.objects == before
 
 
+@pytest.mark.parametrize("batch", [False, True])
+@pytest.mark.parametrize("destination", ["source", "source/sub", "source/sub/deep"])
+def test_move_rejects_directory_tree_before_any_write(
+    oss_browser, monkeypatch, batch, destination
+):
+    client, manager, browser, notifications = oss_browser
+    client.objects["users/synthetic/source/sub/deep/item.txt"] = b"nested"
+    before = client.objects.copy()
+    move = Mock(wraps=manager.move_file)
+    monkeypatch.setattr(manager, "move_file", move)
+    if batch:
+        select_rows(browser, "first.txt", "source")
+        confirm_with(monkeypatch, table, "MoveDialog", Path(destination))
+        asyncio.run(browser.handle_move_button_click())
+    else:
+        confirm_with(monkeypatch, dialog, "MoveDialog", Path(destination))
+        target = SimpleNamespace(
+            authorize=AsyncMock(return_value=True),
+            metadata=manager.get_file_metadata("source"),
+            current_path=browser.current_path,
+            file_manager=manager,
+            refresh_browser=browser.refresh,
+        )
+        asyncio.run(dialog.MetadataDialog.on_move_button_click(target))
+
+    assert client.objects == before
+    move.assert_not_called()
+    notifications.error.assert_called_once_with(
+        "Cannot move a folder into itself or one of its subfolders. Choose another location."
+    )
+    notifications.warning.assert_not_called()
+    notifications.success.assert_not_called()
+    browser.refresh_func.refresh.assert_not_awaited()
+
+
+def test_batch_move_allows_sibling_with_shared_prefix(oss_browser, monkeypatch):
+    client, manager, browser, notifications = oss_browser
+    client.objects["users/synthetic/source-backup/"] = b""
+    confirm_with(monkeypatch, table, "MoveDialog", Path("source-backup"))
+    select_rows(browser, "source")
+
+    asyncio.run(browser.handle_move_button_click())
+
+    notifications.success.assert_called_once_with("Moved 1 items")
+    assert manager.download_file("source-backup/source/sub/data.txt") == b"data"
+    assert not manager.exists("source")
+
+
 @pytest.mark.parametrize("action", ["move", "rename"])
 def test_metadata_move_and_rename_report_partial_completion(
     oss_browser, monkeypatch, action

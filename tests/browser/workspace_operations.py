@@ -97,6 +97,21 @@ def check(p):
     expect(p.locator(".q-dialog")).to_have_count(2)
     confirm()
     expect(row("Review.md")).to_be_visible()
+    action("资料", "Move")
+    for path in ("资料", "资料/资料", "资料/资料/Archive"):
+        p.locator(".q-dialog tbody").get_by_text(Path(path).name, exact=True).click()
+        expect(p.locator(".q-dialog")).to_contain_text(f"to {path}")
+    confirm()
+    expect(
+        p.get_by_text(
+            "Cannot move a folder into itself or one of its subfolders. Choose another location.",
+            exact=True,
+        )
+    ).to_be_visible()
+    expect(
+        p.get_by_text("Operation may be partially complete.", exact=False)
+    ).to_have_count(0)
+    expect(row("资料")).to_be_visible()
     action("Review.md", "Move")
     p.locator(".q-dialog tbody").get_by_text("Archive", exact=True).click()
     expect(p.locator(".q-dialog")).to_contain_text("to Archive")
