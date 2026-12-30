@@ -1,11 +1,12 @@
 import mimetypes
+import re
 import shutil
 import subprocess
 import tempfile
 from datetime import timedelta
 from pathlib import Path
 
-from fastapi import HTTPException, Request
+from fastapi import Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from starlette.background import BackgroundTask
 
@@ -13,6 +14,8 @@ from app.api import router
 from app.core.paths import PREVIEW_CACHE_DIR, STORAGE_DIR
 from app.security.tokens import create_token, decode_token
 from app.services.file_service import create_user_storage_manager
+from app.services.share_preview import SharePreview, lookup_preview
+from app.storage.base import StorageError
 
 preview_file_url_prefix = "preview-file"
 
@@ -109,6 +112,67 @@ def create_storage_preview_url(
     return f"/api/{preview_file_url_prefix}/{token}"
 
 
+def _stream_preview(request, manager, path, size, *, headers=None):
+    headers = {**(headers or {}), "Accept-Ranges": "bytes", "Content-Length": str(size)}
+    start, length, status = 0, size, 200
+    value = request.headers.get("range", "")
+    if value.startswith("bytes="):
+        match = re.fullmatch(r"bytes=([0-9]{0,20})-([0-9]{0,20})", value)
+        if not match or not any(match.groups()):
+            raise HTTPException(416, headers={"Content-Range": f"bytes */{size}"})
+        first, last = match.groups()
+        start = int(first) if first else max(0, size - int(last))
+        end = min(int(last), size - 1) if first and last else size - 1
+        if end < start:
+            raise HTTPException(416, headers={"Content-Range": f"bytes */{size}"})
+        length, status = end - start + 1, 206
+        headers.update(
+            {
+                "Content-Range": f"bytes {start}-{end}/{size}",
+                "Content-Length": str(length),
+            }
+        )
+    return StreamingResponse(
+        manager.download_file_with_stream(path, start, length),
+        status_code=status,
+        media_type=mimetypes.guess_type(path)[0] or "application/octet-stream",
+        headers=headers,
+    )
+
+
+async def _shared_target(key: str, request: Request):
+    target = lookup_preview(key, request.session.get("id"))
+    if not target:
+        raise HTTPException(403, detail="Preview unavailable.")
+    with target.reading():
+        yield target
+
+
+@router.get("/" + preview_file_url_prefix + "/share/{key}")
+async def shared_preview_file(
+    request: Request, target: SharePreview = Depends(_shared_target)
+):
+    try:
+        size = await target.check_file()
+    except (OSError, StorageError, RuntimeError, ValueError):
+        raise HTTPException(403, detail="Preview unavailable.") from None
+    if not await target.authorized():
+        raise HTTPException(403, detail="Preview unavailable.")
+    headers = {
+        "Cache-Control": "private, no-store",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+        "Cross-Origin-Resource-Policy": "same-origin",
+    }
+    if target.pdf:
+        return FileResponse(target.pdf, media_type="application/pdf", headers=headers)
+    if Path(target.path).suffix.lower() == ".svg":
+        headers["Content-Security-Policy"] = (
+            "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"
+        )
+    return _stream_preview(request, target.manager, target.path, size, headers=headers)
+
+
 @router.get("/" + preview_file_url_prefix + "/{jwt_token}")
 def preview_file(jwt_token: str, request: Request):
     # FastAPI runs sync handlers in the thread pool. Metadata, streaming a remote
@@ -164,38 +228,7 @@ def preview_file(jwt_token: str, request: Request):
                 media_type="application/pdf",
                 background=BackgroundTask(shutil.rmtree, temp_dir, ignore_errors=True),
             )
-        start, length, status = 0, metadata.size, 200
-        headers = {"Accept-Ranges": "bytes", "Content-Length": str(metadata.size)}
-        range_header = request.headers.get("range")
-        if range_header and range_header.startswith("bytes="):
-            try:
-                start_text, end_text = range_header[6:].split("-", 1)
-                start = (
-                    int(start_text)
-                    if start_text
-                    else max(0, metadata.size - int(end_text))
-                )
-                end = min(
-                    int(end_text) if end_text else metadata.size - 1, metadata.size - 1
-                )
-                if start < 0 or end < start or start >= metadata.size:
-                    raise ValueError
-                length, status = end - start + 1, 206
-                headers.update(
-                    {
-                        "Content-Range": f"bytes {start}-{end}/{metadata.size}",
-                        "Content-Length": str(length),
-                    }
-                )
-            except ValueError:
-                raise HTTPException(status_code=416, detail="Invalid range")
-        return StreamingResponse(
-            manager.download_file_with_stream(remote_path, start, length),
-            status_code=status,
-            media_type=mimetypes.guess_type(remote_path)[0]
-            or "application/octet-stream",
-            headers=headers,
-        )
+        return _stream_preview(request, manager, remote_path, metadata.size)
     if not payload.get("path"):
         raise HTTPException(status_code=401, detail="Invalid preview token.")
 

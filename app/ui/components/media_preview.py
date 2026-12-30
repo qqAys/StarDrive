@@ -16,6 +16,7 @@ from app.api.preview import (
     create_preview_file_url,
     create_storage_preview_url,
     find_libreoffice_command,
+    preview_file_url_prefix,
 )
 from app.core.i18n import _
 from app.core.paths import PREVIEW_CACHE_DIR
@@ -23,8 +24,10 @@ from app.services.file_service import (
     StorageManager,
     get_image_info,
 )
+from app.services.share_preview import MAX_OFFICE_BYTES, SharePreview
 from app.storage.common.io import finish_io
 from app.ui.components.dialog import Dialog
+from app.ui.components.notify import notify
 from app.ui.components.preview_assets import (
     CODE_PREVIEW_STYLE_JS,
     HIGHLIGHT_RUNTIME_JS,
@@ -294,13 +297,26 @@ class MediaDialog(Dialog):
     position = None
     prepared_text = None
     authorize = None
+    shared: SharePreview | None = None
 
-    def __init__(self, file_manager: StorageManager, media_path: Path):
+    def __init__(
+        self,
+        file_manager: StorageManager,
+        media_path: Path,
+        *,
+        shared: SharePreview | None = None,
+    ):
+        if shared and (
+            file_manager is not shared.manager or str(media_path) != shared.path
+        ):
+            raise ValueError("Mismatched share preview target")
         super().__init__()
-
+        self.shared = shared
         self.file_manager = file_manager
         self.remote_path = str(media_path)
-        self.is_streaming_backend = self.file_manager.local_path is None
+        self.is_streaming_backend = (
+            shared is not None or self.file_manager.local_path is None
+        )
         self.media_path = (
             Path(media_path)
             if self.is_streaming_backend
@@ -308,11 +324,14 @@ class MediaDialog(Dialog):
         )
         self.preview_url = (
             create_storage_preview_url(self.file_manager.user_id, self.remote_path)
-            if self.is_streaming_backend
+            if self.is_streaming_backend and not shared
             else None
         )
         self.suffix = media_path.suffix.lower()
         self.media_type = self._detect_media_type()
+        # Show Markdown as source so opening a share never loads embedded links.
+        if shared and self.media_type == MediaType.MARKDOWN:
+            self.media_type = MediaType.TEXT
         self.preview_error: str | None = None
 
         with self.lifecycle_container:
@@ -323,7 +342,44 @@ class MediaDialog(Dialog):
         self.video_ref = self.audio_ref = None
         self.image_info = {}
 
+    async def _prepare_shared(self):
+        target = self.shared
+        if self.media_type == MediaType.OFFICE:
+            converter = find_libreoffice_command()
+            if not converter:
+                self.preview_error = _("Office preview needs LibreOffice")
+                return
+            async with _office_conversion:
+                if not self.dialog.value:
+                    return
+                size = await target.check_file()
+                if size > MAX_OFFICE_BYTES:
+                    self.preview_error = _(
+                        "Office previews on share links are limited to {size} MiB."
+                    ).format(size=MAX_OFFICE_BYTES // (1024 * 1024))
+                    return
+                try:
+                    await finish_io(target.convert_office, converter)
+                except subprocess.TimeoutExpired:
+                    self.preview_error = _("Preview conversion timed out.")
+                    return
+                except (OSError, subprocess.CalledProcessError, ValueError):
+                    self.preview_error = _("Failed to convert this file for preview.")
+                    return
+        else:
+            size = await target.check_file()
+            if self.media_type in (MediaType.TEXT, MediaType.CSV):
+                self.prepared_text = (
+                    await finish_io(self._read_text_preview) if size else ("", False)
+                )
+                return
+            if self.media_type == MediaType.UNSUPPORTED:
+                return
+        self.preview_url = f"/api/{preview_file_url_prefix}/share/{target.register()}"
+
     async def prepare(self):
+        if self.shared:
+            return await self._prepare_shared()
         self.prepared_text = None
         if self.media_type in (MediaType.TEXT, MediaType.CSV, MediaType.MARKDOWN):
             self.prepared_text = await finish_io(self._read_text_preview)
@@ -410,6 +466,7 @@ class MediaDialog(Dialog):
                         self.dialog,
                         Path(self.remote_path).name,
                         *self.position,
+                        allow_share=not self.shared,
                     )
                     ui.label(_("Could not load preview.")).props("role=alert")
                     ui.button(_("Retry"), on_click=lambda: self.dialog.submit("retry"))
@@ -474,6 +531,7 @@ class MediaDialog(Dialog):
                     MediaType.AUDIO,
                 ),
                 tools=tools,
+                allow_share=not self.shared,
             )
             self._render_text_limit_notice(truncated)
 
@@ -644,6 +702,12 @@ class MediaDialog(Dialog):
             autoplay=False,
         ).classes("w-full max-h-[600px] object-contain bg-black")
 
+        if self.shared:
+            self.video_ref.on(
+                "error",
+                lambda: notify.error(_("Could not load preview.")),
+            )
+
     def _render_audio(self):
         self._render_header(Path(self.media_path).name)
         self.audio_ref = ui.audio(
@@ -651,6 +715,12 @@ class MediaDialog(Dialog):
             controls=True,
             autoplay=False,
         ).classes("w-full")
+
+        if self.shared:
+            self.audio_ref.on(
+                "error",
+                lambda: notify.error(_("Could not load preview.")),
+            )
 
     def _render_pdf(self, pdf_path: Path | str):
         self._render_header(Path(pdf_path).name)
@@ -697,6 +767,8 @@ class MediaDialog(Dialog):
                 :12
             ]
         )
+        if self.shared:
+            preview_id = f"stardrive-code-preview-{self.dialog.id}"
         self.text_preview_id = preview_id
         text, truncated = self.prepared_text or self._read_text_preview()
         # Bound added DOM nodes and serialized mirror bytes independently of the
@@ -765,7 +837,11 @@ class MediaDialog(Dialog):
     def _render_csv(self):
         text, truncated = self.prepared_text or self._read_text_preview()
         delimiter = "\t" if self.suffix == ".tsv" else ","
-        rows = list(csv.reader(text.splitlines(), delimiter=delimiter))
+        try:
+            rows = list(csv.reader(text.splitlines(), delimiter=delimiter))
+        except csv.Error:
+            self._render_text()
+            return
         if rows and not rows[0]:
             self._render_text()
             return
@@ -798,6 +874,12 @@ class MediaDialog(Dialog):
         )
 
     async def _render_office(self):
+        if self.shared:
+            if self.preview_error:
+                self._render_unsupported(self.preview_error)
+            else:
+                self._render_pdf(self.media_path)
+            return
         if not find_libreoffice_command():
             self._render_libreoffice_installation_guide()
             return
