@@ -219,40 +219,52 @@ class ObjectStorage(StorageBackend):
 
         return await asyncio.to_thread(measure)
 
-    async def search(
-        self, query: str, remote_path: str, offset: int, limit: int
-    ) -> list[FileMetadata | DirMetadata]:
+    def iter_search_entries(self, remote_path: str, cancelled):
+        """Use one flat listing, deriving only folders below the requested prefix."""
         prefix = self._path(remote_path, directory=True)
-        return await asyncio.to_thread(
-            self._search, query.lower(), prefix, offset, limit
-        )
-
-    def _search(self, query, prefix, offset, limit):
-        matches: list[FileMetadata | DirMetadata] = []
+        if cancelled():
+            return
         seen_dirs: set[str] = set()
         for result in self._list_pages(prefix):
             for item in result.contents or []:
-                relative = self._relative(item.key)
-                if not relative or any(
-                    part in {".", ".."} for part in relative.split("/")
-                ):
+                if cancelled():
+                    return
+                if item.key == prefix:
                     continue
-                path = PurePosixPath(relative)
+                suffix = item.key.removeprefix(prefix).removesuffix("/")
+                if (
+                    not item.key.startswith(prefix)
+                    or "\\" in suffix
+                    or any(part in {"", ".", ".."} for part in suffix.split("/"))
+                ):
+                    raise StoragePermissionError("Unexpected search entry")
+                path = PurePosixPath(suffix)
                 parents = path.parents
                 if item.key.endswith("/"):
                     parents = (path, *parents)
-                elif query in path.name.lower():
-                    matches.append(self._metadata_for_object(item))
+                else:
+                    yield self._metadata_for_object(item)
                 for parent in parents:
-                    if (
-                        str(parent) != "."
-                        and query in parent.name.lower()
-                        and str(parent) not in seen_dirs
-                    ):
-                        seen_dirs.add(str(parent))
-                        matches.append(
-                            DirMetadata(name=parent.name, path=str(parent), size=0)
-                        )
-                if len(matches) >= min(self.SEARCH_MAX_RESULTS, offset + limit):
-                    return matches[offset : offset + limit]
-        return matches[offset : offset + limit]
+                    if cancelled():
+                        return
+                    if not parent.parts or str(parent) in seen_dirs:
+                        break
+                    seen_dirs.add(str(parent))
+                    yield self._directory_metadata(prefix + str(parent))
+            if cancelled():
+                return
+
+    async def search(
+        self, query: str, remote_path: str, offset: int, limit: int
+    ) -> list[FileMetadata | DirMetadata]:
+        def collect():
+            matches = []
+            term = query.lower()
+            for item in self.iter_search_entries(remote_path, lambda: False):
+                if term in item.name.lower():
+                    matches.append(item)
+                    if len(matches) >= min(self.SEARCH_MAX_RESULTS, offset + limit):
+                        break
+            return matches[offset : offset + limit]
+
+        return await asyncio.to_thread(collect)

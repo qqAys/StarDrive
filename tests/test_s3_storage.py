@@ -398,3 +398,22 @@ def test_directory_move_partial_deletion_retry_preserves_digest(storage, failure
         key.startswith(storage._path("source") + "/") for key in storage.client.objects
     )
     assert destination_digests() == expected
+
+
+@pytest.mark.parametrize("suffix", ["docs-old/x", "docs/../x", "docs//x", r"docs/a\b"])
+def test_recursive_search_rejects_malformed_or_out_of_scope_results(storage, suffix):
+    unexpected = SimpleNamespace(key=storage.root_prefix + "/" + suffix)
+    storage._list_pages = lambda prefix: iter([SimpleNamespace(contents=[unexpected])])
+    with pytest.raises(StoragePermissionError):
+        list(storage.iter_search_entries("docs", lambda: False))
+
+
+def test_recursive_search_stops_requesting_pages_on_cancel(storage):
+    for i in range(5):
+        storage.client.objects[storage._path(f"docs/folder/{i}.pdf")] = b""
+    cancelled = False
+    stream = storage.iter_search_entries("docs", lambda: cancelled)
+    assert next(stream).path == "docs/folder/0.pdf"
+    cancelled = True
+    assert list(stream) == []
+    assert storage.client.pages == [0]

@@ -348,3 +348,21 @@
 .sd-stage .sd-files .q-table__middle.q-virtual-scroll {
   max-height: max(240px, calc(var(--sd-viewport, 100dvh) - 312px));
 }
+
+/* Recursive search */
+.q-dialog__inner > .sd-search {
+  width: min(680px, 100%);
+  max-width: 100%;
+  height: min(680px, calc(var(--sd-viewport, 100dvh) - 48px));
+  flex-wrap: nowrap;
+}
+.sd-search > * { flex-shrink: 0; }
+.sd-search > .nicegui-scroll-area { min-height: 120px; }
+.sd-search-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sd-space); }
+.sd-search-filters .q-field { min-width: 0; }
+@media (max-width: 600px) {
+  .q-dialog__inner:has(> .sd-search) { padding: 10px; }
+  .q-dialog__inner > .sd-search { height: calc(var(--sd-viewport, 100dvh) - 20px); }
+  .sd-search-filters { grid-template-columns: minmax(0, 1fr); gap: var(--sd-gap); }
+  .sd-search .q-btn { padding-inline: 6px; }
+}

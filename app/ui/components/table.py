@@ -1122,6 +1122,7 @@ class FileBrowserTable:
             self.file_manager, Path(".") if root else self.current_path
         )
         search_dialog.initial_query = self.search_input.value or ""
+        search_dialog.user_timezone = self.user_timezone
         search_dialog.authorize = self.authorize
         try:
             select_result = await search_dialog.open()

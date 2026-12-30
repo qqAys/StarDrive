@@ -45,6 +45,7 @@ uv run --locked pybabel compile -d app/locales
 "$tools" tests/browser/upload_queue.py "$browser_run/queue"
 "$tools" tests/browser/deep_folders.py "$browser_run/tree"
 "$tools" tests/browser/workspace_acceptance.py "$browser_run/workspace"
+"$tools" tests/browser/recursive_search.py "$browser_run/recursive-search"
 "$tools" tests/browser/workspace_views.py "$browser_run/views"
 "$tools" tests/browser/workspace_operations.py "$browser_run/operations"
 "$tools" tests/browser/share_controls.py "$browser_run/shares"

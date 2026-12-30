@@ -10,7 +10,25 @@ import pytest
 from app.ui.components import search_dialog as dialog
 
 
-def make_search(monkeypatch):
+def mock_pages(monkeypatch):
+    """Control page completion while retaining the real dialog's cursor lifecycle."""
+
+    async def page(cursor, limit):
+        results = await cursor.manager.search(
+            query=cursor.term,
+            offset=len(cursor.seen),
+            limit=limit,
+            filters=cursor.filters,
+        )
+        cursor.seen.update(item.path for item in results)
+        return results
+
+    monkeypatch.setattr(dialog.SearchCursor, "page", page)
+
+
+def make_search(monkeypatch, *, real_cursor=False):
+    if not real_cursor:
+        mock_pages(monkeypatch)
     monkeypatch.setattr(dialog, "ui", MagicMock())
     target = dialog.SearchDialog.__new__(dialog.SearchDialog)
     target.file_manager = SimpleNamespace(search=AsyncMock(return_value=[]))
@@ -21,6 +39,10 @@ def make_search(monkeypatch):
     target.status = MagicMock()
     target.retry = MagicMock()
     target.search_input = SimpleNamespace(value="A")
+    target.shown = set()
+    target.scroll = MagicMock()
+    target.read_filters = MagicMock(return_value=dialog.SearchFilters())
+    target.update_summary = MagicMock()
     target.search_task = None
     target.generation = 0
     target.active = True
@@ -40,7 +62,7 @@ def test_late_cancelled_result_cannot_change_new_query(monkeypatch):
         entered, release = asyncio.Event(), asyncio.Event()
 
         async def backend(**kwargs):
-            if kwargs["query"] == "A":
+            if kwargs["query"] == "a":
                 entered.set()
                 try:
                     await release.wait()
@@ -69,7 +91,9 @@ def test_late_cancelled_result_cannot_change_new_query(monkeypatch):
 
 def test_disconnect_cancels_and_reconnect_retries_current_page(monkeypatch):
     target = make_search(monkeypatch)
+    target.filters = dialog.SearchFilters(extensions=frozenset({"txt"}), sizes=(0, 0))
     target.offset = 30
+    target.shown = {str(i) for i in range(30)}
 
     async def scenario():
         entered = asyncio.Event()
@@ -92,6 +116,11 @@ def test_disconnect_cancels_and_reconnect_retries_current_page(monkeypatch):
         assert [
             c.kwargs["offset"] for c in target.file_manager.search.await_args_list
         ] == [30, 30]
+        assert all(
+            call.kwargs["filters"]
+            == dialog.SearchFilters(extensions=frozenset({"txt"}), sizes=(0, 0))
+            for call in target.file_manager.search.await_args_list
+        )
         target.close_search()
         await target.resume_search()
         assert target.file_manager.search.await_count == 2
@@ -109,7 +138,7 @@ def test_stale_completion_cannot_release_current_loading(monkeypatch, old_fails)
         new_entered, new_release = asyncio.Event(), asyncio.Event()
 
         async def backend(**kwargs):
-            if kwargs["query"] == "A":
+            if kwargs["query"] == "a":
                 old_entered.set()
                 try:
                     await old_release.wait()
@@ -153,6 +182,7 @@ def test_real_components_open_hide_reopen_and_safe_names(monkeypatch):
     """Exercise native component construction and dialog await/finally, without a browser."""
     from nicegui import Client, ui
 
+    mock_pages(monkeypatch)
     monkeypatch.setattr(dialog, "_", lambda text: text)
     monkeypatch.setattr(dialog, "get_file_icon", lambda *_: "")
 
@@ -256,7 +286,9 @@ def test_local_search_user_roots_pagination_and_traversal(tmp_path):
 
 def test_page_failure_retries_same_offset_once(monkeypatch):
     target = make_search(monkeypatch)
+    target.filters = dialog.SearchFilters(extensions=frozenset({"txt"}), sizes=(0, 0))
     target.offset = 30
+    target.shown = {str(i) for i in range(30)}
     target.file_manager.search.side_effect = [RuntimeError("synthetic"), []]
 
     async def scenario():
@@ -271,6 +303,11 @@ def test_page_failure_retries_same_offset_once(monkeypatch):
         assert [
             call.kwargs["offset"] for call in target.file_manager.search.await_args_list
         ] == [30, 30]
+        assert all(
+            call.kwargs["filters"]
+            == dialog.SearchFilters(extensions=frozenset({"txt"}), sizes=(0, 0))
+            for call in target.file_manager.search.await_args_list
+        )
 
     asyncio.run(scenario())
 
@@ -391,6 +428,7 @@ def test_file_browser_search_entry_releases_each_dialog(monkeypatch):
             browser = SimpleNamespace(
                 file_manager=SimpleNamespace(search=AsyncMock(return_value=[])),
                 authorize=AsyncMock(return_value=True),
+                user_timezone=None,
                 search_input=SimpleNamespace(value=""),
                 current_path=Path("/"),
                 refresh=AsyncMock(),
@@ -481,6 +519,7 @@ def test_search_entry_disposes_before_result_navigation(monkeypatch, is_dir):
         _open_metadata_by_path=AsyncMock(),
         file_manager=object(),
         authorize=AsyncMock(return_value=True),
+        user_timezone=None,
         search_input=SimpleNamespace(value=""),
         reset_filters=AsyncMock(),
         current_path=Path("/"),
@@ -508,6 +547,7 @@ def test_search_entry_releases_dialog_when_open_fails(monkeypatch):
     browser = SimpleNamespace(
         file_manager=object(),
         authorize=AsyncMock(return_value=True),
+        user_timezone=None,
         search_input=SimpleNamespace(value=""),
         reset_filters=AsyncMock(),
         current_path=Path("/"),
@@ -582,3 +622,244 @@ for (const script of scripts) eval(script);
         check=True,
         timeout=10,
     )
+
+
+@pytest.mark.parametrize("value", [".", ",，", "*.txt", "tar.gz", "a/b", r"a\b"])
+def test_invalid_extensions(value):
+    with pytest.raises(ValueError):
+        dialog.parse_extensions(value)
+
+
+def test_recursive_combination_uses_account_days_and_final_suffix():
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    from app.schemas.file_schema import FileMetadata, DirMetadata
+
+    zone = ZoneInfo("Asia/Shanghai")
+    filters = dialog.SearchFilters(
+        extensions=dialog.parse_extensions(".PDF，txt, pdf"),
+        sizes=dialog.parse_size_range("0", "1"),
+        dates=dialog.parse_date_range("2026-01-01", "2026-01-01"),
+    )
+    assert filters.extensions == {"txt", "pdf"}
+    start = datetime(2025, 12, 31, 16, tzinfo=timezone.utc).timestamp()
+    end = start + 86400
+
+    def matches(name="report.PdF", size=0, stamp=start):
+        return filters.matches(
+            FileMetadata(name=name, path=name, size=size, custom_updated_at=stamp), zone
+        )
+
+    assert matches() and matches("x.tXt", 1024**2, end - 0.001)
+    assert not matches(size=1024**2 + 1)
+    assert not matches("report.pdf.bak")
+    assert not matches(".pdf")
+    assert not matches(stamp=start - 1)
+    assert not matches(stamp=end)
+    assert not matches(stamp=None)
+    folder = DirMetadata(name="folder.pdf", path="folder.pdf", custom_updated_at=start)
+    assert not filters.matches(folder, zone)
+    assert dialog.SearchFilters(kind="dir", dates=filters.dates).matches(folder, zone)
+
+
+def test_single_pass_deep_search_filters_before_paging(tmp_path):
+    from app.services.file_service import StorageManager
+    from app.storage.drivers.local.backend import LocalStorage
+
+    folder = tmp_path / "a/b/c/d/e/f/g"
+    folder.mkdir(parents=True)
+    for i in range(61):
+        (folder / f"Match-{i}.tXt").touch()
+        (folder / f"Match-{i}.log").touch()
+    (folder / "other.txt").touch()
+    (folder / ".stardrive-upload-0123456789abcdef0123456789abcdef.tmp").touch()
+    (folder / "alias.txt").symlink_to(folder / "Match-0.tXt")
+    manager = StorageManager(tmp_path)
+    manager.set_current_backend(LocalStorage.name)
+    manager.iter_search_entries = MagicMock(wraps=manager.iter_search_entries)
+
+    async def scenario():
+        cursor = dialog.SearchCursor(
+            manager,
+            ".",
+            "MATCH",
+            dialog.SearchFilters(extensions=frozenset({"txt"})),
+            None,
+            set(),
+        )
+        pages = [await cursor.page(30) for _ in range(3)]
+        assert [len(page) for page in pages] == [30, 30, 1]
+        assert {item.name for page in pages for item in page} == {
+            f"Match-{i}.tXt" for i in range(61)
+        }
+        assert not cursor.failed
+        manager.iter_search_entries.assert_called_once()
+        cursor.close()
+
+    asyncio.run(scenario())
+
+
+def test_interrupted_filter_only_search_retries_without_duplicates(monkeypatch):
+    from app.schemas.file_schema import FileMetadata
+    from app.storage.base import StorageConnectionError
+
+    target = make_search(monkeypatch, real_cursor=True)
+    target.file_manager = MagicMock()
+    target.last_query = ""
+    target.filters = dialog.SearchFilters(extensions=frozenset({"txt"}))
+    monkeypatch.setattr(dialog, "_", lambda text: text)
+    monkeypatch.setattr(dialog, "get_file_icon", lambda *_: "")
+
+    def listing(path, cancelled):
+        assert path == "synthetic-user-a"
+        if target.file_manager.iter_search_entries.call_count == 1:
+            yield FileMetadata(name="x.txt", path="a/x.txt")
+            raise StorageConnectionError("private diagnostic")
+        for path in ["x.log", "b/x.txt", "a/x.txt"]:
+            yield FileMetadata(name=Path(path).name, path=path)
+
+    target.file_manager.iter_search_entries.side_effect = listing
+
+    async def scenario():
+        await target.load_more()
+        assert target.offset == 1 and target.has_more
+        target.status.set_text.assert_called_with(
+            "Results are incomplete. Retry to continue."
+        )
+        target.retry.set_visibility.assert_called_with(True)
+        await target.load_more()
+        assert target.offset == 2 and target.shown == {"a/x.txt", "b/x.txt"}
+        assert not target.has_more
+        target.status.set_text.assert_called_with("No more results")
+
+    asyncio.run(scenario())
+
+
+def test_cancelled_listing_releases_stream_only_after_worker_stops():
+    import threading
+    from app.schemas.file_schema import FileMetadata
+
+    entered = threading.Event()
+    release = threading.Event()
+    closed = threading.Event()
+
+    def listing(path, cancelled):
+        try:
+            entered.set()
+            assert release.wait(3)
+            yield FileMetadata(name="miss", path="miss")
+            pytest.fail("cancelled search kept enumerating")
+        finally:
+            closed.set()
+
+    async def scenario():
+        cursor = dialog.SearchCursor(
+            SimpleNamespace(iter_search_entries=listing),
+            ".",
+            "find",
+            dialog.SearchFilters(),
+            None,
+            set(),
+        )
+        pending = asyncio.create_task(cursor.page(30))
+        assert await asyncio.to_thread(entered.wait, 3)
+        cursor.close()
+        pending.cancel()
+        assert not closed.is_set()
+        release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await pending
+        assert closed.is_set() and cursor.stream is None
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("authorized", [[False], [True, False]])
+def test_user_or_profile_changed_blocks_query_or_publication(monkeypatch, authorized):
+    target = make_search(monkeypatch)
+    target.authorize = AsyncMock(side_effect=authorized)
+    target.file_manager.search.return_value = [SimpleNamespace(path="private")]
+
+    asyncio.run(target.load_more())
+    assert target.file_manager.search.await_count == len(authorized) - 1
+    target.dialog.close.assert_called_once()
+    assert not target.shown
+    dialog.ui.item.assert_not_called()
+
+
+def test_reconnect_checks_access_even_after_last_page(monkeypatch):
+    target = make_search(monkeypatch)
+    target.has_more = False
+    target.authorize = AsyncMock(return_value=False)
+    target.pause_search()
+    asyncio.run(target.resume_search())
+    target.authorize.assert_awaited_once()
+    target.dialog.close.assert_called_once()
+    target.file_manager.search.assert_not_awaited()
+
+
+def test_match_cap_is_explicit_and_does_not_consume_another_page(monkeypatch):
+    from app.schemas.file_schema import FileMetadata
+
+    target = make_search(monkeypatch, real_cursor=True)
+    monkeypatch.setattr(dialog, "_", lambda text: text)
+    monkeypatch.setattr(dialog.SearchCursor, "MAX_RESULTS", 31)
+    closed = []
+
+    def entries(path, cancelled):
+        try:
+            for i in range(31):
+                yield FileMetadata(name=f"a{i}", path=f"a{i}")
+            pytest.fail("read past result cap")
+        finally:
+            closed.append(True)
+
+    target.file_manager.iter_search_entries = entries
+
+    async def scenario():
+        await target.load_more()
+        assert target.offset == 30 and not closed
+        await target.load_more()
+        assert target.offset == 31 and closed
+        assert not target.has_more
+        target.status.set_text.assert_called_with(
+            "Showing the first 31 matches. Refine your search."
+        )
+        await target.load_more()
+        assert dialog.ui.item.call_count == 31
+
+    asyncio.run(scenario())
+
+
+def test_change_only_filters_discards_stale_results(monkeypatch):
+    target = make_search(monkeypatch)
+    target.last_query = target.search_input.value = ""
+    target.filters = dialog.SearchFilters(kind="dir")
+
+    async def scenario():
+        entered, release = asyncio.Event(), asyncio.Event()
+
+        async def backend(**kwargs):
+            if kwargs["filters"].kind == "dir":
+                entered.set()
+                try:
+                    await release.wait()
+                except asyncio.CancelledError:
+                    await release.wait()
+                return [SimpleNamespace(path="stale")]
+            return []
+
+        target.file_manager.search.side_effect = backend
+        old = asyncio.create_task(target.load_more())
+        await entered.wait()
+        target.read_filters.return_value = dialog.SearchFilters(sizes=(0, 0))
+        await target.on_input_change()
+        await target.search_task
+        release.set()
+        await old
+        assert target.file_manager.search.await_count == 2
+        assert target.filters.sizes == (0, 0)
+        assert target.offset == 0 and not target.has_more
+        dialog.ui.item.assert_not_called()
+
+    asyncio.run(scenario())

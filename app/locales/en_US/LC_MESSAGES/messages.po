@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  0.1.0\n"
 "Report-Msgid-Bugs-To: me@qqays.xyz\n"
-"POT-Creation-Date: 2026-12-28 16:40+0800\n"
+"POT-Creation-Date: 2026-12-30 14:25+0800\n"
 "PO-Revision-Date: 2025-12-09 14:17+0800\n"
 "Last-Translator: Jinx <me@qqays.xyz>\n"
 "Language: en_US\n"
@@ -147,122 +147,122 @@ msgid ""
 "set_current_backend() first."
 msgstr ""
 
-#: app/services/file_service.py:566
+#: app/services/file_service.py:569
 msgid ""
 "Service URL is not configured. Please set it in the console before "
 "sharing files."
 msgstr ""
 
-#: app/services/file_service.py:830
+#: app/services/file_service.py:833
 msgid "Name cannot be empty or consist only of spaces."
 msgstr ""
 
-#: app/services/file_service.py:835
+#: app/services/file_service.py:838
 #, python-brace-format
 msgid "Name is too long (maximum {max_length} characters)."
 msgstr ""
 
-#: app/services/file_service.py:843
+#: app/services/file_service.py:846
 msgid "Name must be a relative path and cannot start with a path separator."
 msgstr ""
 
-#: app/services/file_service.py:848
+#: app/services/file_service.py:851
 msgid "Invalid path format."
 msgstr ""
 
-#: app/services/file_service.py:853
+#: app/services/file_service.py:856
 msgid "Name cannot contain '..' to navigate outside the base directory."
 msgstr ""
 
-#: app/services/file_service.py:859
+#: app/services/file_service.py:862
 msgid ""
 "Name must be a relative path and cannot start with a path separator or "
 "drive letter."
 msgstr ""
 
-#: app/services/file_service.py:877
+#: app/services/file_service.py:880
 msgid "Name cannot contain '/' on Linux/Unix systems."
 msgstr ""
 
-#: app/services/file_service.py:883
+#: app/services/file_service.py:886
 #, python-brace-format
 msgid "Name cannot contain any of the following characters: {forbidden_chars}"
 msgstr ""
 
-#: app/services/file_service.py:889
+#: app/services/file_service.py:892
 #, python-brace-format
 msgid "The name segment '{segment}' is a reserved system name on Windows."
 msgstr ""
 
-#: app/services/file_service.py:895
+#: app/services/file_service.py:898
 msgid "Name segments cannot end with a space or a dot on Windows."
 msgstr ""
 
-#: app/services/file_service.py:898
+#: app/services/file_service.py:901
 msgid "Name is valid."
 msgstr ""
 
-#: app/services/file_service.py:1000
+#: app/services/file_service.py:1003
 msgid "File name"
 msgstr ""
 
-#: app/services/file_service.py:1001 app/ui/components/dialog.py:490
+#: app/services/file_service.py:1004 app/ui/components/dialog.py:490
 msgid "Path"
 msgstr ""
 
-#: app/services/file_service.py:1002
+#: app/services/file_service.py:1005
 msgid "File size"
 msgstr ""
 
-#: app/services/file_service.py:1006 app/services/file_service.py:1015
+#: app/services/file_service.py:1009 app/services/file_service.py:1018
 msgid "Format"
 msgstr ""
 
-#: app/services/file_service.py:1007 app/ui/components/dialog.py:491
+#: app/services/file_service.py:1010 app/ui/components/dialog.py:491
 #: app/ui/components/file_view.py:24 app/ui/pages/share.py:239
 msgid "Type"
 msgstr ""
 
-#: app/services/file_service.py:1016 app/ui/components/dialog.py:213
+#: app/services/file_service.py:1019 app/ui/components/dialog.py:213
 #: app/ui/components/dialog.py:492 app/ui/components/dialog.py:516
-#: app/ui/components/file_view.py:42 app/ui/components/file_view.py:349
+#: app/ui/components/file_view.py:42 app/ui/components/file_view.py:355
 #: app/ui/pages/share.py:212
 msgid "Size"
 msgstr ""
 
-#: app/services/file_service.py:1017
+#: app/services/file_service.py:1020
 msgid "Color mode"
 msgstr ""
 
-#: app/services/file_service.py:1022
+#: app/services/file_service.py:1025
 msgid "DPI"
 msgstr ""
 
-#: app/services/file_service.py:1036
+#: app/services/file_service.py:1039
 msgid "Camera make"
 msgstr ""
 
-#: app/services/file_service.py:1037
+#: app/services/file_service.py:1040
 msgid "Camera model"
 msgstr ""
 
-#: app/services/file_service.py:1038
+#: app/services/file_service.py:1041
 msgid "Lens model"
 msgstr ""
 
-#: app/services/file_service.py:1039
+#: app/services/file_service.py:1042
 msgid "Software"
 msgstr ""
 
-#: app/services/file_service.py:1040
+#: app/services/file_service.py:1043
 msgid "Date taken"
 msgstr ""
 
-#: app/services/file_service.py:1041
+#: app/services/file_service.py:1044
 msgid "Date modified"
 msgstr ""
 
-#: app/services/file_service.py:1050 app/ui/components/media_preview.py:603
+#: app/services/file_service.py:1053 app/ui/components/media_preview.py:603
 #: app/ui/components/media_preview.py:607
 #: app/ui/components/media_preview.py:608
 msgid "GPS"
@@ -610,13 +610,13 @@ msgid "Are you sure you want to rename **{old}** to **{new}**?"
 msgstr ""
 
 #: app/ui/components/dialog.py:210 app/ui/components/dialog.py:489
-#: app/ui/components/file_view.py:17 app/ui/components/file_view.py:348
+#: app/ui/components/file_view.py:17 app/ui/components/file_view.py:354
 #: app/ui/pages/admin/storage.py:38 app/ui/pages/admin/storage.py:237
 msgid "Name"
 msgstr ""
 
 #: app/ui/components/dialog.py:237 app/ui/components/dialog.py:369
-#: app/ui/components/file_view.py:177 app/ui/components/file_view.py:178
+#: app/ui/components/file_view.py:183 app/ui/components/file_view.py:184
 msgid "Back to parent directory"
 msgstr ""
 
@@ -629,7 +629,7 @@ msgid "Already at the share root directory. Cannot go back further."
 msgstr ""
 
 #: app/ui/components/dialog.py:267 app/ui/components/dialog.py:388
-#: app/ui/components/table.py:155 app/ui/components/table.py:272
+#: app/ui/components/table.py:159 app/ui/components/table.py:276
 msgid "Failed to load directory."
 msgstr "Failed to load directory."
 
@@ -674,7 +674,7 @@ msgstr ""
 #: app/ui/components/media_preview.py:393
 #: app/ui/components/media_preview.py:920
 #: app/ui/components/media_preview.py:936 app/ui/components/preview_shell.py:41
-#: app/ui/components/search_dialog.py:143 app/ui/components/share_dialog.py:303
+#: app/ui/components/search_dialog.py:159 app/ui/components/share_dialog.py:303
 #: app/ui/components/upload_queue.py:52 app/ui/pages/admin/users.py:230
 msgid "Close"
 msgstr ""
@@ -694,7 +694,7 @@ msgid "Direct children"
 msgstr ""
 
 #: app/ui/components/dialog.py:498 app/ui/components/file_view.py:31
-#: app/ui/components/file_view.py:351 app/ui/pages/share.py:243
+#: app/ui/components/file_view.py:357 app/ui/pages/share.py:243
 msgid "Extension"
 msgstr ""
 
@@ -728,17 +728,17 @@ msgid "Directory is empty"
 msgstr ""
 
 #: app/ui/components/dialog.py:545 app/ui/components/file_controls.py:41
-#: app/ui/components/file_view.py:283
+#: app/ui/components/file_view.py:289
 msgid "Move"
 msgstr ""
 
 #: app/ui/components/dialog.py:550 app/ui/components/file_controls.py:40
-#: app/ui/components/file_view.py:163
+#: app/ui/components/file_view.py:169
 msgid "Rename"
 msgstr ""
 
 #: app/ui/components/dialog.py:555 app/ui/components/file_controls.py:44
-#: app/ui/components/file_view.py:289 app/ui/components/share_dialog.py:278
+#: app/ui/components/file_view.py:295 app/ui/components/share_dialog.py:278
 #: app/ui/pages/admin/storage.py:294 app/ui/pages/admin/users.py:83
 #: app/ui/pages/admin/users.py:402
 msgid "Delete"
@@ -754,7 +754,7 @@ msgid "Create upload link"
 msgstr "Create upload link"
 
 #: app/ui/components/dialog.py:575 app/ui/components/file_controls.py:38
-#: app/ui/components/file_view.py:277 app/ui/components/preview_shell.py:39
+#: app/ui/components/file_view.py:283 app/ui/components/preview_shell.py:39
 #: app/ui/pages/share.py:230
 msgid "Download"
 msgstr ""
@@ -763,7 +763,7 @@ msgstr ""
 msgid "Calculating..."
 msgstr ""
 
-#: app/ui/components/dialog.py:595 app/ui/components/table.py:315
+#: app/ui/components/dialog.py:595 app/ui/components/table.py:319
 msgid "Could not calculate usage."
 msgstr "Could not calculate usage."
 
@@ -781,8 +781,8 @@ msgid "Deleted successfully"
 msgstr ""
 
 #: app/ui/components/dialog.py:621 app/ui/components/dialog.py:644
-#: app/ui/components/dialog.py:676 app/ui/components/table.py:1064
-#: app/ui/components/table.py:1102
+#: app/ui/components/dialog.py:676 app/ui/components/table.py:1068
+#: app/ui/components/table.py:1106
 msgid ""
 "Operation may be partially complete. Check remaining source items and "
 "destination copies before retrying."
@@ -819,9 +819,9 @@ msgstr ""
 msgid "Download **`{name}`**?"
 msgstr ""
 
-#: app/ui/components/file_controls.py:20 app/ui/components/file_view.py:172
-#: app/ui/components/header.py:43 app/ui/components/search_dialog.py:131
-#: app/ui/components/search_dialog.py:151 app/ui/components/upload_queue.py:38
+#: app/ui/components/file_controls.py:20 app/ui/components/file_view.py:178
+#: app/ui/components/header.py:43 app/ui/components/search_dialog.py:165
+#: app/ui/components/upload_queue.py:38
 msgid "My files"
 msgstr "My files"
 
@@ -871,7 +871,7 @@ msgstr "Calculate usage"
 msgid "List view"
 msgstr "List view"
 
-#: app/ui/components/file_controls.py:34 app/ui/components/file_view.py:361
+#: app/ui/components/file_controls.py:34 app/ui/components/file_view.py:367
 msgid "Grid view"
 msgstr "Grid view"
 
@@ -879,8 +879,8 @@ msgstr "Grid view"
 msgid "Open"
 msgstr ""
 
-#: app/ui/components/file_controls.py:37 app/ui/components/file_view.py:121
-#: app/ui/components/search_dialog.py:250
+#: app/ui/components/file_controls.py:37 app/ui/components/file_view.py:127
+#: app/ui/components/search_dialog.py:398
 msgid "Preview file"
 msgstr "Preview file"
 
@@ -897,141 +897,144 @@ msgstr "Details"
 msgid "Created At"
 msgstr ""
 
-#: app/ui/components/file_view.py:60 app/ui/components/file_view.py:350
+#: app/ui/components/file_view.py:60 app/ui/components/file_view.py:356
 msgid "Updated At"
 msgstr ""
 
-#: app/ui/components/file_view.py:93
+#: app/ui/components/file_view.py:99
 msgid "No items match the filters. Reset filters to show all items."
 msgstr "No items match the filters. Reset filters to show all items."
 
-#: app/ui/components/file_view.py:94
+#: app/ui/components/file_view.py:100
 msgid "No files found."
 msgstr ""
 
-#: app/ui/components/file_view.py:105 app/ui/components/file_view.py:402
+#: app/ui/components/file_view.py:111 app/ui/components/file_view.py:408
+#: app/ui/components/search_dialog.py:199
 msgid "Reset filters"
 msgstr "Reset filters"
 
-#: app/ui/components/file_view.py:113 app/ui/pages/admin/storage.py:59
+#: app/ui/components/file_view.py:119 app/ui/pages/admin/storage.py:59
 #: app/ui/pages/admin/users.py:119
 msgid "Rows per page"
 msgstr "Rows per page"
 
-#: app/ui/components/file_view.py:122
+#: app/ui/components/file_view.py:128
 msgid "More actions"
 msgstr "More actions"
 
-#: app/ui/components/file_view.py:161
+#: app/ui/components/file_view.py:167
 msgid "Move Selection"
 msgstr ""
 
-#: app/ui/components/file_view.py:162
+#: app/ui/components/file_view.py:168
 msgid "Quick Look"
 msgstr ""
 
-#: app/ui/components/file_view.py:164 app/ui/components/share_dialog.py:333
+#: app/ui/components/file_view.py:170 app/ui/components/share_dialog.py:333
 #: app/ui/pages/admin/users.py:52
 msgid "Search"
 msgstr ""
 
-#: app/ui/components/file_view.py:180 app/ui/components/table.py:161
+#: app/ui/components/file_view.py:186 app/ui/components/table.py:165
 #: app/ui/pages/browser.py:45 app/ui/pages/error_page.py:69
 msgid "Home"
 msgstr ""
 
-#: app/ui/components/file_view.py:182 app/ui/components/table.py:163
+#: app/ui/components/file_view.py:188 app/ui/components/table.py:167
 msgid "Navigate to home directory"
 msgstr ""
 
-#: app/ui/components/file_view.py:235 app/ui/components/file_view.py:236
+#: app/ui/components/file_view.py:241 app/ui/components/file_view.py:242
 msgid "Toggle sidebar"
 msgstr "Toggle sidebar"
 
-#: app/ui/components/file_view.py:242 app/ui/components/table.py:874
+#: app/ui/components/file_view.py:248 app/ui/components/table.py:878
 msgid "New Directory"
 msgstr ""
 
-#: app/ui/components/file_view.py:251
+#: app/ui/components/file_view.py:257
 msgid "Upload"
 msgstr ""
 
-#: app/ui/components/file_view.py:263
+#: app/ui/components/file_view.py:269
 #, python-brace-format
 msgid "Selected: {count}"
 msgstr "Selected: {count}"
 
-#: app/ui/components/file_view.py:269
+#: app/ui/components/file_view.py:275
 msgid "Select page"
 msgstr "Select page"
 
-#: app/ui/components/file_view.py:273
+#: app/ui/components/file_view.py:279
 msgid "Clear selection"
 msgstr "Clear selection"
 
-#: app/ui/components/file_view.py:303 app/ui/components/file_view.py:318
+#: app/ui/components/file_view.py:309 app/ui/components/file_view.py:324
 msgid "This folder"
 msgstr "This folder"
 
-#: app/ui/components/file_view.py:314 app/ui/components/file_view.py:315
+#: app/ui/components/file_view.py:320 app/ui/components/file_view.py:321
 msgid "Search scope"
 msgstr "Search scope"
 
-#: app/ui/components/file_view.py:324
+#: app/ui/components/file_view.py:330
 msgid "Include subfolders"
 msgstr "Include subfolders"
 
-#: app/ui/components/file_view.py:327
+#: app/ui/components/file_view.py:333
 msgid "All my files"
 msgstr "All my files"
 
-#: app/ui/components/file_view.py:330 app/ui/components/table.py:515
+#: app/ui/components/file_view.py:336 app/ui/components/search_dialog.py:196
+#: app/ui/components/search_dialog.py:297 app/ui/components/table.py:519
 msgid "Filters"
 msgstr "Filters"
 
-#: app/ui/components/file_view.py:332
+#: app/ui/components/file_view.py:338
 msgid "Matching items"
 msgstr "Matching items"
 
-#: app/ui/components/file_view.py:344 app/ui/components/file_view.py:345
+#: app/ui/components/file_view.py:350 app/ui/components/file_view.py:351
 msgid "Sort"
 msgstr "Sort"
 
-#: app/ui/components/file_view.py:365 app/ui/components/file_view.py:366
+#: app/ui/components/file_view.py:371 app/ui/components/file_view.py:372
 #: app/ui/components/share_dialog.py:299 app/ui/components/share_dialog.py:300
 #: app/ui/pages/admin/storage.py:33
 msgid "Refresh"
 msgstr ""
 
-#: app/ui/components/file_view.py:373 app/ui/components/upload_queue.py:67
+#: app/ui/components/file_view.py:379 app/ui/components/search_dialog.py:206
+#: app/ui/components/upload_queue.py:67
 msgid "All items"
 msgstr "All items"
 
-#: app/ui/components/file_view.py:374
+#: app/ui/components/file_view.py:380 app/ui/components/search_dialog.py:207
 msgid "Files only"
 msgstr "Files only"
 
-#: app/ui/components/file_view.py:375
+#: app/ui/components/file_view.py:381 app/ui/components/search_dialog.py:208
 msgid "Folders only"
 msgstr "Folders only"
 
-#: app/ui/components/file_view.py:378
+#: app/ui/components/file_view.py:384 app/ui/components/search_dialog.py:210
 msgid "Entry type"
 msgstr "Entry type"
 
-#: app/ui/components/file_view.py:382
+#: app/ui/components/file_view.py:388 app/ui/components/search_dialog.py:221
 msgid "Minimum size (MiB)"
 msgstr "Minimum size (MiB)"
 
-#: app/ui/components/file_view.py:387
+#: app/ui/components/file_view.py:393 app/ui/components/search_dialog.py:222
 msgid "Maximum size (MiB)"
 msgstr "Maximum size (MiB)"
 
-#: app/ui/components/file_view.py:392
+#: app/ui/components/file_view.py:398 app/ui/components/search_dialog.py:223
 msgid "Updated on or after (YYYY-MM-DD)"
 msgstr "Updated on or after (YYYY-MM-DD)"
 
-#: app/ui/components/file_view.py:397
+#: app/ui/components/file_view.py:403 app/ui/components/search_dialog.py:224
 msgid "Updated on or before (YYYY-MM-DD)"
 msgstr "Updated on or before (YYYY-MM-DD)"
 
@@ -1061,7 +1064,7 @@ msgstr "Could not load preview."
 #: app/ui/components/media_preview.py:415
 #: app/ui/components/media_preview.py:635
 #: app/ui/components/media_preview.py:814 app/ui/components/preview_shell.py:35
-#: app/ui/components/table.py:157
+#: app/ui/components/table.py:161
 msgid "Retry"
 msgstr "Retry"
 
@@ -1204,33 +1207,78 @@ msgstr "Previous file"
 msgid "Next file"
 msgstr "Next file"
 
-#: app/ui/components/search_dialog.py:130
-#, python-brace-format
-msgid "Search in {folder}"
-msgstr ""
+#: app/ui/components/search_dialog.py:148
+msgid "Name (optional)"
+msgstr "Name (optional)"
 
-#: app/ui/components/search_dialog.py:146
+#: app/ui/components/search_dialog.py:161
 #, python-brace-format
-msgid "Search names in {path} and its subfolders. List filters do not apply."
-msgstr "Search names in {path} and its subfolders. List filters do not apply."
+msgid "Search from {path}, including subfolders"
+msgstr "Search from {path}, including subfolders"
 
-#: app/ui/components/search_dialog.py:166
+#: app/ui/components/search_dialog.py:177
+#: app/ui/components/search_dialog.py:322
+msgid "Enter a name or choose filters."
+msgstr "Enter a name or choose filters."
+
+#: app/ui/components/search_dialog.py:181
 msgid "Retry search"
 msgstr "Retry search"
 
-#: app/ui/components/search_dialog.py:209
+#: app/ui/components/search_dialog.py:220
+msgid "Extensions (pdf, txt)"
+msgstr "Extensions (pdf, txt)"
+
+#: app/ui/components/search_dialog.py:226
+msgid "Size and extension filters only apply to files."
+msgstr "Size and extension filters only apply to files."
+
+#: app/ui/components/search_dialog.py:251
+msgid "Invalid entry type."
+msgstr "Invalid entry type."
+
+#: app/ui/components/search_dialog.py:262
+msgid "Enter extensions separated by commas, such as pdf, txt."
+msgstr "Enter extensions separated by commas, such as pdf, txt."
+
+#: app/ui/components/search_dialog.py:268 app/ui/components/table.py:633
+msgid "Minimum size must not exceed maximum size."
+msgstr "Minimum size must not exceed maximum size."
+
+#: app/ui/components/search_dialog.py:270 app/ui/components/table.py:635
+msgid "Enter a finite, non-negative size in MiB."
+msgstr "Enter a finite, non-negative size in MiB."
+
+#: app/ui/components/search_dialog.py:276 app/ui/components/table.py:660
+msgid "Start date must not exceed end date."
+msgstr "Start date must not exceed end date."
+
+#: app/ui/components/search_dialog.py:278 app/ui/components/table.py:662
+msgid "Enter a valid date in YYYY-MM-DD format."
+msgstr "Enter a valid date in YYYY-MM-DD format."
+
+#: app/ui/components/search_dialog.py:348
 msgid "Searching…"
 msgstr "Searching…"
 
-#: app/ui/components/search_dialog.py:263
+#: app/ui/components/search_dialog.py:411
+#, python-brace-format
+msgid "Showing the first {limit} matches. Refine your search."
+msgstr "Showing the first {limit} matches. Refine your search."
+
+#: app/ui/components/search_dialog.py:426
 msgid "No matching results"
 msgstr "No matching results"
 
-#: app/ui/components/search_dialog.py:265
+#: app/ui/components/search_dialog.py:428
 msgid "No more results"
 msgstr ""
 
-#: app/ui/components/search_dialog.py:272
+#: app/ui/components/search_dialog.py:446
+msgid "Results are incomplete. Retry to continue."
+msgstr "Results are incomplete. Retry to continue."
+
+#: app/ui/components/search_dialog.py:448
 msgid "Search failed. Retry to continue."
 msgstr "Search failed. Retry to continue."
 
@@ -1449,7 +1497,7 @@ msgstr ""
 msgid "Open limit"
 msgstr "Open limit"
 
-#: app/ui/components/share_dialog.py:390 app/ui/components/table.py:227
+#: app/ui/components/share_dialog.py:390 app/ui/components/table.py:231
 #: app/ui/pages/admin/rows.py:64
 msgid "Unlimited"
 msgstr ""
@@ -1537,130 +1585,114 @@ msgstr ""
 msgid "Action"
 msgstr ""
 
-#: app/ui/components/table.py:143
+#: app/ui/components/table.py:147
 msgid "Path does not exist. Navigating to home directory."
 msgstr ""
 
-#: app/ui/components/table.py:450
+#: app/ui/components/table.py:454
 msgid "Storage order. Sort or filter to scan all."
 msgstr "Storage order. Sort or filter to scan all."
 
-#: app/ui/components/table.py:456
+#: app/ui/components/table.py:460
 msgid "Listing changed or unavailable. Refresh to retry."
 msgstr "Listing changed or unavailable. Refresh to retry."
 
-#: app/ui/components/table.py:629
-msgid "Minimum size must not exceed maximum size."
-msgstr "Minimum size must not exceed maximum size."
-
-#: app/ui/components/table.py:631
-msgid "Enter a finite, non-negative size in MiB."
-msgstr "Enter a finite, non-negative size in MiB."
-
-#: app/ui/components/table.py:656
-msgid "Start date must not exceed end date."
-msgstr "Start date must not exceed end date."
-
-#: app/ui/components/table.py:658
-msgid "Enter a valid date in YYYY-MM-DD format."
-msgstr "Enter a valid date in YYYY-MM-DD format."
-
-#: app/ui/components/table.py:710 app/ui/components/table.py:711
+#: app/ui/components/table.py:714 app/ui/components/table.py:715
 msgid "Navigate to ancestor directory"
 msgstr "Navigate to ancestor directory"
 
-#: app/ui/components/table.py:741
+#: app/ui/components/table.py:745
 msgid "Already at the root directory. Cannot go back further."
 msgstr ""
 
-#: app/ui/components/table.py:754 app/ui/components/table.py:844
+#: app/ui/components/table.py:758 app/ui/components/table.py:848
 msgid "Path copied to clipboard."
 msgstr ""
 
-#: app/ui/components/table.py:772 app/ui/components/upload_queue.py:78
+#: app/ui/components/table.py:776 app/ui/components/upload_queue.py:78
 msgid "Account or storage changed. Reload this page."
 msgstr ""
 
-#: app/ui/components/table.py:876
+#: app/ui/components/table.py:880
 msgid ""
 "Please enter the name of the new directory.\n"
 "\n"
 "You can use `/` to create subfolders, e.g., `parent/child`."
 msgstr ""
 
-#: app/ui/components/table.py:879
+#: app/ui/components/table.py:883
 msgid "Directory Name"
 msgstr ""
 
-#: app/ui/components/table.py:894
+#: app/ui/components/table.py:898
 msgid "A directory with the same name already exists. Please choose another name."
 msgstr ""
 
-#: app/ui/components/table.py:902
+#: app/ui/components/table.py:906
 #, python-brace-format
 msgid "Failed to create new directory: {error}"
 msgstr ""
 
-#: app/ui/components/table.py:908
+#: app/ui/components/table.py:912
 #, python-brace-format
 msgid "New directory created successfully: {path}"
 msgstr ""
 
-#: app/ui/components/table.py:949 app/ui/components/table.py:952
+#: app/ui/components/table.py:953 app/ui/components/table.py:956
 #: app/ui/components/upload_queue.py:89 app/ui/pages/admin/users.py:89
 msgid "Done"
 msgstr ""
 
-#: app/ui/components/table.py:949 app/ui/components/table.py:952
+#: app/ui/components/table.py:953 app/ui/components/table.py:956
 #: app/ui/pages/admin/users.py:61
 msgid "Batch select"
 msgstr ""
 
-#: app/ui/components/table.py:987
+#: app/ui/components/table.py:991
 msgid "Selection changed. Refresh and select again."
 msgstr "Selection changed. Refresh and select again."
 
-#: app/ui/components/table.py:996 app/ui/components/table.py:1026
-#: app/ui/components/table.py:1077
+#: app/ui/components/table.py:1000 app/ui/components/table.py:1030
+#: app/ui/components/table.py:1081
 msgid "Please select at least one file"
 msgstr ""
 
-#: app/ui/components/table.py:1000
+#: app/ui/components/table.py:1004
 msgid "Download Files"
 msgstr ""
 
-#: app/ui/components/table.py:1002
+#: app/ui/components/table.py:1006
 msgid ""
 "You selected multiple items or a folder. They will be compressed into a "
 "**single tar.gz file** for download. Do you want to continue?"
 msgstr ""
 
-#: app/ui/components/table.py:1039
+#: app/ui/components/table.py:1043
 msgid ""
 "Cannot move items to the same folder. Please select a different "
 "destination."
 msgstr ""
 
-#: app/ui/components/table.py:1060
+#: app/ui/components/table.py:1064
 #, python-brace-format
 msgid "Moved {count} items"
 msgstr ""
 
-#: app/ui/components/table.py:1081
+#: app/ui/components/table.py:1085
 #, python-brace-format
 msgid "Delete {count} items"
 msgstr ""
 
-#: app/ui/components/table.py:1097
+#: app/ui/components/table.py:1101
 #, python-brace-format
 msgid "Deleted {count} items"
 msgstr ""
 
-#: app/ui/components/table.py:1156
+#: app/ui/components/table.py:1161
 msgid "Failed to get file metadata"
 msgstr ""
 
-#: app/ui/components/table.py:1206
+#: app/ui/components/table.py:1211
 #, python-brace-format
 msgid "Failed to open preview: {error}"
 msgstr ""
@@ -3467,3 +3499,9 @@ msgstr ""
 
 #~ msgid "Visitors will not see your email address."
 #~ msgstr "Visitors will not see your email address."
+
+#~ msgid "Search in {folder}"
+#~ msgstr ""
+
+#~ msgid "Search names in {path} and its subfolders. List filters do not apply."
+#~ msgstr "Search names in {path} and its subfolders. List filters do not apply."

@@ -1,5 +1,7 @@
 from abc import ABC, abstractmethod
-from pathlib import Path
+from collections import deque
+from collections.abc import Callable
+from pathlib import Path, PurePosixPath
 from typing import AsyncIterator, Iterator
 
 from app.storage.transfer import StorageCapabilities
@@ -159,6 +161,37 @@ class StorageBackend(ABC):
         """
         Calculate and return the total size (in bytes) of all files within a directory recursively.
         """
+
+    def iter_search_entries(
+        self, remote_path: str, cancelled: Callable[[], bool]
+    ) -> Iterator[FileMetadata | DirMetadata]:
+        """Yield descendants once, including folders regardless of the search filters."""
+        root = PurePosixPath(remote_path.lstrip("/"))
+        if ".." in root.parts:
+            raise StoragePermissionError("Invalid search root")
+        pending = deque([root])
+        listing = getattr(self, "iter_directory", self.list_files)
+        while pending and not cancelled():
+            parent = pending.popleft()
+            entries = iter(listing(str(parent)))
+            try:
+                for item in entries:
+                    child = PurePosixPath(item.path)
+                    if (
+                        child.parent != parent
+                        or not child.name
+                        or child.name != item.name
+                        or child.name == ".."
+                    ):
+                        raise StoragePermissionError("Unexpected search entry")
+                    if item.is_dir:
+                        pending.append(child)
+                    yield item
+                    if cancelled():
+                        return
+            finally:
+                if hasattr(entries, "close"):
+                    entries.close()
 
     @abstractmethod
     async def search(
