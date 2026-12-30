@@ -341,6 +341,13 @@ export default {
     click(e) {
       if (e.target.closest(".sd-nav-toggle"))
         return this.setExpanded(!this.expanded);
+      if (!this.batch && e.target.closest(".sd-title")) {
+        // Clicking the static title moves focus to the NiceGUI layout.
+        this.root
+          .querySelector('tbody tr[aria-selected="true"]')
+          ?.focus({ preventScroll: true });
+        return;
+      }
       if (e.target.closest(".sd-view-toggle")) {
         this.send("view");
         return;
