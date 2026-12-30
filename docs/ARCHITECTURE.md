@@ -26,6 +26,8 @@ flowchart LR
 - **文件数据**。[`app/ui/`](../app/ui/) 与 [`app/api/`](../app/api/) 通过 [`app/services/`](../app/services/) 和 [`app/storage/`](../app/storage/) 执行文件操作。本地默认根为 `app_data/storage/users/<id>`，对象存储按 `<prefix>/users/<id>/` 隔离。数据库存储记录和档案，文件字节由后端保存。
 - **持久化与配置**。SQLite 保存账号、主题、档案和下载记录。NiceGUI 持久化会话相关状态与 Service URL。稳定应用密钥用于会话、签名和档案凭据加密。备份需同时考虑数据库、数据卷和密钥。
 
+[控制台链接管理](../app/services/admin_link_service.py)与个人链接列表共用记录。每次全站查询和写入均从当前会话取得操作者，在同一 SQLite 事务内复核账号、管理员角色和会话版本。写操作先取得写锁，再核对目标与状态。分享删除和关联下载撤销一起提交。只有服务端回调持有链接标识，列表不读取明文访问码，也不访问创建者的文件存储。
+
 ## 原生存储驱动
 
 [builtin.py](../app/storage/builtin.py) 显式注册内置驱动。[StorageRegistry](../app/storage/registry.py) 按持久化 ID 查询驱动、配置描述和可用性。[StorageProvider](../app/storage/provider.py) 负责解析配置、连接测试、激活约束和按用户构造后端。控制台根据同一声明生成表单，档案服务负责串行变更、加密与数据库读写。早期应用设置的导入集中在 [legacy_storage_profiles.py](../app/services/legacy_storage_profiles.py)。

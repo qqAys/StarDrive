@@ -729,21 +729,32 @@ async def invalid_share_ids(
     return await asyncio.to_thread(check)
 
 
+async def revoke_share_records(
+    session, owner_id: str, share_ids: list[str], *conditions
+) -> int:
+    """Delete matching shares and their downloads in the caller's transaction."""
+    match = (
+        FileDownloadInfo.source == FileSource.SHARE,
+        FileDownloadInfo.user_id == owner_id,
+        FileDownloadInfo.id.in_(share_ids),
+        *conditions,
+    )
+    shares = select(FileDownloadInfo.id).where(*match)
+    await session.execute(
+        delete(FileDownloadInfo).where(FileDownloadInfo.share_id.in_(shares))
+    )
+    result = await session.execute(delete(FileDownloadInfo).where(*match))
+    return result.rowcount
+
+
 async def delete_share_links(user: User, share_ids: list[str]) -> int:
     """Revoke downloads and owned shares in one transaction, even across pages."""
     count = 0
     async with get_db_context() as session:
         for start in range(0, len(share_ids), 500):
-            match = (
-                *owned_shares(user),
-                FileDownloadInfo.id.in_(share_ids[start : start + 500]),
+            count += await revoke_share_records(
+                session, user.id, share_ids[start : start + 500]
             )
-            owned = select(FileDownloadInfo.id).where(*match)
-            await session.execute(
-                delete(FileDownloadInfo).where(FileDownloadInfo.share_id.in_(owned))
-            )
-            result = await session.execute(delete(FileDownloadInfo).where(*match))
-            count += result.rowcount
         await session.commit()
     return count
 

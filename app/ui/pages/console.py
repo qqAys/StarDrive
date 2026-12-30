@@ -20,6 +20,7 @@ from app.ui.components.dialog import ConfirmDialog
 from app.ui.components.json_edit import style
 from app.ui.components.notify import notify
 from app.ui.pages.admin.appearance import _render_appearance_section
+from app.ui.pages.admin.links import LinkManagement
 from app.ui.pages.admin.storage import _render_storage_section
 from app.ui.pages.admin.users import _render_user_section
 from app.ui.theme import theme
@@ -77,6 +78,7 @@ async def console_page(request: Request, client: Client):
                     ("appearance", _("Appearance"), "palette"),
                     ("storage", _("Storage backend"), "storage"),
                     ("users", _("User management"), "group"),
+                    ("links", _("Link management"), "link"),
                     ("system", _("System status"), "monitor_heart"),
                     ("developer", _("Developer tools"), "terminal"),
                 ]:
@@ -92,11 +94,14 @@ async def console_page(request: Request, client: Client):
                     "appearance": ui.column().classes("w-full gap-4"),
                     "storage": ui.column().classes("w-full gap-4"),
                     "users": ui.column().classes("w-full gap-4"),
+                    "links": ui.column().classes("w-full gap-4"),
                     "system": ui.column().classes("w-full gap-4"),
                     "developer": ui.column().classes("w-full gap-4"),
                 }
 
                 def show_section(active_key: str):
+                    if active_key != "links":
+                        links.clear()
                     for key, section in sections.items():
                         section.visible = key == active_key
                         section.update()
@@ -118,6 +123,10 @@ async def console_page(request: Request, client: Client):
 
                 with sections["users"]:
                     await _render_user_section(user_manager)
+
+                with sections["links"]:
+                    links = LinkManagement(user_manager)
+                    nav_buttons["links"].on("click", links.refresh)
 
                 system_timer = None
                 with sections["system"]:
