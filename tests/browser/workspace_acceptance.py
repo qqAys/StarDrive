@@ -18,6 +18,27 @@ def check(p):
     def button(name):
         return p.get_by_role("button", name=name, exact=True)
 
+    def refresh_directory():
+        button("Refresh").click()
+        # Sample both indicators in the same frame during the fixture's slow read.
+        bars = p.wait_for_function(
+            """() => {
+                const table = document.querySelector('.sd-files[inert]');
+                if (!table) return false;
+                return [...document.querySelectorAll('.q-linear-progress')]
+                    .filter(bar => bar.getClientRects().length)
+                    .map(bar => {
+                        const rect = bar.getBoundingClientRect();
+                        return [table.contains(bar), bar.textContent,
+                                rect.top >= 0 && rect.bottom <= innerHeight];
+                    });
+            }"""
+        ).json_value()
+        assert bars == [[True, "", True]], bars
+        expect(p.locator(".sd-files[inert]")).to_have_count(0)
+        expect(p.locator(".q-linear-progress:visible")).to_have_count(0)
+        expect(rows.first).to_contain_text("item-00099")
+
     cmd = p.locator(".sd-command-list")
     original = p.viewport_size
     p.set_viewport_size(dict(width=2560, height=1080))
@@ -180,6 +201,16 @@ def check(p):
     p.locator("tbody").get_by_text("Remote100", exact=True).click()
     expect(p.locator(".sd-files")).to_have_attribute("inert", "")
     expect(rows.first).to_contain_text("item-00099")  # Keep descending sort.
+    refresh_directory()
+    button("Grid view").click()
+    expect(p.locator(".sd-grid-state")).to_have_count(1)
+    refresh_directory()
+    p.set_viewport_size(dict(width=390, height=844))
+    refresh_directory()
+    button("List view").click()
+    expect(p.locator(".sd-grid-state")).to_have_count(0)
+    refresh_directory()
+    p.set_viewport_size(original)
     p.reload()  # Slow initial listing must survive the initial response.
     expect(p.locator(".sd-path")).to_contain_text("Remote100")
     expect(rows.first).to_contain_text("item-00000")
@@ -196,7 +227,10 @@ def check(p):
     p.get_by_text("Home", exact=True).click()
     p.locator("tbody").get_by_text("Offline", exact=True).click()
     expect(p.get_by_text("Failed to load directory.")).to_be_visible()
+    expect(p.locator(".q-linear-progress:visible")).to_have_count(0)
     button("Retry").click()
+    expect(p.get_by_text("Failed to load directory.")).to_be_visible()
+    expect(p.locator(".q-linear-progress:visible")).to_have_count(0)
     p.get_by_text("Home", exact=True).click()
     expect(p.locator("tbody tr")).to_have_count(12)
     for name in ["资料", "资料", "Archive", "2026", "December"]:

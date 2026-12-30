@@ -78,9 +78,15 @@ def mount(controller, initial_path):
                 "align": "center",
             },
         )
-        .classes("sd-files w-full")
+        .classes("sd-files w-full relative-position")
         .props("flat")
     )
+
+    # The default progress row lives in the header, hidden in grid and narrow views.
+    with controller.browser_table.add_slot("loading"):
+        ui.linear_progress(show_value=False).props("indeterminate").classes(
+            "absolute-top"
+        )
 
     controller.browser_table.props["rows-per-page-options"] = list(PAGE_SIZES)
     controller.browser_table.on(

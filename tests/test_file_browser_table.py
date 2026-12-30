@@ -865,6 +865,7 @@ def test_real_ancestor_menu_navigation_and_home_recovery(monkeypatch, failure):
                 await click(list(menu.default_slot.children)[0])
                 assert menu.value is False
                 assert table.browser_table is None
+                assert not table.initial_loading.visible
                 assert table.directory_rows == []
                 assert not table.footer_container.default_slot.children
                 assert any(
@@ -882,6 +883,7 @@ def test_real_ancestor_menu_navigation_and_home_recovery(monkeypatch, failure):
                 await click(home_label.parent_slot.parent)
                 assert table.current_path == Path(".")
                 assert table.browser_table.rows[0]["path"] == "sample.txt"
+                assert not table.initial_loading.visible
             finally:
                 client.delete()
 
@@ -1120,6 +1122,8 @@ def test_late_listing_cannot_replace_newer_navigation(monkeypatch, fails):
 
                 first = asyncio.create_task(navigate("slow"))
                 await asyncio.wait_for(requested.wait(), timeout=2)
+                assert original.props["loading"] and original.props["inert"]
+                assert not table.initial_loading.visible
                 second = asyncio.create_task(navigate("latest"))
                 await asyncio.sleep(0)
                 assert table.current_path == Path("latest")
@@ -1128,6 +1132,9 @@ def test_late_listing_cannot_replace_newer_navigation(monkeypatch, fails):
                 assert table.browser_table is original
                 assert published and set(published) == {"latest/report.txt"}
                 assert original.rows[0]["path"] == "latest/report.txt"
+                assert not original.props.get("loading")
+                assert not original.props.get("inert")
+                assert not table.initial_loading.visible
                 assert not table.busy
                 assert all(
                     element._text != "Failed to load directory."
