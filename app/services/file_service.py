@@ -483,6 +483,9 @@ class StorageManager:
         backend = self._get_current_backend()
         return await backend.get_directory_size(remote_path)
 
+    def iter_search_entries(self, remote_path: str, cancelled):
+        return self._get_current_backend().iter_search_entries(remote_path, cancelled)
+
     async def search(
         self, query: str, remote_path: str, offset: int, limit: int
     ) -> list[FileMetadata | DirMetadata]:

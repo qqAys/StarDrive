@@ -228,3 +228,48 @@ def test_conflict_overwrite_and_abort(driver, monkeypatch):
 def register_sample(monkeypatch, provider):
     monkeypatch.setattr(registry, "_providers", registry._providers.copy())
     registry.register(provider)
+
+
+def test_recursive_search_scope_and_extension_filters(driver):
+    from app.ui.components.search_cursor import SearchCursor, SearchFilters
+
+    async def scenario():
+        owner = driver.owner
+        owner.create_directory("project/docs/archive/empty")
+        await owner.upload_file(chunks(b""), "project/docs/archive/SAME.PDF")
+        await owner.upload_file(chunks(b"x"), "project/docs/archive/same.pdf.txt")
+        await owner.upload_file(chunks(b""), "project/docs/same.pdf")
+        await owner.upload_file(chunks(b""), "project/docs-old/same.pdf")
+        await driver.other.upload_file(chunks(b""), "project/docs/other.pdf")
+        manager = file_service.StorageManager(backend=owner)
+        manager.set_current_backend(owner.name)
+
+        async def paths(path, filters):
+            cursor = SearchCursor(manager, path, "", filters, None, set())
+            try:
+                results = []
+                while page := await cursor.page(1):
+                    results.extend(item.path for item in page)
+                assert not cursor.failed and len(set(results)) == len(results)
+                return set(results)
+            finally:
+                cursor.close()
+
+        files = SearchFilters(extensions=frozenset({"pdf"}), sizes=(0, 0))
+        assert await paths("project/docs", files) == {
+            "project/docs/same.pdf",
+            "project/docs/archive/SAME.PDF",
+        }
+        assert await paths("project/docs", SearchFilters(kind="dir")) == {
+            "project/docs/archive",
+            "project/docs/archive/empty",
+        }
+        assert await paths(".", files) == {
+            "project/docs/same.pdf",
+            "project/docs/archive/SAME.PDF",
+            "project/docs-old/same.pdf",
+        }
+        with pytest.raises(StoragePermissionError):
+            list(manager.iter_search_entries("../", lambda: False))
+
+    asyncio.run(scenario())
