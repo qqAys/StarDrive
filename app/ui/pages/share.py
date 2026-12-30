@@ -10,18 +10,20 @@ from starlette.responses import RedirectResponse
 from app.core.i18n import _
 from app.crud.user_crud import UserCRUD
 from app.models.file_download_model import FileDownloadInfo
-from app.schemas.file_schema import FileMetadata, DirMetadata, FileSource
+from app.schemas.file_schema import FileMetadata, DirMetadata, FileSource, FileType
 from app.services.download_service import verify_download_token
 from app.services.file_service import (
     create_user_storage_manager,
     get_file_icon,
-    get_download_info,
     record_share_open,
     generate_download_url,
 )
+from app.services.share_preview import SharePreview, admitted_share
+from app.services.storage_config_service import storage_config
 from app.storage.base import StorageError
 from app.ui.components.base import BaseLayout
 from app.ui.components.dialog import ConfirmDialog, FileBrowserDialog
+from app.ui.components.media_preview import MediaDialog
 from app.ui.components.notify import notify
 from app.ui.pages.error_page import render_404
 from app.ui.pages.share_access import render_share_access_page
@@ -86,15 +88,19 @@ async def index(
     if validated_data.access_code and not app.storage.user.pop(access_key, False):
         return await render_share_access_page(validated_data, share_by)
 
+    profile = storage_config.current_profile
     try:
         file_manager = create_user_storage_manager(validated_data.user_id)
+        ui.context.client.on_delete(file_manager.close)
         file_info: FileMetadata | DirMetadata = await asyncio.to_thread(
             file_manager.get_file_metadata, validated_data.path
         )
     except (OSError, StorageError):
         return unavailable()
-    if file_info.type != validated_data.type or not await record_share_open(
-        validated_data.id
+    if (
+        profile is not storage_config.current_profile
+        or file_info.type != validated_data.type
+        or not await record_share_open(validated_data.id)
     ):
         return unavailable()
 
@@ -108,8 +114,7 @@ async def index(
         file_path = Path(file_info.path)
 
         async def still_active():
-            latest = await get_download_info(validated_data.id)
-            if latest and latest.active_share:
+            if await admitted_share(validated_data, profile):
                 return True
             notify.error(_("This share link is no longer available"))
             return False
@@ -164,12 +169,67 @@ async def index(
             """Open a file browser dialog for shared directories."""
             if await still_active():
                 await FileBrowserDialog(
-                    file_manager, file_path, validated_data.id, still_active
+                    file_manager, file_path, still_active, show_preview, download
                 ).open()
 
-        async def on_download_button_click():
+        current_preview: MediaDialog | None = None
+
+        def close_preview():
+            if current_preview:
+                current_preview.dialog.close()
+
+        ui.context.client.on_delete(close_preview)
+
+        async def show_preview(paths: list[Path], index: int):
+            nonlocal current_preview
+            if current_preview:
+                return
+            while 0 <= index < len(paths):
+                path = paths[index]
+                target = SharePreview(
+                    validated_data,
+                    request.session["id"],
+                    profile,
+                    file_manager,
+                    str(path),
+                )
+                if not await target.authorized():
+                    notify.error(_("This share link is no longer available"))
+                    return
+                if current_preview:
+                    return
+                preview = MediaDialog(file_manager, path, shared=target)
+                current_preview = preview
+                preview.position = (index, len(paths))
+                preview.authorize = target.authorized
+                try:
+                    result = await preview.open()
+                finally:
+                    target.revoke()
+                    preview.dispose()
+                    current_preview = None
+                if result == "download":
+                    if await still_active():
+                        await download(path)
+                    return
+                if result == "previous":
+                    index -= 1
+                elif result == "next":
+                    index += 1
+                elif result != "retry":
+                    return
+
+        async def download(path: Path):
             """Prompt confirmation and initiate download for file or folder."""
-            if file_info.is_dir:
+            folder = path == file_path and file_info.is_dir
+            if path != file_path:
+                confirm = await ConfirmDialog(
+                    _("Confirm Download"),
+                    _("Are you sure you want to download **`{name}`**?").format(
+                        name=path.name
+                    ),
+                ).open()
+            elif folder:
                 confirm = await ConfirmDialog(
                     _("Download folder"),
                     _(
@@ -189,9 +249,9 @@ async def index(
                 return
 
             download_url = await generate_download_url(
-                target_path=file_info.path,
-                name=file_info.name,
-                type_=file_info.type,
+                target_path=str(path),
+                name=path.name,
+                type_=FileType.DIR if folder else FileType.FILE,
                 source=FileSource.DOWNLOAD,
                 share_id=validated_data.id,
                 base_path=validated_data.path,
@@ -226,8 +286,14 @@ async def index(
                     ui.button(
                         _("Browse"), icon="folder_open", on_click=on_browse_button_click
                     ).props("outline").classes("grow")
+                else:
+                    ui.button(
+                        _("Preview file"),
+                        icon="visibility",
+                        on_click=lambda: show_preview([file_path], 0),
+                    ).props("outline").classes("grow")
                 ui.button(
-                    _("Download"), icon="download", on_click=on_download_button_click
+                    _("Download"), icon="download", on_click=lambda: download(file_path)
                 ).classes("grow")
 
             ui.separator()

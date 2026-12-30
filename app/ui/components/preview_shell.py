@@ -15,7 +15,9 @@ def preview_button(icon, title, on_click=None):
     return button
 
 
-def preview_bar(dialog, name, index=0, count=0, *, retry=False, tools=None):
+def preview_bar(
+    dialog, name, index=0, count=0, *, retry=False, tools=None, allow_share=True
+):
     with ui.row().classes("sd-preview-bar w-full items-center"):
         ui.label(name).classes("sd-preview-name").props("dir=auto").tooltip(name)
 
@@ -37,5 +39,6 @@ def preview_bar(dialog, name, index=0, count=0, *, retry=False, tools=None):
             tools()
         if count:
             control("download", _("Download"), "download")
-            control("share", _("Create share link"), "share")
+            if allow_share:
+                control("share", _("Create share link"), "share")
         control("close", _("Close"), None)

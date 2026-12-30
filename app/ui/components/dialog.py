@@ -11,7 +11,6 @@ from app.schemas.file_schema import (
     DirMetadata,
     FileMetadata,
     FileSource,
-    FileType,
 )
 from app.services.file_service import (
     StorageManager,
@@ -29,7 +28,10 @@ FILE_NAME_SLOT = """
 <q-td :props="props" class="sd-name">
   <div class="sd-entry">
     <q-icon :name="props.row.icon" size="22px" color="primary"/>
-    <b>{{ props.row.name }}</b>
+    <div class="sd-entry-text">
+      <b>{{ props.row.name }}</b>
+      <small v-if="props.row.preview">{{ props.row.size }}</small>
+    </div>
   </div>
 </q-td>
 """
@@ -186,13 +188,15 @@ class FileBrowserDialog(Dialog):
         self,
         file_service: StorageManager,
         target_path: Path,
-        share_id: str,
         authorize: Callable,
+        preview: Callable,
+        download: Callable,
     ):
         super().__init__()
         self.file_manager = file_service
         self.target_root_path = target_path
-        self.share_id = share_id
+        self.preview = preview
+        self.download = download
         self.authorize = authorize
         self.title_label: Optional[ui.label] = None
 
@@ -200,12 +204,14 @@ class FileBrowserDialog(Dialog):
         with self.dialog, ui.card().classes("w-full"):
             # Header
             with ui.row().classes("w-full justify-between"):
-                self.title_label = ui.label().classes(self.title_class)
+                self.title_label = ui.label().classes(
+                    self.title_class + " min-w-0 flex-1 break-all"
+                )
                 ui.button(
                     icon="close", on_click=lambda: self.dialog.submit(None)
-                ).props("flat dense")
+                ).props("flat dense").props["aria-label"] = _("Close")
 
-            with ui.scroll_area().classes("w-full").style("height: min(60dvh, 600px)"):
+            with ui.column().classes("w-full min-h-0"):
                 columns = [
                     {"name": "name", "label": _("Name"), "field": "name"},
                     {
@@ -214,18 +220,42 @@ class FileBrowserDialog(Dialog):
                         "field": "size",
                         "align": "right",
                         "style": "width:0px",
+                        "classes": "sd-size",
+                        "headerClasses": "sd-size",
+                    },
+                    {
+                        "name": "preview",
+                        "label": "",
+                        "field": "preview",
+                        "style": "width:0px",
                     },
                 ]
-                table = ui.table(
-                    columns=columns,
-                    rows=[],
-                    column_defaults={
-                        "sortable": False,
-                        "align": "left",
-                        "required": True,
-                    },
-                ).classes("w-full")
+                table = (
+                    ui.table(
+                        columns=columns,
+                        rows=[],
+                        column_defaults={
+                            "sortable": False,
+                            "align": "left",
+                            "required": True,
+                        },
+                    )
+                    .classes("sd-files w-full")
+                    .style("max-height: min(65dvh, 600px)")
+                )
                 table.add_slot("body-cell-name", FILE_NAME_SLOT)
+                table.add_slot(
+                    "body-cell-preview",
+                    """
+                    <q-td :props="props" class="q-px-xs">
+                      <q-btn v-if="!props.row.is_dir" flat round icon="visibility"
+                        color="primary" :aria-label="props.row.preview"
+                        @click.stop="$parent.$emit('preview', props.row.name)">
+                        <q-tooltip>{{ props.row.preview }}</q-tooltip>
+                      </q-btn>
+                    </q-td>
+                    """,
+                )
                 target_path = self.target_root_path
 
                 # Back to parent button
@@ -282,46 +312,45 @@ class FileBrowserDialog(Dialog):
                     )
                     rows = []
                     for meta in entries:
-                        if meta.name.startswith("."):
+                        if (
+                            not meta.name
+                            or meta.name.startswith(".")
+                            or Path(meta.name).name != meta.name
+                            or "\\" in meta.name
+                        ):
                             continue
                         rows.append(
                             {
                                 "name": meta.name,
                                 "icon": get_file_icon(meta.type, meta.extension),
                                 "raw_name": meta.name,
+                                "preview": _("Preview file"),
                                 "size": bytes_to_human_readable(meta.size),
                                 "is_dir": meta.is_dir,
                             }
                         )
                     table.rows = rows
 
+                async def handle_preview(e: events.GenericEventArguments):
+                    if table.is_deleted or table.props.get("loading"):
+                        return
+                    names = [row["name"] for row in table.rows if not row["is_dir"]]
+                    if e.args in names:
+                        await self.preview(
+                            [target_path / name for name in names], names.index(e.args)
+                        )
+
                 async def handle_row_click(e: events.GenericEventArguments):
                     click_event_params, click_row, click_index = e.args
                     if click_row not in table.rows:
                         return
-                    file_name = click_row["raw_name"]
-                    click_path = str(target_path / file_name)
+                    path = target_path / click_row["raw_name"]
                     if click_row["is_dir"]:
-                        await refresh_table(target_path / file_name)
+                        await refresh_table(path)
                     else:
-                        confirm = await ConfirmDialog(
-                            _("Confirm Download"),
-                            _("Are you sure you want to download **`{name}`**?").format(
-                                name=file_name
-                            ),
-                        ).open()
-                        if confirm and await self.authorize():
-                            download_url = await generate_download_url(
-                                target_path=click_path,
-                                name=file_name,
-                                type_=FileType.FILE,
-                                source=FileSource.DOWNLOAD,
-                                share_id=self.share_id,
-                                base_path=str(self.target_root_path),
-                            )
-                            if download_url:
-                                ui.navigate.to(download_url)
+                        await self.download(path)
 
+                table.on("preview", handle_preview)
                 table.on("row-click", handle_row_click)
                 await refresh_table(target_path)
         return await Dialog.open(self)
