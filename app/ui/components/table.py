@@ -108,7 +108,11 @@ class FileBrowserTable:
         self.thumb_slots = asyncio.Semaphore(2)
         self.thumb_requests = set()
         self.browser_host = ui.element().classes("sd-stage")
-        self.loading = ui.linear_progress().props("indeterminate").classes("w-full")
+        self.initial_loading = (
+            ui.linear_progress(show_value=False)
+            .props("indeterminate")
+            .classes("w-full")
+        )
         self.displayed_path = None
         self.busy = False
         self.name_filter = ""
@@ -127,7 +131,7 @@ class FileBrowserTable:
             path = self.current_path
             token = self._breadcrumb_generation
             changed = path != self.displayed_path
-            self.loading.set_visibility(True)
+            self.initial_loading.set_visibility(self.browser_table is None)
             self.busy = True
             if self.browser_table:
                 self.browser_table.props("loading inert")
@@ -165,7 +169,7 @@ class FileBrowserTable:
                 return
             finally:
                 self.busy = False
-                self.loading.set_visibility(False)
+                self.initial_loading.set_visibility(False)
                 if self.browser_table:
                     self.browser_table.props(remove="loading inert")
             if (
