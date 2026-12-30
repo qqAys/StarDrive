@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  0.1.0\n"
 "Report-Msgid-Bugs-To: me@qqays.xyz\n"
-"POT-Creation-Date: 2026-12-30 14:25+0800\n"
+"POT-Creation-Date: 2026-12-30 14:55+0800\n"
 "PO-Revision-Date: 2025-12-31 09:28+0000\n"
 "Last-Translator: Jinx <me@qqays.xyz>\n"
 "Language: zh_CN\n"
@@ -80,7 +80,7 @@ msgstr "您需要登录后才能访问此页面。"
 msgid "Your account has been disabled."
 msgstr "您的账户已被禁用。"
 
-#: app/security/guards.py:80
+#: app/security/guards.py:80 app/ui/pages/admin/links.py:94
 msgid "You don’t have access to this page."
 msgstr "您没有权限访问此页面。"
 
@@ -154,116 +154,116 @@ msgid ""
 "sharing files."
 msgstr "服务 URL 尚未设置。在分享文件前请先在控制台中配置。"
 
-#: app/services/file_service.py:833
+#: app/services/file_service.py:844
 msgid "Name cannot be empty or consist only of spaces."
 msgstr "名称不能为空或全空格。"
 
-#: app/services/file_service.py:838
+#: app/services/file_service.py:849
 #, python-brace-format
 msgid "Name is too long (maximum {max_length} characters)."
 msgstr "名称过长（最多 {max_length} 个字符）。"
 
-#: app/services/file_service.py:846
+#: app/services/file_service.py:857
 msgid "Name must be a relative path and cannot start with a path separator."
 msgstr "名称必须是相对路径，且不能以路径分隔符开头。"
 
-#: app/services/file_service.py:851
+#: app/services/file_service.py:862
 msgid "Invalid path format."
 msgstr "路径格式无效。"
 
-#: app/services/file_service.py:856
+#: app/services/file_service.py:867
 msgid "Name cannot contain '..' to navigate outside the base directory."
 msgstr "名称不能包含“..”以避免导航到基础目录之外。"
 
-#: app/services/file_service.py:862
+#: app/services/file_service.py:873
 msgid ""
 "Name must be a relative path and cannot start with a path separator or "
 "drive letter."
 msgstr "名称必须是相对路径，且不能以路径分隔符或驱动器盘符开头。"
 
-#: app/services/file_service.py:880
+#: app/services/file_service.py:891
 msgid "Name cannot contain '/' on Linux/Unix systems."
 msgstr "在 Linux/Unix 系统上，名称不能包含“/”字符。"
 
-#: app/services/file_service.py:886
+#: app/services/file_service.py:897
 #, python-brace-format
 msgid "Name cannot contain any of the following characters: {forbidden_chars}"
 msgstr "名称不能包含以下字符：{forbidden_chars}"
 
-#: app/services/file_service.py:892
+#: app/services/file_service.py:903
 #, python-brace-format
 msgid "The name segment '{segment}' is a reserved system name on Windows."
 msgstr "名称片段 '{segment}' 是系统保留名称。"
 
-#: app/services/file_service.py:898
+#: app/services/file_service.py:909
 msgid "Name segments cannot end with a space or a dot on Windows."
 msgstr "在 Windows 系统上文件名段不能以空格或句点结尾。"
 
-#: app/services/file_service.py:901
+#: app/services/file_service.py:912
 msgid "Name is valid."
 msgstr "名称有效。"
 
-#: app/services/file_service.py:1003
+#: app/services/file_service.py:1014
 msgid "File name"
 msgstr "文件名"
 
-#: app/services/file_service.py:1004 app/ui/components/dialog.py:490
+#: app/services/file_service.py:1015 app/ui/components/dialog.py:490
 msgid "Path"
 msgstr "路径"
 
-#: app/services/file_service.py:1005
+#: app/services/file_service.py:1016
 msgid "File size"
 msgstr "文件大小"
 
-#: app/services/file_service.py:1009 app/services/file_service.py:1018
+#: app/services/file_service.py:1020 app/services/file_service.py:1029
 msgid "Format"
 msgstr "格式"
 
-#: app/services/file_service.py:1010 app/ui/components/dialog.py:491
+#: app/services/file_service.py:1021 app/ui/components/dialog.py:491
 #: app/ui/components/file_view.py:24 app/ui/pages/share.py:239
 msgid "Type"
 msgstr "类型"
 
-#: app/services/file_service.py:1019 app/ui/components/dialog.py:213
+#: app/services/file_service.py:1030 app/ui/components/dialog.py:213
 #: app/ui/components/dialog.py:492 app/ui/components/dialog.py:516
 #: app/ui/components/file_view.py:42 app/ui/components/file_view.py:355
 #: app/ui/pages/share.py:212
 msgid "Size"
 msgstr "大小"
 
-#: app/services/file_service.py:1020
+#: app/services/file_service.py:1031
 msgid "Color mode"
 msgstr "颜色模式"
 
-#: app/services/file_service.py:1025
+#: app/services/file_service.py:1036
 msgid "DPI"
 msgstr "DPI"
 
-#: app/services/file_service.py:1039
+#: app/services/file_service.py:1050
 msgid "Camera make"
 msgstr "相机制造商"
 
-#: app/services/file_service.py:1040
+#: app/services/file_service.py:1051
 msgid "Camera model"
 msgstr "相机型号"
 
-#: app/services/file_service.py:1041
+#: app/services/file_service.py:1052
 msgid "Lens model"
 msgstr "镜头型号"
 
-#: app/services/file_service.py:1042
+#: app/services/file_service.py:1053
 msgid "Software"
 msgstr "软件"
 
-#: app/services/file_service.py:1043
+#: app/services/file_service.py:1054
 msgid "Date taken"
 msgstr "拍摄日期"
 
-#: app/services/file_service.py:1044
+#: app/services/file_service.py:1055
 msgid "Date modified"
 msgstr "修改日期"
 
-#: app/services/file_service.py:1053 app/ui/components/media_preview.py:603
+#: app/services/file_service.py:1064 app/ui/components/media_preview.py:603
 #: app/ui/components/media_preview.py:607
 #: app/ui/components/media_preview.py:608
 msgid "GPS"
@@ -557,14 +557,15 @@ msgstr "复制到剪贴板失败"
 
 #: app/ui/components/dialog.py:86 app/ui/components/dialog.py:116
 #: app/ui/components/dialog.py:175 app/ui/components/dialog.py:426
-#: app/ui/components/upload_queue.py:57 app/ui/pages/admin/storage.py:151
-#: app/ui/pages/admin/users.py:192 app/ui/pages/admin/users.py:323
+#: app/ui/components/upload_queue.py:57 app/ui/pages/admin/links.py:256
+#: app/ui/pages/admin/storage.py:151 app/ui/pages/admin/users.py:192
+#: app/ui/pages/admin/users.py:323
 msgid "Cancel"
 msgstr "取消"
 
 #: app/ui/components/dialog.py:90 app/ui/components/dialog.py:119
 #: app/ui/components/dialog.py:178 app/ui/components/dialog.py:430
-#: app/ui/components/upload_queue.py:56
+#: app/ui/components/upload_queue.py:56 app/ui/pages/admin/links.py:260
 msgid "Confirm"
 msgstr "确定"
 
@@ -701,6 +702,7 @@ msgid "Accessed"
 msgstr "访问时间"
 
 #: app/ui/components/dialog.py:502 app/ui/components/share_dialog.py:233
+#: app/ui/pages/admin/links.py:168 app/ui/pages/admin/links.py:242
 #: app/ui/pages/share.py:245
 msgid "Created"
 msgstr "创建时间"
@@ -737,8 +739,8 @@ msgstr "重命名"
 
 #: app/ui/components/dialog.py:555 app/ui/components/file_controls.py:44
 #: app/ui/components/file_view.py:295 app/ui/components/share_dialog.py:278
-#: app/ui/pages/admin/storage.py:294 app/ui/pages/admin/users.py:83
-#: app/ui/pages/admin/users.py:402
+#: app/ui/pages/admin/links.py:188 app/ui/pages/admin/storage.py:294
+#: app/ui/pages/admin/users.py:83 app/ui/pages/admin/users.py:402
 msgid "Delete"
 msgstr "删除"
 
@@ -766,6 +768,7 @@ msgid "Could not calculate usage."
 msgstr "无法统计用量。"
 
 #: app/ui/components/dialog.py:602 app/ui/components/share_dialog.py:152
+#: app/ui/pages/admin/links.py:235
 msgid "Confirm Delete"
 msgstr "确认删除"
 
@@ -826,10 +829,12 @@ msgid "Search all files"
 msgstr "搜索全部文件"
 
 #: app/ui/components/file_controls.py:22 app/ui/components/share_dialog.py:59
+#: app/ui/pages/admin/links.py:40
 msgid "Share links"
 msgstr "分享链接"
 
 #: app/ui/components/file_controls.py:23 app/ui/components/share_dialog.py:59
+#: app/ui/pages/admin/links.py:41
 msgid "Upload links"
 msgstr "上传链接"
 
@@ -928,7 +933,7 @@ msgid "Quick Look"
 msgstr "快速查看"
 
 #: app/ui/components/file_view.py:170 app/ui/components/share_dialog.py:333
-#: app/ui/pages/admin/users.py:52
+#: app/ui/pages/admin/links.py:53 app/ui/pages/admin/users.py:52
 msgid "Search"
 msgstr "搜索"
 
@@ -997,6 +1002,7 @@ msgstr "排序"
 
 #: app/ui/components/file_view.py:371 app/ui/components/file_view.py:372
 #: app/ui/components/share_dialog.py:299 app/ui/components/share_dialog.py:300
+#: app/ui/pages/admin/links.py:59 app/ui/pages/admin/links.py:60
 #: app/ui/pages/admin/storage.py:33
 msgid "Refresh"
 msgstr "刷新"
@@ -1034,8 +1040,8 @@ msgstr "更新时间起始日（YYYY-MM-DD）"
 msgid "Updated on or before (YYYY-MM-DD)"
 msgstr "更新时间结束日（YYYY-MM-DD）"
 
-#: app/ui/components/header.py:50 app/ui/pages/console.py:67
-#: app/ui/pages/console.py:73
+#: app/ui/components/header.py:50 app/ui/pages/console.py:68
+#: app/ui/pages/console.py:74
 msgid "Console"
 msgstr "控制台"
 
@@ -1276,11 +1282,11 @@ msgstr "搜索中断，当前结果不完整。请重试以继续。"
 msgid "Search failed. Retry to continue."
 msgstr "搜索失败，请重试以继续。"
 
-#: app/ui/components/share_dialog.py:58
+#: app/ui/components/share_dialog.py:58 app/ui/pages/admin/links.py:236
 msgid "Upload link"
 msgstr "上传链接"
 
-#: app/ui/components/share_dialog.py:58
+#: app/ui/components/share_dialog.py:58 app/ui/pages/admin/links.py:236
 msgid "Share link"
 msgstr "分享链接"
 
@@ -1300,21 +1306,21 @@ msgstr "无法保存上传链接，请检查目标文件夹后重试。"
 msgid "Could not save the share link. Refresh and try again."
 msgstr "无法保存分享链接，请刷新后重试。"
 
-#: app/ui/components/share_dialog.py:92
+#: app/ui/components/share_dialog.py:92 app/ui/pages/admin/links.py:128
 #, python-brace-format
 msgid "Upload links ({count})"
 msgstr "共 {count} 个上传链接"
 
-#: app/ui/components/share_dialog.py:94
+#: app/ui/components/share_dialog.py:94 app/ui/pages/admin/links.py:130
 #, python-brace-format
 msgid "Share links ({count})"
 msgstr "共 {count} 个分享链接"
 
-#: app/ui/components/share_dialog.py:103
+#: app/ui/components/share_dialog.py:103 app/ui/pages/admin/links.py:139
 msgid "No upload links found."
 msgstr "未找到上传链接。"
 
-#: app/ui/components/share_dialog.py:105
+#: app/ui/components/share_dialog.py:105 app/ui/pages/admin/links.py:141
 msgid "No share links found."
 msgstr "未找到分享链接。"
 
@@ -1346,7 +1352,7 @@ msgstr "已清理 {count} 条分享链接。"
 msgid "Could not clear share links. Please retry."
 msgstr "清理分享链接失败，请重试。"
 
-#: app/ui/components/share_dialog.py:154
+#: app/ui/components/share_dialog.py:154 app/ui/pages/admin/links.py:249
 msgid "Delete this upload link? Files already received will be kept."
 msgstr "确认删除此上传链接？已收到的文件会保留。"
 
@@ -1354,11 +1360,11 @@ msgstr "确认删除此上传链接？已收到的文件会保留。"
 msgid "Are you sure you want to delete this share link?"
 msgstr "您确定要删除这个分享链接吗？"
 
-#: app/ui/components/share_dialog.py:166
+#: app/ui/components/share_dialog.py:166 app/ui/pages/admin/links.py:222
 msgid "Upload link deleted"
 msgstr "上传链接已删除"
 
-#: app/ui/components/share_dialog.py:166
+#: app/ui/components/share_dialog.py:166 app/ui/pages/admin/links.py:222
 msgid "Share link deleted"
 msgstr "分享链接已删除"
 
@@ -1366,19 +1372,20 @@ msgstr "分享链接已删除"
 msgid "Access code copied."
 msgstr "访问码已复制。"
 
-#: app/ui/components/share_dialog.py:202
+#: app/ui/components/share_dialog.py:202 app/ui/pages/admin/links.py:29
 msgid "Expired"
 msgstr "已过期"
 
 #: app/ui/components/share_dialog.py:204 app/ui/components/share_dialog.py:210
+#: app/ui/pages/admin/links.py:28
 msgid "Disabled"
 msgstr "已停用"
 
-#: app/ui/components/share_dialog.py:206
+#: app/ui/components/share_dialog.py:206 app/ui/pages/admin/links.py:30
 msgid "Limit reached"
 msgstr "次数已用完"
 
-#: app/ui/components/share_dialog.py:208
+#: app/ui/components/share_dialog.py:208 app/ui/pages/admin/links.py:32
 msgid "Other storage profile"
 msgstr "其他存储档案"
 
@@ -1391,7 +1398,7 @@ msgstr "有效"
 msgid "Opens: {count}"
 msgstr "已打开 {count} 次"
 
-#: app/ui/components/share_dialog.py:217
+#: app/ui/components/share_dialog.py:217 app/ui/pages/admin/links.py:158
 #, python-brace-format
 msgid "Opens: {count} / {limit}"
 msgstr "已打开 {count} / {limit} 次"
@@ -1409,13 +1416,13 @@ msgid "Anonymous share"
 msgstr "匿名分享"
 
 #: app/ui/components/share_dialog.py:238 app/ui/components/share_dialog.py:358
-#: app/ui/pages/collect.py:105 app/ui/pages/share.py:220
-#: app/ui/pages/share_access.py:76
+#: app/ui/pages/admin/links.py:173 app/ui/pages/collect.py:105
+#: app/ui/pages/share.py:220 app/ui/pages/share_access.py:76
 msgid "Never expires"
 msgstr "永不过期"
 
-#: app/ui/components/share_dialog.py:240 app/ui/pages/collect.py:101
-#: app/ui/pages/share_access.py:78
+#: app/ui/components/share_dialog.py:240 app/ui/pages/admin/links.py:175
+#: app/ui/pages/collect.py:101 app/ui/pages/share_access.py:78
 #, python-brace-format
 msgid "Expires at {time}"
 msgstr "有效期至 {time}"
@@ -1437,11 +1444,11 @@ msgstr "公共访问"
 msgid "Copy"
 msgstr "复制"
 
-#: app/ui/components/share_dialog.py:271
+#: app/ui/components/share_dialog.py:271 app/ui/pages/admin/links.py:183
 msgid "Disable"
 msgstr "停用"
 
-#: app/ui/components/share_dialog.py:271
+#: app/ui/components/share_dialog.py:271 app/ui/pages/admin/links.py:183
 msgid "Enable"
 msgstr "启用"
 
@@ -1492,7 +1499,7 @@ msgid "Open limit"
 msgstr "打开次数"
 
 #: app/ui/components/share_dialog.py:390 app/ui/components/table.py:231
-#: app/ui/pages/admin/rows.py:64
+#: app/ui/pages/admin/links.py:163 app/ui/pages/admin/rows.py:64
 msgid "Unlimited"
 msgstr "无限制"
 
@@ -1965,123 +1972,127 @@ msgstr "链接可能已过期、次数已用完、已停用或已删除。"
 msgid "You can add files and folders here. Existing files are skipped."
 msgstr "可在此上传文件和文件夹，已有的同名文件将跳过。"
 
-#: app/ui/pages/console.py:76 app/ui/pages/console.py:141
+#: app/ui/pages/console.py:77 app/ui/pages/console.py:150
 msgid "Overview"
 msgstr "概览"
 
-#: app/ui/pages/admin/appearance.py:16 app/ui/pages/console.py:77
+#: app/ui/pages/admin/appearance.py:16 app/ui/pages/console.py:78
 msgid "Appearance"
 msgstr "外观"
 
-#: app/ui/pages/admin/storage.py:23 app/ui/pages/console.py:78
+#: app/ui/pages/admin/storage.py:23 app/ui/pages/console.py:79
 msgid "Storage backend"
 msgstr "存储后端"
 
-#: app/ui/pages/admin/users.py:13 app/ui/pages/console.py:79
+#: app/ui/pages/admin/users.py:13 app/ui/pages/console.py:80
 msgid "User management"
 msgstr "用户管理"
 
-#: app/ui/pages/console.py:80 app/ui/pages/console.py:162
+#: app/ui/pages/admin/links.py:34 app/ui/pages/console.py:81
+msgid "Link management"
+msgstr "链接管理"
+
+#: app/ui/pages/console.py:82 app/ui/pages/console.py:171
 msgid "System status"
 msgstr "系统状态"
 
-#: app/ui/pages/console.py:81 app/ui/pages/console.py:192
+#: app/ui/pages/console.py:83 app/ui/pages/console.py:201
 msgid "Developer tools"
 msgstr "开发工具"
 
-#: app/ui/pages/console.py:145
+#: app/ui/pages/console.py:154
 msgid "Active storage"
 msgstr "当前存储"
 
-#: app/ui/pages/admin/storage.py:103 app/ui/pages/console.py:147
+#: app/ui/pages/admin/storage.py:103 app/ui/pages/console.py:156
 msgid "Backend type"
 msgstr "后端类型"
 
-#: app/ui/pages/console.py:148
+#: app/ui/pages/console.py:157
 msgid "Local root"
 msgstr "本地根目录"
 
-#: app/ui/pages/console.py:150
+#: app/ui/pages/console.py:159
 msgid "Service settings"
 msgstr "服务设置"
 
-#: app/ui/pages/console.py:151
+#: app/ui/pages/console.py:160
 msgid "Service URL"
 msgstr "服务 URL"
 
-#: app/ui/pages/console.py:156
+#: app/ui/pages/console.py:165
 msgid ""
 "Storage switching changes which backend is displayed and used. It does "
 "not migrate or merge files."
 msgstr "切换存储会改变文件浏览器显示和使用的后端，不会迁移或合并文件。"
 
-#: app/ui/pages/console.py:164
+#: app/ui/pages/console.py:173
 msgid "CPU usage"
 msgstr "CPU 使用率"
 
-#: app/ui/pages/console.py:165
+#: app/ui/pages/console.py:174
 msgid "Memory usage"
 msgstr "内存使用率"
 
-#: app/ui/pages/console.py:166
+#: app/ui/pages/console.py:175
 msgid "Disk usage"
 msgstr "磁盘使用率"
 
-#: app/ui/pages/console.py:167
+#: app/ui/pages/console.py:176
 msgid "Application memory"
 msgstr "应用内存"
 
-#: app/ui/pages/console.py:168
+#: app/ui/pages/console.py:177
 msgid "Load average"
 msgstr "负载平均值"
 
-#: app/ui/pages/console.py:193
+#: app/ui/pages/console.py:202
 msgid "These tools are intended for maintenance and debugging."
 msgstr "这些工具用于维护和调试。"
 
-#: app/ui/pages/console.py:198
+#: app/ui/pages/console.py:207
 msgid "Run garbage collection"
 msgstr "运行垃圾回收"
 
-#: app/ui/pages/console.py:200
+#: app/ui/pages/console.py:209
 msgid "Show object count"
 msgstr "显示对象引用计数"
 
-#: app/ui/pages/console.py:202
+#: app/ui/pages/console.py:211
 #, python-brace-format
 msgid "Object count: {count}"
 msgstr "对象引用计数：{count}"
 
-#: app/ui/pages/console.py:205 app/ui/pages/console.py:210
+#: app/ui/pages/console.py:214 app/ui/pages/console.py:219
 msgid "Reload app"
 msgstr "重启"
 
-#: app/ui/pages/console.py:211
+#: app/ui/pages/console.py:220
 msgid "This will restart the application. Continue?"
 msgstr "这将重启应用程序。是否继续？"
 
-#: app/ui/pages/console.py:216
+#: app/ui/pages/console.py:225
 #, python-brace-format
 msgid "Restarting {app_name}…"
 msgstr "正在重启 {app_name}…"
 
-#: app/ui/pages/console.py:246
+#: app/ui/pages/console.py:255
 msgid "NiceGUI storage editors"
 msgstr "NiceGUI 存储编辑器"
 
-#: app/ui/pages/console.py:249
+#: app/ui/pages/console.py:258
 msgid "Global storage"
 msgstr "全局存储"
 
-#: app/ui/pages/console.py:255
+#: app/ui/pages/console.py:264
 msgid "User storage"
 msgstr "用户存储"
 
-#: app/ui/pages/console.py:261
+#: app/ui/pages/console.py:270
 msgid "Client storage"
 msgstr "客户端存储"
 
-#: app/ui/pages/console.py:267
+#: app/ui/pages/console.py:276
 msgid "Browser storage"
 msgstr "浏览器存储"
 
@@ -2420,6 +2431,50 @@ msgstr "主题已保存。刷新页面后所有界面元素都会更新。"
 #: app/ui/pages/admin/appearance.py:116
 msgid "Save theme"
 msgstr "保存主题"
+
+#: app/ui/pages/admin/links.py:26
+msgid "All statuses"
+msgstr "全部状态"
+
+#: app/ui/pages/admin/links.py:27
+msgid "Enabled"
+msgstr "已启用"
+
+#: app/ui/pages/admin/links.py:31
+msgid "Unavailable"
+msgstr "不可用"
+
+#: app/ui/pages/admin/links.py:44
+msgid "Creator email, file name or path"
+msgstr "创建者邮箱、文件名或路径"
+
+#: app/ui/pages/admin/links.py:49
+msgid "Status"
+msgstr "状态"
+
+#: app/ui/pages/admin/links.py:118
+msgid "Could not load links. Refresh to try again."
+msgstr "无法加载链接，请刷新重试。"
+
+#: app/ui/pages/admin/links.py:215
+msgid "Could not update the link. Check its status and try again."
+msgstr "无法更新链接，请核对状态后重试。"
+
+#: app/ui/pages/admin/links.py:219
+msgid "This link has changed or was deleted."
+msgstr "链接已发生变化或已被删除。"
+
+#: app/ui/pages/admin/links.py:226
+msgid "Link disabled."
+msgstr "已停用链接。"
+
+#: app/ui/pages/admin/links.py:226
+msgid "Link enabled."
+msgstr "已启用链接。"
+
+#: app/ui/pages/admin/links.py:252
+msgid "This also revokes associated downloads. The original files will be kept."
+msgstr "删除分享链接会同时撤销关联下载地址，原文件会保留。"
 
 #: app/ui/pages/admin/rows.py:29 app/ui/pages/admin/rows.py:32
 #: app/ui/pages/admin/rows.py:58 app/ui/pages/admin/rows.py:60

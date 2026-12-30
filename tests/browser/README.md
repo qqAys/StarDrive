@@ -12,6 +12,7 @@
 | 文件与搜索 | 准备超过一页的条目，包含 Unicode、零字节文件和重复命名的祖先目录。组合名称、类型、MiB 和日期区间，验证空结果、无效输入恢复、选择与分页、切换目录重置及深层导航。递归搜索验证换词、取消、失联与重试。 |
 | 预览与下载 | 操作眼睛按钮、键盘预览、双击预览和菜单下载。用长行、Unicode 和末尾换行验证行号与复制；确认不再显示全屏按钮。多选下载后核对归档内容、空目录和摘要。 |
 | 分享与会话 | 用另一个浏览器会话验证分享访问码、范围、到期和撤销。账号切换后检查原页面与链接的访问边界，未披露的安全问题走[私下报告](../../SECURITY.md)。 |
+| 控制台链接管理 | 用普通账号创建两类链接，管理员搜索并筛选，核对访客已打开页面、创建者列表与停用、删除结果。确认删除时撤销管理员权限，检查操作被拒绝且文件保留。 |
 | 文件故障回退 | 用隔离样本中断覆盖上传，核对旧文件摘要和暂存清理；断开归档下载，验证可重试。用测试后端核对部分移动或删除失败后的源和目标。 |
 
 对应的常规回归包括 `tests/test_first_run_setup.py`、`tests/test_file_browser_filters.py`、`tests/test_file_browser_table.py`、`tests/test_search_dialog.py`、`tests/test_media_preview.py`、`tests/test_batch_download.py`、`tests/test_archive_backends.py`、`tests/test_local_upload.py` 和 `tests/test_file_operation_feedback.py`。
@@ -49,6 +50,7 @@ uv run --locked pybabel compile -d app/locales
 "$tools" tests/browser/workspace_views.py "$browser_run/views"
 "$tools" tests/browser/workspace_operations.py "$browser_run/operations"
 "$tools" tests/browser/share_controls.py "$browser_run/shares"
+"$tools" tests/browser/admin_links.py "$browser_run/admin-links"
 "$tools" tests/browser/upload_links.py "$browser_run/upload-links"
 SD_THEME=liqi SD_BROWSER=webkit "$tools" tests/browser/upload_links.py "$browser_run/upload-links-liqi"
 "$tools" tests/browser/workspace_appearance.py "$browser_run/default"

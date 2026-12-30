@@ -17,6 +17,7 @@ from sqlmodel import SQLModel
 from app.api.upload import router
 from app.models.upload_link import UploadLink
 from app.models.user_model import User
+from app.services import admin_link_service as admin
 from app.services import upload_link_service as links
 from app.services.file_service import create_user_storage_manager
 from app.services.storage_config_service import storage_config
@@ -145,6 +146,32 @@ def test_single_open_concurrency_and_owner_controls(invitation):
             assert await links.delete_upload_link(t.owner, link.id)
             assert (await t.put()).status_code == 403
             assert not (t.root / "a").exists()
+
+    asyncio.run(run())
+
+
+def test_admin_revocation_blocks_existing_upload_destination(invitation, monkeypatch):
+    async def run():
+        async with invitation() as t:
+            monkeypatch.setattr(admin, "get_db_context", t.database)
+            actor = User(
+                email="admin@example.test", password_hash="unused", is_superuser=True
+            )
+            async with t.database() as db:
+                db.add(actor)
+                await db.commit()
+            assert await links.record_upload_open(t.link)
+            assert (await t.put("received")).is_success
+            [row], _, _ = await admin.list_links(actor, upload=True)
+            assert await admin.toggle_link(actor, row)
+            assert (await t.put("blocked")).status_code == 403
+            [disabled], _, _ = await admin.list_links(actor, upload=True)
+            assert await admin.toggle_link(actor, disabled)
+            assert not await links.record_upload_open(t.link)
+            assert (await t.put("resumed")).is_success
+            assert await admin.delete_link(actor, row)
+            assert (await t.put("deleted")).status_code == 403
+            assert sorted(p.name for p in t.root.iterdir()) == ["received", "resumed"]
 
     asyncio.run(run())
 
